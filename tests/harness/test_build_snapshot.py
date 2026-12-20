@@ -17,6 +17,7 @@ from tests.harness.fake_portal import (
     CKAN_VERSION,
     CONTACT_TABLE,
     FILE_RESOURCE,
+    PERMIT_TABLE,
     STAFF_TABLE,
     TREE_TABLE,
     UNLICENSED_TABLE,
@@ -39,13 +40,14 @@ def test_a_snapshot_holds_the_licensed_datasets_and_whole_tables(
     assert [dataset["name"] for dataset in snapshot.datasets] == [
         "bicycle-shops",
         "broken-table",
+        "building-permits-green-roofs",
         "contact-list",
         "odd-identifiers",
         "staff-directory",
         "street-trees",
     ]
     assert {dataset["license_id"] for dataset in snapshot.datasets} == {OPEN_LICENCE_ID}
-    assert manifest.datasets == 6
+    assert manifest.datasets == 7
     assert sorted(manifest.tables) == [BICYCLE_TABLE, TREE_TABLE]
     assert manifest.tables[BICYCLE_TABLE].model_dump(exclude={"sha256"}) == {
         "dataset": "bicycle-shops",
@@ -77,6 +79,7 @@ def test_every_table_left_out_has_a_reason(recording: Path, out: Path) -> None:
     } == {
         BROKEN_TABLE: "the portal did not serve it when the snapshot was recorded",
         CONTACT_TABLE: "its rows contain e-mail addresses",
+        PERMIT_TABLE: "its rows are records about individual people, households or homes",
         STAFF_TABLE: "its column 'First Name' suggests contact details or a named person",
     }
     assert UNLICENSED_TABLE not in manifest.tables_left_out
@@ -147,6 +150,7 @@ def test_a_resource_is_queryable_only_if_its_table_is_in_the_snapshot(
         BICYCLE_TABLE: True,
         FILE_RESOURCE: False,
         BROKEN_TABLE: False,
+        PERMIT_TABLE: False,
         CONTACT_TABLE: False,
         "../escape": False,
         STAFF_TABLE: False,
@@ -183,7 +187,7 @@ def test_the_notice_credits_the_source_and_lists_the_changes(recording: Path, ou
     )
     assert LICENCE.url in notice
     assert f"{manifest.recorded_from:%Y-%m-%d}" in notice
-    assert "6 dataset records and 2 tables" in notice
+    assert "7 dataset records and 2 tables; 4 tables were left out" in notice
     for change in manifest.changes:
         assert change in notice
 
@@ -201,5 +205,5 @@ def test_the_command_builds_and_reports(
     recording: Path, out: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["--work", str(recording), "--out", str(out)]) == 0
-    assert capsys.readouterr().out == "6 datasets, 2 tables kept, 3 left out\n"
+    assert capsys.readouterr().out == "7 datasets, 2 tables kept, 4 left out\n"
     assert json.loads((out / "manifest.json").read_bytes())["format"] == 1

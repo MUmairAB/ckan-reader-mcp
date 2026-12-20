@@ -26,6 +26,7 @@ from tests.harness.fake_portal import (
     BROKEN_TABLE,
     CKAN_VERSION,
     CONTACT_TABLE,
+    PERMIT_TABLE,
     STAFF_TABLE,
     TREE_TABLE,
     FakePortal,
@@ -48,7 +49,7 @@ def recorded_tables(work: Path) -> list[str]:
 def test_the_catalogue_is_read_page_by_page_in_name_order(
     portal: FakePortal, client: PoliteClient, tmp_path: Path, small_pages: None
 ) -> None:
-    assert record_catalogue(client, tmp_path) == 7
+    assert record_catalogue(client, tmp_path) == 8
 
     assert portal.calls("package_search") == [
         {"rows": "2", "start": start, "sort": "name asc"} for start in ("0", "2", "4", "6")
@@ -57,6 +58,7 @@ def test_the_catalogue_is_read_page_by_page_in_name_order(
     assert [dataset["name"] for dataset in read_catalogue(tmp_path)] == [
         "bicycle-shops",
         "broken-table",
+        "building-permits-green-roofs",
         "contact-list",
         "odd-identifiers",
         "other-licence",
@@ -72,7 +74,7 @@ def test_a_recorded_catalogue_is_not_requested_again(
     (tmp_path / "catalogue" / "page-000004.json").unlink()
     portal.requests.clear()
 
-    assert record_catalogue(client, tmp_path) == 7
+    assert record_catalogue(client, tmp_path) == 8
     assert [call["start"] for call in portal.calls("package_search")] == ["4"]
     assert portal.calls("status_show") == []
 
@@ -94,6 +96,7 @@ def test_only_tables_of_openly_licensed_datasets_with_plain_ids_are_queryable(
     assert list(queryable_tables(read_catalogue(tmp_path))) == [
         Table(resource_id=BICYCLE_TABLE, dataset_name="bicycle-shops"),
         Table(resource_id=BROKEN_TABLE, dataset_name="broken-table"),
+        Table(resource_id=PERMIT_TABLE, dataset_name="building-permits-green-roofs"),
         Table(resource_id=CONTACT_TABLE, dataset_name="contact-list"),
         Table(resource_id=STAFF_TABLE, dataset_name="staff-directory"),
         Table(resource_id=TREE_TABLE, dataset_name="street-trees"),
@@ -113,6 +116,7 @@ def test_samples_are_saved_and_a_table_that_fails_is_noted_once(
         f"{BROKEN_TABLE}.failed.json",
         f"{CONTACT_TABLE}.json",
         f"{STAFF_TABLE}.json",
+        f"{PERMIT_TABLE}.json",
     ]
     assert saved_result(samples / f"{BICYCLE_TABLE}.json")["total"] == 7
     failure = json.loads((samples / f"{BROKEN_TABLE}.failed.json").read_text())
@@ -185,10 +189,10 @@ def test_tables_over_either_limit_are_left_out(client: PoliteClient, tmp_path: P
     record_samples(client, tmp_path)
 
     record_rows(client, tmp_path, max_rows=5, max_bytes=10_000)
-    assert recorded_tables(tmp_path) == [TREE_TABLE, CONTACT_TABLE]
+    assert recorded_tables(tmp_path) == [TREE_TABLE, CONTACT_TABLE, PERMIT_TABLE]
 
     record_rows(client, tmp_path, max_rows=100, max_bytes=150)
-    assert recorded_tables(tmp_path) == [TREE_TABLE, CONTACT_TABLE]
+    assert recorded_tables(tmp_path) == [TREE_TABLE, CONTACT_TABLE, PERMIT_TABLE]
 
 
 def test_a_table_that_keeps_changing_while_read_is_noted_as_failed(

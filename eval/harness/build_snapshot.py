@@ -46,6 +46,7 @@ from eval.harness.record import (
 from eval.harness.screening import (
     CONTACT_FIELDS,
     EMAIL_PLACEHOLDER,
+    PRIVATE_RECORD_DATASETS,
     holds_email_address,
     mask_email_addresses,
     personal_column,
@@ -62,7 +63,7 @@ LICENCE = Licence(
 )
 NOTICE_FILE = "NOTICE.md"
 DEFAULT_ROW_CAP = 5000
-DEFAULT_BYTE_CAP = 1024 * 1024
+DEFAULT_BYTE_CAP = 500_000
 
 
 class BuildError(Exception):
@@ -105,6 +106,8 @@ def decide_table(work: Path, table: Table, *, row_cap: int, byte_cap: int) -> Re
     over_bytes = f"it is larger than {byte_cap} bytes"
     if not sample_path(work, table).exists():
         return "the portal did not serve it when the snapshot was recorded"
+    if table.dataset_name in PRIVATE_RECORD_DATASETS:
+        return "its rows are records about individual people, households or homes"
     sample = saved_result(sample_path(work, table))
     directory = work / "rows" / table.resource_id
     if (directory / FAILED_FILE).exists():
@@ -162,7 +165,8 @@ def changes(row_cap: int, byte_cap: int) -> list[str]:
         "A table is included with all of its rows or not at all. Left out are tables with more "
         f"than {row_cap} rows, tables larger than {byte_cap} bytes as JSON, tables with a column "
         "whose name suggests contact details or a named person, tables whose rows contain "
-        "e-mail addresses, and tables the portal could not serve.",
+        "e-mail addresses, tables whose rows are records about individual people, households "
+        "or homes, and tables the portal could not serve.",
         "A resource is marked datastore_active only if its table is included.",
     ]
 
@@ -172,26 +176,20 @@ def notice(manifest: Manifest) -> str:
     listed = "\n".join(f"- {change}" for change in manifest.changes)
     return f"""# Notice for the recorded portal data
 
-The files in this directory are a copy of part of the {manifest.portal} catalogue,
-recorded from the portal's public CKAN API at <{manifest.api_base}> between
-{manifest.recorded_from:%Y-%m-%d %H:%M} and {manifest.recorded_to:%Y-%m-%d %H:%M} UTC.
+The files in this directory are a copy of part of the {manifest.portal} catalogue. They were recorded from the portal's public CKAN API at <{manifest.api_base}> between {manifest.recorded_from:%Y-%m-%d %H:%M} and {manifest.recorded_to:%Y-%m-%d %H:%M} UTC.
 
 {manifest.licence.attribution}
 
 Licence: {manifest.licence.name}, <{manifest.licence.url}>.
 
-The licence of this repository's code does not apply to these files. The City of
-Toronto has not reviewed or endorsed this project. The copy is frozen and will
-fall out of date; for current data, use the portal itself.
+The licence of this repository's code does not apply to these files. The City of Toronto has not reviewed or endorsed this project. The copy is frozen and will fall out of date; for current data, use the portal itself.
 
 ## What was changed
 
 {listed}
 
-The copy holds {manifest.datasets} dataset records and {len(manifest.tables)} tables;
-{len(manifest.tables_left_out)} tables were left out. `{MANIFEST_FILE}` lists each one,
-with the reason for every table left out.
-"""
+The copy holds {manifest.datasets} dataset records and {len(manifest.tables)} tables; {len(manifest.tables_left_out)} tables were left out. `{MANIFEST_FILE}` lists every table, with the reason for each one left out.
+"""  # noqa: E501
 
 
 @dataclass(frozen=True)

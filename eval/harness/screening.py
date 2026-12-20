@@ -1,10 +1,10 @@
-"""Keep contact details and named individuals out of the published snapshot.
+"""Keep contact details and records about private people out of the published snapshot.
 
 The portal's licence grants no right to personal information. Dataset records
-carry contact fields, which are removed, and some tables list people or their
-contact details, so those tables are left out whole. The column-name screen
-was written by reading this portal's column names; it errs on the side of
-leaving a table out.
+carry contact fields, which are removed. Some tables list people or their
+contact details, and some hold one row per person, household or home; those
+tables are left out whole. Both screens were written by reading this portal's
+tables, and both err on the side of leaving a table out.
 """
 
 import re
@@ -28,6 +28,23 @@ PERSONAL_COLUMN = re.compile(
     r"|personal website|person ?id"
 )
 SEPARATORS = re.compile(r"[^a-z0-9]+")
+# Datasets whose tables passed the column screen but, on reading their rows,
+# record an identifiable private person or household: a home address with what
+# was applied for or built there, a pet owner's postal code, a named
+# contributor, or the death of one person.
+PRIVATE_RECORD_DATASETS = frozenset(
+    {
+        "building-permits-green-roofs",
+        "building-permits-solar-hot-water-heaters",
+        "dogs-issued-dangerous-dog-orders",
+        "local-appeals-body-appeals",
+        "multi-tenant-house-licences",
+        "open-data-gallery-projects",
+        "police-annual-statistical-report-homicide",
+        "polls-conducted-by-the-city",
+        "properties-requiring-a-cultural-heritage-evaluation-report-under-opa-720",
+    }
+)
 
 
 def mask_email_addresses(value: Any) -> Any:

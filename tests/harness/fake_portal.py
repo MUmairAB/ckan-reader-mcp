@@ -15,6 +15,7 @@ UNLICENSED_TABLE = "44444444-4444-4444-8444-444444444444"
 FILE_RESOURCE = "55555555-5555-4555-8555-555555555555"
 CONTACT_TABLE = "66666666-6666-4666-8666-666666666666"
 STAFF_TABLE = "77777777-7777-4777-8777-777777777777"
+PERMIT_TABLE = "88888888-8888-4888-8888-888888888888"
 CKAN_VERSION = "2.11.3"
 
 type Handler = Callable[[httpx2.Request], httpx2.Response]
@@ -58,6 +59,11 @@ class FakePortal:
             ),
             dataset("street-trees", OPEN_LICENCE_ID, [resource(TREE_TABLE, queryable=True)]),
             dataset("broken-table", OPEN_LICENCE_ID, [resource(BROKEN_TABLE, queryable=True)]),
+            dataset(
+                "building-permits-green-roofs",
+                OPEN_LICENCE_ID,
+                [resource(PERMIT_TABLE, queryable=True)],
+            ),
             dataset("contact-list", OPEN_LICENCE_ID, [resource(CONTACT_TABLE, queryable=True)]),
             dataset("odd-identifiers", OPEN_LICENCE_ID, [resource("../escape", queryable=True)]),
             dataset("other-licence", "notspecified", [resource(UNLICENSED_TABLE, queryable=True)]),
@@ -66,6 +72,7 @@ class FakePortal:
         self.tables = {
             BICYCLE_TABLE: [{"_id": number, "NAME": f"Shop {number}"} for number in range(1, 8)],
             TREE_TABLE: [{"_id": number, "SPECIES": "Maple"} for number in range(1, 4)],
+            PERMIT_TABLE: [{"_id": 1, "STREET_NUM": "4", "STREET_NAME": "ELM", "STATUS": "Closed"}],
             STAFF_TABLE: [{"_id": 1, "First Name": "A.", "Last Name": "Person", "Unit": "Parks"}],
             CONTACT_TABLE: [
                 {"_id": 1, "NAME": "Front desk", "NOTE": "None"},
