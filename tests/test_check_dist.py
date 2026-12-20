@@ -6,6 +6,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+
 from scripts.check_dist import check_directory
 
 RELEASE = "ckan_reader_mcp-9.9.9"

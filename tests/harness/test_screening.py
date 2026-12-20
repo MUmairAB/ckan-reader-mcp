@@ -1,0 +1,99 @@
+"""Contact details and named individuals are kept out of what is published."""
+
+import pytest
+
+from eval.harness.screening import (
+    EMAIL_PLACEHOLDER,
+    holds_email_address,
+    mask_email_addresses,
+    personal_column,
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        ("mail a.b-c+d@city.example.org now", f"mail {EMAIL_PLACEHOLDER} now"),
+        ("two: a@b.ca, c@d.co.uk.", f"two: {EMAIL_PLACEHOLDER}, {EMAIL_PLACEHOLDER}."),
+        ("no address @ here, 5@home", "no address @ here, 5@home"),
+    ],
+)
+def test_email_addresses_are_masked_in_text(text: str, masked: str) -> None:
+    assert mask_email_addresses(text) == masked
+
+
+def test_masking_reaches_nested_values_and_leaves_other_types_alone() -> None:
+    value = {"a": ["x@y.org", 3, None, {"b": "see x@y.org"}], "c": True}
+
+    assert mask_email_addresses(value) == {
+        "a": [EMAIL_PLACEHOLDER, 3, None, {"b": f"see {EMAIL_PLACEHOLDER}"}],
+        "c": True,
+    }
+
+
+def test_an_email_address_in_any_cell_is_found() -> None:
+    assert holds_email_address([[1, "Front desk", None], [2, "ask desk@example.org", 4.5]])
+    assert not holds_email_address([[1, "Front desk", None], [2, "open 9@5", 4.5]])
+    assert not holds_email_address([])
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "EMAIL",
+        "E-mail",
+        "email1",
+        "CONTACT_EMAIL",
+        "OFFICE_PHONE",
+        "Telephone",
+        "phoneAltExt",
+        "Fax",
+        "FTH_FAX",
+        "CONTACT_NAME",
+        "Contact - Last Name",
+        "First Name",
+        "firstName",
+        "LastName",
+        "FTH_LAST_NAME",
+        "Surname",
+        "PC_FULL_NAME",
+        "consultant_fullname",
+        "Councillor",
+        "WARD_COUNCILLOR",
+        "PUBLIC_HEALTH_INSPECTOR",
+        "Buyer Name",
+        "Client Name",
+        "Artist Name",
+        "owners_rep1_name",
+        "Registered Property Owner",
+        "Personal Website",
+        "PersonID",
+    ],
+)
+def test_a_column_that_suggests_a_person_or_contact_details_is_named(name: str) -> None:
+    fields = [{"id": "_id", "type": "int"}, {"id": name, "type": "text"}]
+
+    assert personal_column(fields) == name
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "_id",
+        "NAME",
+        "AREA_NAME",
+        "Establishment Name",
+        "ANIMAL_NAME",
+        "Supplier Name",
+        "OPERATOR_NAME",
+        "Persons_Rescued",
+        "EMPLOYEE_COUNT",
+        "Expenses using personal funds",
+        "SYSTEM_OWNERSHIP",
+        "Owner",
+        "FAXED",
+        "geometry",
+    ],
+)
+def test_other_columns_pass_the_screen(name: str) -> None:
+    assert personal_column([{"id": name, "type": "text"}]) is None
