@@ -75,9 +75,10 @@ def test_the_dataset_the_probes_show_is_in_the_snapshot(
         for probe in probes
         if probe["action"] == "package_show" and "id" in probe["params"]
     }
-    names = {dataset["name"] for dataset in snapshot.datasets}
+    # A dataset is shown by its name or by its ID.
+    known = {dataset[key] for dataset in snapshot.datasets for key in ("name", "id")}
 
     assert shown - {UNKNOWN_DATASET}
-    assert shown - {UNKNOWN_DATASET} <= names
+    assert shown - {UNKNOWN_DATASET} <= known
     assert UNKNOWN_DATASET in shown
-    assert UNKNOWN_DATASET not in names
+    assert UNKNOWN_DATASET not in known

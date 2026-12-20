@@ -1426,5 +1426,1434 @@
    "q": "the queensway",
    "limit": "0"
   }
+ },
+ {
+  "name": "sort_nulls_desc",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "sort": "\"Sewer Pressurized Install Date\" desc",
+   "fields": "_id,Sewer Pressurized Install Date",
+   "limit": "14"
+  }
+ },
+ {
+  "name": "sort_nulls_asc_tail",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "sort": "\"Sewer Pressurized Install Date\" asc",
+   "fields": "_id,Sewer Pressurized Install Date",
+   "limit": "20",
+   "offset": "295"
+  }
+ },
+ {
+  "name": "sort_nulls_first",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "sort": "\"Sewer Pressurized Install Date\" asc nulls first",
+   "fields": "_id,Sewer Pressurized Install Date",
+   "limit": "12"
+  }
+ },
+ {
+  "name": "sort_second_clause_unknown",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "sort": "Term asc, nope desc",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "sort_upper_direction",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "sort": "_id DESC",
+   "fields": "_id",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "rank_two_words",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "north york",
+   "limit": "3"
+  }
+ },
+ {
+  "name": "rank_repeated_term",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "2010",
+   "limit": "3"
+  }
+ },
+ {
+  "name": "rank_three_words",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "toronto east york",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "rank_either",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "audit | council",
+   "plain": "false",
+   "limit": "3"
+  }
+ },
+ {
+  "name": "rank_not",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "!audit",
+   "plain": "false",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "rank_prefix",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "coun:*",
+   "plain": "false",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "rank_column",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "{\"Decision Body\": \"committee\"}",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "rank_column_repeated",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "{\"Decision Body\": \"council\"}",
+   "sort": "_id asc",
+   "limit": "3",
+   "offset": "100"
+  }
+ },
+ {
+  "name": "rank_with_fields",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "audit",
+   "fields": "_id,Decision Body",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "text_date_column",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "{\"Meeting Date\": \"2011\"}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_decimal_column",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "{\"Total Session Hours (public)\": \"2.95\"}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_mains_apostrophe",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "king's",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_mains_hyphen_word",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "island-along",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_mains_word_before_number",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "island-121",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_mains_bare_number",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "121",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_mains_star_suffix",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "eas",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_mains_decimal",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "146.05",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_mains_signed_decimal",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "-79.2415197868876",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_mains_unsigned_decimal",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "79.2415197868876",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_mains_two_words_far",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "brimley wastewater",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_shelter_women",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "6c26d507-d76c-4e85-8973-e2da1cb4466f",
+   "q": "women",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_shelter_centre",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "6c26d507-d76c-4e85-8973-e2da1cb4466f",
+   "q": "centre",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_shelter_shelter",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "6c26d507-d76c-4e85-8973-e2da1cb4466f",
+   "q": "shelter",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_shelter_house",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "6c26d507-d76c-4e85-8973-e2da1cb4466f",
+   "q": "house",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_shelter_youth",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "6c26d507-d76c-4e85-8973-e2da1cb4466f",
+   "q": "youth",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_id",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "{\"_id\": 5}",
+   "fields": "_id,Meeting No.",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "filter_number_list",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "{\"Meeting No.\": [1, 2]}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_empty_list",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "{\"Term\": []}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_float",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "filters": "{\"Sewer Pressurized Measured Length\": 146.05}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_date_type",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "61191143-8143-4425-bf89-2c1523961227",
+   "filters": "{\"Date\": \"2020-10-30\"}",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "filter_date_type_with_time",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "61191143-8143-4425-bf89-2c1523961227",
+   "filters": "{\"Date\": \"2020-10-30T00:00:00\"}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "sort_date_type_desc",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "61191143-8143-4425-bf89-2c1523961227",
+   "sort": "Date desc",
+   "fields": "_id,Date",
+   "limit": "3"
+  }
+ },
+ {
+  "name": "collate_shelter_names",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "6c26d507-d76c-4e85-8973-e2da1cb4466f",
+   "distinct": "true",
+   "fields": "location_name",
+   "sort": "\"location_name\" asc",
+   "limit": "1000"
+  }
+ },
+ {
+  "name": "collate_shelter_names_desc",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "6c26d507-d76c-4e85-8973-e2da1cb4466f",
+   "distinct": "true",
+   "fields": "location_name",
+   "sort": "\"location_name\" desc",
+   "limit": "1000"
+  }
+ },
+ {
+  "name": "collate_shelter_addresses",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "6c26d507-d76c-4e85-8973-e2da1cb4466f",
+   "distinct": "true",
+   "fields": "address",
+   "sort": "\"address\" asc",
+   "limit": "1000"
+  }
+ },
+ {
+  "name": "collate_building_descriptions",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "f1bf1cef-7d09-407c-80c2-bb2a8b75abfa",
+   "distinct": "true",
+   "fields": "BLD_DESC",
+   "sort": "\"BLD_DESC\" asc",
+   "limit": "1000"
+  }
+ },
+ {
+  "name": "collate_delay_descriptions",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "1df53164-1023-40c1-900e-def362d105e4",
+   "distinct": "true",
+   "fields": "DESCRIPTION",
+   "sort": "\"DESCRIPTION\" asc",
+   "limit": "1000"
+  }
+ },
+ {
+  "name": "collate_count_text",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "62c52d01-d3b0-48cc-9deb-c6699e3586ab",
+   "distinct": "true",
+   "fields": "COUNT_",
+   "sort": "\"COUNT_\" asc",
+   "limit": "1000"
+  }
+ },
+ {
+  "name": "collate_proclamation_dates",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "11c37270-2229-4ca0-ae14-548381cafcf4",
+   "distinct": "true",
+   "fields": "Date",
+   "sort": "\"Date\" asc",
+   "limit": "1000"
+  }
+ },
+ {
+  "name": "collate_rack_notes",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "12ef161c-1553-43f6-8180-fed700e42912",
+   "distinct": "true",
+   "fields": "NOTES",
+   "sort": "\"NOTES\" asc",
+   "limit": "1000"
+  }
+ },
+ {
+  "name": "collate_meeting_locations",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "62993387-481e-40bc-981f-a25d4b3db2e4",
+   "distinct": "true",
+   "fields": "Location",
+   "sort": "\"Location\" asc",
+   "limit": "1000"
+  }
+ },
+ {
+  "name": "table_info_with_notes",
+  "action": "datastore_info",
+  "params": {
+   "id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35"
+  }
+ },
+ {
+  "name": "table_info_unknown",
+  "action": "datastore_info",
+  "params": {
+   "id": "00000000-0000-0000-0000-000000000000"
+  }
+ },
+ {
+  "name": "table_info_missing_id",
+  "action": "datastore_info",
+  "params": {}
+ },
+ {
+  "name": "show_by_id",
+  "action": "package_show",
+  "params": {
+   "id": "6e0644df-5ae3-492b-b0c1-94ea86de9bfe"
+  }
+ },
+ {
+  "name": "list_bad_limit",
+  "action": "package_list",
+  "params": {
+   "limit": "abc"
+  }
+ },
+ {
+  "name": "search_fields_trial",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "text_mains_geometry_word",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "type",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_mains_geometry_prefix",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "linestr:*",
+   "plain": "false",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_mains_geometry_number",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "43.7210330408236",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_language_simple",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "committee",
+   "language": "simple",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_language_simple_plural",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "committees",
+   "language": "simple",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_language_simple_stopword",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "q": "the",
+   "language": "simple",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_language_unknown",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "audit",
+   "language": "klingon",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_language_french",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "committee",
+   "language": "french",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_empty",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_text_number_match",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "62c52d01-d3b0-48cc-9deb-c6699e3586ab",
+   "filters": "{\"COUNT_\": 212}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_text_decimal_match",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "62c52d01-d3b0-48cc-9deb-c6699e3586ab",
+   "filters": "{\"COUNT_\": 21.2}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_text_boolean",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "{\"Term\": true}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_number_boolean",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "{\"Meeting No.\": true}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_timestamp_number",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "{\"Meeting Date\": 2011}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_nested_object",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "{\"Term\": {\"a\": 1}}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_integer_text_fraction",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "filters": "{\"Sewer Pressurized Diameter\": \"300.0\"}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_timestamp_month_name",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "{\"Meeting Date\": \"February 22, 2011\"}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_timestamp_slashes",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "{\"Meeting Date\": \"2011/02/22\"}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "filter_date_with_time_of_day",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "61191143-8143-4425-bf89-2c1523961227",
+   "filters": "{\"Date\": \"2020-10-30T05:00:00\"}",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "distinct_sorted_desc",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "distinct": "true",
+   "fields": "Decision Body",
+   "sort": "\"Decision Body\" desc",
+   "limit": "200"
+  }
+ },
+ {
+  "name": "distinct_unsorted",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "distinct": "true",
+   "fields": "Decision Body",
+   "limit": "600"
+  }
+ },
+ {
+  "name": "distinct_with_offset",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "distinct": "true",
+   "fields": "Decision Body",
+   "limit": "50",
+   "offset": "10"
+  }
+ },
+ {
+  "name": "rank_column_with_fields",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "{\"Decision Body\": \"audit\"}",
+   "fields": "_id",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "rank_in_lists",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "audit",
+   "records_format": "lists",
+   "sort": "_id asc",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "csv_with_commas",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "62993387-481e-40bc-981f-a25d4b3db2e4",
+   "records_format": "csv",
+   "fields": "_id,Location",
+   "limit": "3"
+  }
+ },
+ {
+  "name": "tsv_with_commas",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "62993387-481e-40bc-981f-a25d4b3db2e4",
+   "records_format": "tsv",
+   "fields": "_id,Location",
+   "limit": "3"
+  }
+ },
+ {
+  "name": "csv_with_nulls",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "records_format": "csv",
+   "fields": "_id,Sewer Pressurized Install Date",
+   "sort": "\"Sewer Pressurized Install Date\" desc",
+   "limit": "12"
+  }
+ },
+ {
+  "name": "lists_with_nulls",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "records_format": "lists",
+   "fields": "_id,Sewer Pressurized Install Date",
+   "sort": "\"Sewer Pressurized Install Date\" asc nulls first, _id asc",
+   "limit": "3"
+  }
+ },
+ {
+  "name": "search_fields_many",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle",
+   "rows": "2",
+   "fl": "id,name,title,notes,tags,res_format,organization,license_id,metadata_modified,num_resources,score,dataset_category,nonsense"
+  }
+ },
+ {
+  "name": "search_sort_name",
+  "action": "package_search",
+  "params": {
+   "sort": "name asc",
+   "rows": "5",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_sort_title_string",
+  "action": "package_search",
+  "params": {
+   "sort": "title_string asc",
+   "rows": "12",
+   "fl": "name,title"
+  }
+ },
+ {
+  "name": "search_sort_title_all",
+  "action": "package_search",
+  "params": {
+   "q": "parks",
+   "sort": "title asc",
+   "rows": "1000",
+   "fl": "name,title"
+  }
+ },
+ {
+  "name": "search_sort_title_desc",
+  "action": "package_search",
+  "params": {
+   "q": "parks",
+   "sort": "title desc",
+   "rows": "12",
+   "fl": "name,title"
+  }
+ },
+ {
+  "name": "search_sort_modified_asc",
+  "action": "package_search",
+  "params": {
+   "sort": "metadata_modified asc",
+   "rows": "5",
+   "fl": "name,metadata_modified"
+  }
+ },
+ {
+  "name": "search_sort_unknown_field",
+  "action": "package_search",
+  "params": {
+   "sort": "nonsense asc",
+   "rows": "1",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_sort_two_keys",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle",
+   "sort": "score desc, name asc",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "search_fq_licence",
+  "action": "package_search",
+  "params": {
+   "fq": "license_id:open-government-licence-toronto",
+   "rows": "0"
+  }
+ },
+ {
+  "name": "search_fq_not_licence",
+  "action": "package_search",
+  "params": {
+   "fq": "-license_id:open-government-licence-toronto",
+   "rows": "1000",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_fq_quoted_tag",
+  "action": "package_search",
+  "params": {
+   "fq": "tags:\"bike lanes\"",
+   "rows": "1000",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_fq_custom_field",
+  "action": "package_search",
+  "params": {
+   "fq": "dataset_category:Table",
+   "rows": "0"
+  }
+ },
+ {
+  "name": "search_fq_two_terms",
+  "action": "package_search",
+  "params": {
+   "fq": "tags:bicycle res_format:CSV",
+   "rows": "1000",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_fq_either",
+  "action": "package_search",
+  "params": {
+   "fq": "tags:bicycle OR tags:budget",
+   "rows": "1000",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_fq_name",
+  "action": "package_search",
+  "params": {
+   "fq": "name:bicycle-shops",
+   "rows": "5",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_field_and_word",
+  "action": "package_search",
+  "params": {
+   "q": "title:bicycle shops",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "search_word_or_word",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle OR budget",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "search_minus_word",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle -parking",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "search_bad_syntax",
+  "action": "package_search",
+  "params": {
+   "q": "title:(",
+   "rows": "1"
+  }
+ },
+ {
+  "name": "search_empty_query",
+  "action": "package_search",
+  "params": {
+   "q": "",
+   "rows": "3",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_start_beyond",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle",
+   "rows": "5",
+   "start": "100",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_facet_two",
+  "action": "package_search",
+  "params": {
+   "facet.field": "[\"tags\", \"res_format\"]",
+   "facet.limit": "5",
+   "rows": "0"
+  }
+ },
+ {
+  "name": "search_facet_organization",
+  "action": "package_search",
+  "params": {
+   "facet.field": "[\"organization\"]",
+   "rows": "0"
+  }
+ },
+ {
+  "name": "search_facet_custom_field",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle",
+   "facet.field": "[\"dataset_category\"]",
+   "rows": "0"
+  }
+ },
+ {
+  "name": "all_everything",
+  "action": "package_search",
+  "params": {
+   "q": "*:*",
+   "rows": "1000",
+   "fl": "name,metadata_modified"
+  }
+ },
+ {
+  "name": "all_bicycles",
+  "action": "package_search",
+  "params": {
+   "q": "bicycles",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_bicycle_upper",
+  "action": "package_search",
+  "params": {
+   "q": "BICYCLE",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_bike_lanes",
+  "action": "package_search",
+  "params": {
+   "q": "bike lanes",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_ttc_ridership",
+  "action": "package_search",
+  "params": {
+   "q": "ttc ridership",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_street_trees",
+  "action": "package_search",
+  "params": {
+   "q": "street trees",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_ward_profiles",
+  "action": "package_search",
+  "params": {
+   "q": "ward profiles",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_shelter_occupancy",
+  "action": "package_search",
+  "params": {
+   "q": "shelter occupancy",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_budget",
+  "action": "package_search",
+  "params": {
+   "q": "budget",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_parks_washrooms",
+  "action": "package_search",
+  "params": {
+   "q": "parks washrooms",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_meeting_statistics",
+  "action": "package_search",
+  "params": {
+   "q": "committee meeting statistics",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fire_incidents",
+  "action": "package_search",
+  "params": {
+   "q": "fire incidents",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_child_care",
+  "action": "package_search",
+  "params": {
+   "q": "licensed child care centres",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_long_query",
+  "action": "package_search",
+  "params": {
+   "q": "number of people using homeless shelters each night",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_title_field",
+  "action": "package_search",
+  "params": {
+   "q": "title:bicycle",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_quoted",
+  "action": "package_search",
+  "params": {
+   "q": "\"street trees\"",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_parks",
+  "action": "package_search",
+  "params": {
+   "q": "parks",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_dog",
+  "action": "package_search",
+  "params": {
+   "q": "dog",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_library_branches",
+  "action": "package_search",
+  "params": {
+   "q": "library branches",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_traffic_signals",
+  "action": "package_search",
+  "params": {
+   "q": "traffic signals",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_covid",
+  "action": "package_search",
+  "params": {
+   "q": "covid",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_water",
+  "action": "package_search",
+  "params": {
+   "q": "water",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_election_results",
+  "action": "package_search",
+  "params": {
+   "q": "election results",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_building_permits",
+  "action": "package_search",
+  "params": {
+   "q": "building permits",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_noise",
+  "action": "package_search",
+  "params": {
+   "q": "noise",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_tree",
+  "action": "package_search",
+  "params": {
+   "q": "tree",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_housing",
+  "action": "package_search",
+  "params": {
+   "q": "housing",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_police",
+  "action": "package_search",
+  "params": {
+   "q": "police",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_parking_tickets",
+  "action": "package_search",
+  "params": {
+   "q": "parking tickets",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_red_light_cameras",
+  "action": "package_search",
+  "params": {
+   "q": "red light cameras",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_ferry",
+  "action": "package_search",
+  "params": {
+   "q": "ferry",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_air_quality",
+  "action": "package_search",
+  "params": {
+   "q": "air quality",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_hyphenated",
+  "action": "package_search",
+  "params": {
+   "q": "on-street",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_year",
+  "action": "package_search",
+  "params": {
+   "q": "2016",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_partial_word",
+  "action": "package_search",
+  "params": {
+   "q": "bicy",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_dataset_name",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle-shops",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_wellbeing",
+  "action": "package_search",
+  "params": {
+   "q": "wellbeing",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_daily_shelter",
+  "action": "package_search",
+  "params": {
+   "q": "daily shelter",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_service_requests",
+  "action": "package_search",
+  "params": {
+   "q": "311 service requests",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_committees",
+  "action": "package_search",
+  "params": {
+   "q": "committees",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_apostrophe",
+  "action": "package_search",
+  "params": {
+   "q": "children's services",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_accent",
+  "action": "package_search",
+  "params": {
+   "q": "caf\u00e9",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_five_words",
+  "action": "package_search",
+  "params": {
+   "q": "toronto police annual statistical report",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_six_words",
+  "action": "package_search",
+  "params": {
+   "q": "city of toronto ward boundaries map data",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_tag",
+  "action": "package_search",
+  "params": {
+   "fq": "tags:bicycle",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_format",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle",
+   "fq": "res_format:CSV",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "text_racks_geometry_prefix",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "12ef161c-1553-43f6-8180-fed700e42912",
+   "q": "coordin:*",
+   "plain": "false",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_ambulance_geometry_prefix",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "9430cd42-05fd-42ae-8a01-86f9269e8ebd",
+   "q": "coordin:*",
+   "plain": "false",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_ambulance_geometry_word",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "9430cd42-05fd-42ae-8a01-86f9269e8ebd",
+   "q": "point",
+   "limit": "0"
+  }
+ },
+ {
+  "name": "text_downsview_geometry_prefix",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "8ff1443c-825e-4bd9-8289-01ea18175954",
+   "q": "coordin:*",
+   "plain": "false",
+   "limit": "0"
+  }
  }
 ]
