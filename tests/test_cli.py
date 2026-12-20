@@ -1,9 +1,12 @@
 """The command line chooses a transport and refuses unsafe settings."""
 
+import socket
 from typing import Any
 
 import pytest
+import uvicorn
 from mcp.server import MCPServer
+from starlette.applications import Starlette
 
 from ckan_reader_mcp import __version__, cli
 from ckan_reader_mcp.cli import (
@@ -12,7 +15,10 @@ from ckan_reader_mcp.cli import (
     EXIT_USAGE,
     http_address,
     main,
+    serve_http,
 )
+
+CONNECT_TIMEOUT_SECONDS = 10
 
 
 @pytest.fixture
@@ -114,6 +120,29 @@ def test_interrupt_ends_the_command_without_a_traceback(
 )
 def test_announced_address_is_one_a_client_can_use(host: str, address: str) -> None:
     assert http_address(host, 8000) == address
+
+
+def test_the_announced_address_already_accepts_connections(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    connected_to: list[int] = []
+
+    def connect_instead_of_serving(_server: uvicorn.Server, sockets: list[socket.socket]) -> None:
+        # Nothing has been accepted yet: the connection succeeds only if the
+        # socket was already listening when the address was announced.
+        with sockets[0] as listener, socket.socket(listener.family) as client:
+            client.settimeout(CONNECT_TIMEOUT_SECONDS)
+            client.connect(listener.getsockname())
+            connected_to.append(client.getpeername()[1])
+
+    monkeypatch.setattr(uvicorn.Server, "run", connect_instead_of_serving)
+
+    serve_http(Starlette(), "127.0.0.1", 0)
+
+    assert len(connected_to) == 1
+    assert capsys.readouterr().err == (
+        f"ckan-reader-mcp: serving on http://127.0.0.1:{connected_to[0]}/mcp\n"
+    )
 
 
 def test_version_flag_prints_the_package_version(capsys: pytest.CaptureFixture[str]) -> None:

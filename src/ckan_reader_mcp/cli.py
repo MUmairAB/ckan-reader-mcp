@@ -83,11 +83,16 @@ def http_address(host: str, port: int) -> str:
 
 
 def serve_http(app: Starlette, host: str, port: int) -> None:
-    """Serve `app` until the process is stopped, announcing the address once it is bound."""
+    """Serve `app` until the process stops, announcing the address once it takes connections."""
     # Without `log_config=None` uvicorn installs its own log handlers, one of
     # which writes to standard output.
     config = uvicorn.Config(app, host=host, port=port, log_config=None)
     listener = config.bind_socket()
+    # A bound socket refuses connections until it listens, and uvicorn would
+    # start listening only after the announcement. Listening first lets a
+    # client connect as soon as it reads the address; the system holds the
+    # connection until the server accepts it.
+    listener.listen(config.backlog)
     address = http_address(host, listener.getsockname()[1])
     print(f"ckan-reader-mcp: serving on {address}", file=sys.stderr, flush=True)
     uvicorn.Server(config).run(sockets=[listener])
