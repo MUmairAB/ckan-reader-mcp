@@ -47,11 +47,6 @@ def send_datagram_with_flags() -> None:
         client.sendto(b"x", 0, (UNROUTABLE_ADDRESS, 53))
 
 
-def send_message() -> None:
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
-        client.sendmsg([b"x"], (), 0, (UNROUTABLE_ADDRESS, 53))
-
-
 def resolve_with_getaddrinfo() -> None:
     socket.getaddrinfo(UNRESOLVABLE_NAME, 443)
 
@@ -149,7 +144,12 @@ ATTEMPTS: dict[str, Callable[[], None]] = {
         start_unguarded_child_process,
     )
 }
-if hasattr(socket.socket, "sendmsg"):
+if sys.platform != "win32":
+    # Sockets on Windows have no `sendmsg`.
+    def send_message() -> None:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+            client.sendmsg([b"x"], (), 0, (UNROUTABLE_ADDRESS, 53))
+
     ATTEMPTS[send_message.__name__] = send_message
 
 
