@@ -1,48 +1,95 @@
-"""Check that built distributions contain only the files they are meant to.
+"""Check that built distributions contain exactly the files they are meant to.
 
 Usage: python scripts/check_dist.py DIST_DIRECTORY
 
 A release is published to people who never see this repository, so the wheel
-must hold the package and nothing else, and the source archive must hold only
-the listed paths.
+must hold the package and nothing else, and the source archive only the
+package and four named files. "The package" means the files Git tracks under
+`src/ckan_reader_mcp`: the build backend would also pick up an untracked file
+that merely sits in that directory, and this check is what catches it. Run it
+from a Git checkout.
 """
 
+import subprocess
 import sys
 import tarfile
 import zipfile
 from pathlib import Path
 
 PACKAGE = "ckan_reader_mcp"
-SDIST_FILES = frozenset({"PKG-INFO", "README.md", "LICENSE", "pyproject.toml", ".gitignore"})
-SDIST_PACKAGE_PREFIX = f"src/{PACKAGE}/"
+PACKAGE_SOURCE = f"src/{PACKAGE}"
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+# Files in the wheel's metadata directory. The licence and the entry point
+# that provides the command must be there.
+WHEEL_METADATA_REQUIRED = frozenset({"METADATA", "WHEEL", "entry_points.txt", "licenses/LICENSE"})
+WHEEL_METADATA_ALLOWED = WHEEL_METADATA_REQUIRED | {"RECORD"}
+SDIST_REQUIRED = frozenset({"PKG-INFO", "README.md", "LICENSE", "pyproject.toml"})
+# The build backend adds the ignore file to every source archive.
+SDIST_ALLOWED = SDIST_REQUIRED | {".gitignore"}
 
 
-def unexpected_wheel_paths(names: list[str]) -> list[str]:
-    """Return wheel entries that are neither the package nor its metadata."""
-
-    def expected(name: str) -> bool:
-        top = name.split("/", 1)[0]
-        return top == PACKAGE or (top.startswith(f"{PACKAGE}-") and top.endswith(".dist-info"))
-
-    return sorted(name for name in names if not expected(name))
-
-
-def unexpected_sdist_paths(names: list[str]) -> list[str]:
-    """Return source-archive entries outside the allowed paths.
-
-    Entries sit under one top-level directory named after the release; the
-    check applies to the path below it.
-    """
-
-    def expected(name: str) -> bool:
-        _, _, inner = name.partition("/")
-        return inner in SDIST_FILES or inner.startswith(SDIST_PACKAGE_PREFIX)
-
-    return sorted(name for name in names if not expected(name))
+def tracked_package_files(root: Path = REPOSITORY_ROOT) -> frozenset[str]:
+    """Return the files Git tracks in the package, relative to `src`."""
+    listing = subprocess.run(
+        ["git", "ls-files", "-z", "--", PACKAGE_SOURCE],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    return frozenset(name.removeprefix("src/") for name in listing.split("\0") if name)
 
 
-def check_directory(directory: Path) -> list[str]:
-    """Return one problem line per unexpected file or missing distribution."""
+def wheel_problems(names: list[str], package_files: frozenset[str]) -> list[str]:
+    """Describe every difference between a wheel's files and the expected ones."""
+    metadata_directories = {
+        name.split("/", 1)[0] for name in names if name.split("/", 1)[0].endswith(".dist-info")
+    }
+    if len(metadata_directories) != 1:
+        return [f"expected one metadata directory, found {sorted(metadata_directories)}"]
+    prefix = f"{metadata_directories.pop()}/"
+    return differences(
+        set(names),
+        required=package_files | {prefix + name for name in WHEEL_METADATA_REQUIRED},
+        allowed=package_files | {prefix + name for name in WHEEL_METADATA_ALLOWED},
+    )
+
+
+def sdist_problems(
+    members: list[tarfile.TarInfo], top_directory: str, package_files: frozenset[str]
+) -> list[str]:
+    """Describe every difference between a source archive's members and the expected ones."""
+    problems = [
+        f"{member.name} is not a regular file"
+        for member in members
+        if not (member.isfile() or member.isdir())
+    ]
+    prefix = f"{top_directory}/"
+    files = {member.name for member in members if member.isfile()}
+    problems += [
+        f"{name} is outside {top_directory}"
+        for name in sorted(files)
+        if not name.startswith(prefix)
+    ]
+    inner = {name.removeprefix(prefix) for name in files if name.startswith(prefix)}
+    package = {f"src/{name}" for name in package_files}
+    return problems + differences(
+        inner, required=SDIST_REQUIRED | package, allowed=SDIST_ALLOWED | package
+    )
+
+
+def differences(
+    found: set[str], *, required: frozenset[str] | set[str], allowed: frozenset[str] | set[str]
+) -> list[str]:
+    """List the files that should not be there and the ones that are missing."""
+    return [
+        *(f"unexpected {name}" for name in sorted(found - allowed)),
+        *(f"missing {name}" for name in sorted(required - found)),
+    ]
+
+
+def check_directory(directory: Path, package_files: frozenset[str]) -> list[str]:
+    """Return one problem line per difference or missing distribution."""
     wheels = sorted(directory.glob("*.whl"))
     sdists = sorted(directory.glob("*.tar.gz"))
     problems = []
@@ -53,11 +100,15 @@ def check_directory(directory: Path) -> list[str]:
     for wheel in wheels:
         with zipfile.ZipFile(wheel) as archive:
             names = [name for name in archive.namelist() if not name.endswith("/")]
-        problems += [f"{wheel.name}: unexpected {name}" for name in unexpected_wheel_paths(names)]
+        problems += [f"{wheel.name}: {problem}" for problem in wheel_problems(names, package_files)]
     for sdist in sdists:
         with tarfile.open(sdist) as archive:
-            names = [member.name for member in archive.getmembers() if member.isfile()]
-        problems += [f"{sdist.name}: unexpected {name}" for name in unexpected_sdist_paths(names)]
+            members = archive.getmembers()
+        top_directory = sdist.name.removesuffix(".tar.gz")
+        problems += [
+            f"{sdist.name}: {problem}"
+            for problem in sdist_problems(members, top_directory, package_files)
+        ]
     return problems
 
 
@@ -66,11 +117,11 @@ def main(arguments: list[str]) -> int:
     if len(arguments) != 1:
         print(__doc__, file=sys.stderr)
         return 2
-    problems = check_directory(Path(arguments[0]))
+    problems = check_directory(Path(arguments[0]), tracked_package_files())
     for problem in problems:
         print(problem, file=sys.stderr)
     if not problems:
-        print("Distributions contain only the expected files.")
+        print("Distributions contain exactly the expected files.")
     return 1 if problems else 0
 
 
