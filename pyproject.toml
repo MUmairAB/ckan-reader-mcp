@@ -1,0 +1,57 @@
+[project]
+name = "ckan-reader-mcp"
+version = "0.1.0.dev0"
+description = "Read-only MCP server for CKAN open-data portals: find a dataset, inspect it, query its rows."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "MUmairAB" }]
+keywords = ["mcp", "model-context-protocol", "ckan", "open-data"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+]
+# The SDK is held to one minor series: tools installed with `uvx --from git+...`
+# resolve from this file, not from uv.lock.
+dependencies = ["mcp>=2.4,<2.5"]
+
+[project.urls]
+Repository = "https://github.com/MUmairAB/ckan-reader-mcp"
+
+[project.scripts]
+ckan-reader-mcp = "ckan_reader_mcp.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ckan_reader_mcp"]
+
+# An explicit list, so a build can never pick up files that merely sit in the checkout.
+[tool.hatch.build.targets.sdist]
+only-include = ["src/ckan_reader_mcp", "README.md", "LICENSE", "pyproject.toml"]
+
+[dependency-groups]
+dev = ["pytest>=9.2", "ruff>=0.17", "ty>=1.5"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers --strict-config"
+markers = ["live: sends read-only requests to real portals; never selected in CI"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "B", "C4", "UP", "SIM", "PT", "RUF"]
