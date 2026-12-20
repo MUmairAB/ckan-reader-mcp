@@ -1,9 +1,10 @@
-"""Build the MCP server and the settings its HTTP transport runs with."""
+"""Build the MCP server and the application its HTTP transport serves."""
 
 from typing import Any
 
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
+from starlette.applications import Starlette
 
 from ckan_reader_mcp import __version__
 
@@ -12,6 +13,13 @@ SERVER_TITLE = "CKAN Reader"
 HTTP_PATH = "/mcp"
 # The HTTP transport has no authentication, so it is offered on loopback only.
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+# Values of the Host header a request may carry. `:*` stands for any port; the
+# bare forms are what a client sends when the server runs on port 80.
+ALLOWED_HOSTS = ("127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*", "[::1]", "[::1]:*")
+# A browser page may call the server only if it was itself served from this
+# machine. Requests without an Origin header come from clients that are not
+# browsers and are accepted.
+ALLOWED_ORIGINS = tuple(f"http://{host}" for host in ALLOWED_HOSTS)
 
 
 class NonLoopbackHostError(ValueError):
@@ -46,7 +54,17 @@ def http_transport_options(host: str) -> dict[str, Any]:
         "stateless_http": True,
         "transport_security": TransportSecuritySettings(
             enable_dns_rebinding_protection=True,
-            allowed_hosts=["127.0.0.1:*", "localhost:*", "[::1]:*"],
-            allowed_origins=["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"],
+            allowed_hosts=list(ALLOWED_HOSTS),
+            allowed_origins=list(ALLOWED_ORIGINS),
         ),
     }
+
+
+def build_http_app(server: MCPServer, host: str) -> Starlette:
+    """Return the application that serves `server` over HTTP when bound to `host`."""
+    app = server.streamable_http_app(host=host, **http_transport_options(host))
+    # The Host header is checked when a request reaches the endpoint. A
+    # redirect from `/mcp/` to `/mcp` would be built from that header before
+    # the check, so the router does not offer one.
+    app.router.redirect_slashes = False
+    return app

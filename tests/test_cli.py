@@ -5,46 +5,115 @@ from typing import Any
 import pytest
 from mcp.server import MCPServer
 
-from ckan_reader_mcp import __version__
-from ckan_reader_mcp.cli import DEFAULT_HTTP_PORT, EXIT_USAGE, main
+from ckan_reader_mcp import __version__, cli
+from ckan_reader_mcp.cli import (
+    DEFAULT_HTTP_PORT,
+    EXIT_INTERRUPTED,
+    EXIT_USAGE,
+    http_address,
+    main,
+)
 
 
 @pytest.fixture
-def recorded_runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:
-    """Replace the blocking server run with a recorder."""
-    runs: list[tuple[str, dict[str, Any]]] = []
+def recorded_runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
+    """Replace the two blocking ways of serving with recorders."""
+    runs: list[tuple[Any, ...]] = []
 
-    def record(_server: MCPServer, transport: str = "stdio", **options: Any) -> None:
+    def record_stdio(_server: MCPServer, transport: str = "stdio", **options: Any) -> None:
         runs.append((transport, options))
 
-    monkeypatch.setattr(MCPServer, "run", record)
+    def record_http(_app: Any, host: str, port: int) -> None:
+        runs.append(("http", host, port))
+
+    monkeypatch.setattr(MCPServer, "run", record_stdio)
+    monkeypatch.setattr(cli, "serve_http", record_http)
     return runs
 
 
-def test_stdio_is_the_default_transport(recorded_runs: list[tuple[str, dict[str, Any]]]) -> None:
+def test_stdio_is_the_default_transport(recorded_runs: list[tuple[Any, ...]]) -> None:
     assert main([]) == 0
     assert recorded_runs == [("stdio", {})]
 
 
-def test_http_runs_on_loopback_with_host_and_origin_checks(
-    recorded_runs: list[tuple[str, dict[str, Any]]],
-) -> None:
+def test_http_serves_on_loopback_by_default(recorded_runs: list[tuple[Any, ...]]) -> None:
     assert main(["--transport", "http"]) == 0
-    [(transport, options)] = recorded_runs
-    assert transport == "streamable-http"
-    assert options["host"] == "127.0.0.1"
-    assert options["port"] == DEFAULT_HTTP_PORT
-    assert options["transport_security"].enable_dns_rebinding_protection is True
+    assert recorded_runs == [("http", "127.0.0.1", DEFAULT_HTTP_PORT)]
+
+
+@pytest.mark.parametrize(
+    ("arguments", "host", "port"),
+    [
+        (["--host", "::1", "--port", "9000"], "::1", 9000),
+        (["--host", "localhost"], "localhost", DEFAULT_HTTP_PORT),
+        (["--port", "0"], "127.0.0.1", 0),
+        (["--port", "65535"], "127.0.0.1", 65535),
+    ],
+)
+def test_host_and_port_reach_the_http_server(
+    recorded_runs: list[tuple[Any, ...]], arguments: list[str], host: str, port: int
+) -> None:
+    assert main(["--transport", "http", *arguments]) == 0
+    assert recorded_runs == [("http", host, port)]
 
 
 def test_non_loopback_host_is_refused_before_anything_is_served(
-    recorded_runs: list[tuple[str, dict[str, Any]]], capsys: pytest.CaptureFixture[str]
+    recorded_runs: list[tuple[Any, ...]], capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["--transport", "http", "--host", "0.0.0.0"]) == EXIT_USAGE
     assert recorded_runs == []
     captured = capsys.readouterr()
     assert "loopback only" in captured.err
     assert captured.out == ""
+
+
+@pytest.mark.parametrize("port", ["70000", "65536", "-1", "99999999999", "abc", "8000.5", ""])
+def test_port_that_is_not_a_port_number_is_a_usage_error(
+    recorded_runs: list[tuple[Any, ...]], capsys: pytest.CaptureFixture[str], port: str
+) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        main(["--transport", "http", "--port", port])
+    assert stopped.value.code == EXIT_USAGE
+    assert recorded_runs == []
+    assert "must be a number from 0 to 65535" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("arguments", [["--host", "127.0.0.1"], ["--port", "8000"]])
+def test_http_settings_without_the_http_transport_are_a_usage_error(
+    recorded_runs: list[tuple[Any, ...]], capsys: pytest.CaptureFixture[str], arguments: list[str]
+) -> None:
+    # Accepting them silently would let someone believe an HTTP server had started.
+    with pytest.raises(SystemExit) as stopped:
+        main(arguments)
+    assert stopped.value.code == EXIT_USAGE
+    assert recorded_runs == []
+    assert "apply only with --transport http" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("arguments", [[], ["--transport", "http"]])
+def test_interrupt_ends_the_command_without_a_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], arguments: list[str]
+) -> None:
+    def interrupt(*_args: Any, **_options: Any) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(MCPServer, "run", interrupt)
+    monkeypatch.setattr(cli, "serve_http", interrupt)
+
+    assert main(arguments) == EXIT_INTERRUPTED
+    assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize(
+    ("host", "address"),
+    [
+        ("127.0.0.1", "http://127.0.0.1:8000/mcp"),
+        ("localhost", "http://localhost:8000/mcp"),
+        ("::1", "http://[::1]:8000/mcp"),
+    ],
+)
+def test_announced_address_is_one_a_client_can_use(host: str, address: str) -> None:
+    assert http_address(host, 8000) == address
 
 
 def test_version_flag_prints_the_package_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -54,9 +123,7 @@ def test_version_flag_prints_the_package_version(capsys: pytest.CaptureFixture[s
     assert __version__ in capsys.readouterr().out
 
 
-def test_unknown_transport_is_a_usage_error(
-    recorded_runs: list[tuple[str, dict[str, Any]]],
-) -> None:
+def test_unknown_transport_is_a_usage_error(recorded_runs: list[tuple[Any, ...]]) -> None:
     with pytest.raises(SystemExit) as stopped:
         main(["--transport", "websocket"])
     assert stopped.value.code == EXIT_USAGE
