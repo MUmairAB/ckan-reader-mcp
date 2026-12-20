@@ -16,6 +16,8 @@ jobs:
   test:
     name: ${{ matrix.os }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
+    # A run takes about a minute; a hung socket or child process should not hold a runner for hours.
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -27,6 +29,8 @@ jobs:
       # Actions are pinned to the commit of a released version.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.7"
       - name: Install dependencies
         run: uv sync --locked
       - name: Check formatting
@@ -35,7 +39,8 @@ jobs:
         run: uv run ruff check .
       - name: Type check
         run: uv run ty check
-      # The suite blocks every non-loopback connection itself; see tests/conftest.py.
+      # The suite refuses non-loopback connections in its own process and in the
+      # server processes it starts; see tests/support/offline.py.
       - name: Test
         run: uv run pytest
       - name: Build distributions
