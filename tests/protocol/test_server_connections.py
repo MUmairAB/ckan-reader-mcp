@@ -7,12 +7,12 @@ from ckan_reader_mcp.server import SERVER_NAME, build_server
 from tests.support.connections import CONNECTIONS, connect
 
 pytestmark = pytest.mark.anyio
-MODULE_ARGUMENTS = ["-m", "ckan_reader_mcp"]
+SERVER_MODULE = "ckan_reader_mcp"
 
 
 @pytest.mark.parametrize(("connection", "revision"), CONNECTIONS.items())
 async def test_server_identifies_itself(connection: str, revision: str) -> None:
-    async with connect(connection, build_server, MODULE_ARGUMENTS) as client:
+    async with connect(connection, build_server, SERVER_MODULE) as client:
         assert client.protocol_version == revision
         assert client.server_info is not None
         assert client.server_info.name == SERVER_NAME
@@ -23,5 +23,5 @@ async def test_server_identifies_itself(connection: str, revision: str) -> None:
 async def test_server_lists_no_tools_yet(connection: str) -> None:
     # The portal tools are not written yet. This test is replaced by the tool
     # listing checks when they are.
-    async with connect(connection, build_server, MODULE_ARGUMENTS) as client:
+    async with connect(connection, build_server, SERVER_MODULE) as client:
         assert (await client.list_tools()).tools == []

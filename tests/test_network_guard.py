@@ -1,42 +1,48 @@
-"""The suite must not be able to leave this machine."""
+"""The suite, and every process it starts, must not be able to leave this machine."""
 
-import asyncio
+import json
 import socket
+import subprocess
 
 import httpx2
 import pytest
 
-from tests.conftest import NetworkBlockedError
+from tests.support import offline
+from tests.support.offline import REPOSITORY_ROOT, NetworkBlockedError
+from tests.support.outbound_attempts import ATTEMPTS, BLOCKED, UNRESOLVABLE_NAME
 
-# 192.0.2.0/24 is reserved for documentation and never routed, so even a guard
-# failure here could not reach a real host.
-UNROUTABLE_ADDRESS = "192.0.2.1"
-
-
-def test_socket_connection_to_remote_address_is_blocked() -> None:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as client:
-        with pytest.raises(NetworkBlockedError):
-            client.connect((UNROUTABLE_ADDRESS, 80))
-        with pytest.raises(NetworkBlockedError):
-            client.connect_ex((UNROUTABLE_ADDRESS, 80))
+CHILD_TIMEOUT_SECONDS = 60
+# Read while this module is imported, which is when pytest collects it.
+GUARDED_DURING_COLLECTION = offline.is_installed()
 
 
-def test_name_resolution_of_remote_host_is_blocked() -> None:
+def test_guard_is_in_place_before_tests_are_collected() -> None:
+    assert GUARDED_DURING_COLLECTION
+
+
+@pytest.mark.parametrize("name", ATTEMPTS)
+def test_attempt_to_leave_this_machine_is_blocked(name: str) -> None:
     with pytest.raises(NetworkBlockedError):
-        socket.getaddrinfo("portal.example", 443)
+        ATTEMPTS[name]()
+
+
+def test_every_attempt_is_blocked_in_a_child_process_too() -> None:
+    completed = subprocess.run(
+        offline.child_command("tests.support.outbound_attempts"),
+        capture_output=True,
+        text=True,
+        timeout=CHILD_TIMEOUT_SECONDS,
+        cwd=REPOSITORY_ROOT,
+        check=True,
+    )
+    assert json.loads(completed.stdout) == dict.fromkeys(ATTEMPTS, BLOCKED)
 
 
 @pytest.mark.anyio
-async def test_event_loop_connection_to_remote_address_is_blocked() -> None:
-    with pytest.raises(NetworkBlockedError):
-        await asyncio.open_connection(UNROUTABLE_ADDRESS, 80)
-
-
-@pytest.mark.anyio
-async def test_http_client_request_to_remote_host_is_blocked() -> None:
+async def test_async_http_client_request_to_remote_host_is_blocked() -> None:
     async with httpx2.AsyncClient() as client:
         with pytest.raises(BaseException) as raised:  # noqa: PT011 - may arrive inside a group
-            await client.get("https://portal.example/api/3/action/status_show")
+            await client.get(f"https://{UNRESOLVABLE_NAME}/api/3/action/status_show")
     assert _contains_block(raised.value)
 
 
@@ -46,6 +52,19 @@ def test_loopback_connection_is_allowed() -> None:
         listener.listen(1)
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as client:
             client.connect(listener.getsockname())
+
+
+def test_loopback_datagram_is_allowed() -> None:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as receiver:
+        receiver.bind(("127.0.0.1", 0))
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
+            sender.sendto(b"x", receiver.getsockname())
+        assert receiver.recv(1) == b"x"
+
+
+def test_local_names_resolve() -> None:
+    assert socket.getaddrinfo("localhost", 80)
+    assert socket.getaddrinfo(None, 80)
 
 
 def _contains_block(error: BaseException) -> bool:

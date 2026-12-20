@@ -15,12 +15,12 @@ from tests.support.connections import CONNECTIONS, connect
 from tests.support.probe_server import INTERNAL_DETAIL, build_probe_server
 
 pytestmark = pytest.mark.anyio
-PROBE_SCRIPT = "tests/support/probe_server.py"
+PROBE_MODULE = "tests.support.probe_server"
 
 
 def probe(connection: str) -> AbstractAsyncContextManager[Client]:
     """Connect to the probe server."""
-    return connect(connection, build_probe_server, [PROBE_SCRIPT])
+    return connect(connection, build_probe_server, PROBE_MODULE)
 
 
 def text_of(result: object) -> str:
