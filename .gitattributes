@@ -1,2 +1,3 @@
-# Snapshot files are compressed JSON; never convert their line endings.
+# Snapshot files are published exactly as built: no line-ending conversion.
+eval/snapshot/** -text
 *.gz binary
