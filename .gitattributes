@@ -1,0 +1,2 @@
+# Snapshot files are compressed JSON; never convert their line endings.
+*.gz binary

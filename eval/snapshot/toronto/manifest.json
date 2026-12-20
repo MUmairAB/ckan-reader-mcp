@@ -1,0 +1,2410 @@
+{
+ "format": 1,
+ "portal": "City of Toronto Open Data",
+ "api_base": "https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action",
+ "ckan_version": "2.11.3",
+ "recorded_from": "2026-12-20T14:39:20Z",
+ "recorded_to": "2026-12-20T14:56:48Z",
+ "licence": {
+  "id": "open-government-licence-toronto",
+  "name": "Open Government Licence – Toronto",
+  "url": "https://open.toronto.ca/open-data-licence/",
+  "attribution": "Contains information licensed under the Open Government Licence – Toronto."
+ },
+ "table_row_cap": 5000,
+ "table_byte_cap": 500000,
+ "changes": [
+  "Only datasets whose licence is open-government-licence-toronto are included.",
+  "The fields author, author_email, maintainer, maintainer_email, owner_email, creator_user_id are removed from every dataset record.",
+  "E-mail addresses in the remaining dataset text are replaced with [email address removed].",
+  "A table is included with all of its rows or not at all. Left out are tables with more than 5000 rows, tables larger than 500000 bytes as JSON, tables with a column whose name suggests contact details or a named person, tables whose rows contain e-mail addresses, tables whose rows are records about individual people, households or homes, and tables the portal could not serve.",
+  "Columns that name people, or that would show which single homes are subsidized, are left out of three tables (tobids-non-competitive-contracts: Supplier Name, Supplier Address; toronto-community-housing-data: PSTL_CODE, MRKT_UNIT, RGI_UNITS, geometry; traffic-control-devices: WARD_1_COUNSELLOR, WARD_2_COUNSELLOR, WARD_3_COUNSELLOR, WARD_4_COUNSELLOR, WARD_COUNSELLORS).",
+  "A resource is marked datastore_active only if its table is included."
+ ],
+ "datasets": 528,
+ "catalogue_sha256": "49e8d574a0c19b90ef1faa34a8055ff0482cf941412b84f5bbaa089f70406efb",
+ "tables": {
+  "2267a78d-f4c5-4161-bf7d-085f4e27f501": {
+   "dataset": "accelerators-incubators-coworking-spaces",
+   "rows": 135,
+   "columns": 9,
+   "sha256": "c895a0ab1a2e74d7b22e2a28b0bf3f6c90d841448c80d146452d34e14b746cae"
+  },
+  "f8d91828-86dd-42bd-bb0b-0a8e963b6a02": {
+   "dataset": "active-affordable-and-social-housing-units",
+   "rows": 27,
+   "columns": 4,
+   "sha256": "377483e0221fd01aed6c458eb8c3ebe160b3ef641fe945c90765e258813fa84d"
+  },
+  "9430cd42-05fd-42ae-8a01-86f9269e8ebd": {
+   "dataset": "ambulance-station-locations",
+   "rows": 46,
+   "columns": 26,
+   "sha256": "8863ddb9d3df7bf5ceea512b78edaef83a4c1cded4288f1004d6666f40e2f3d3"
+  },
+  "26fc6eef-85f7-4c11-baca-2deda203b90c": {
+   "dataset": "annual-summary-of-reportable-communicable-diseases",
+   "rows": 118,
+   "columns": 23,
+   "sha256": "d5597fad26f1bc9e7b805a880c277d5f3ca01c139f937122c8379ada273bd134"
+  },
+  "e25e9460-a0e8-469c-b9fb-9a4837ac6c1c": {
+   "dataset": "automated-speed-enforcement-locations",
+   "rows": 198,
+   "columns": 7,
+   "sha256": "95d796551e545a95c617e68e05a77e1856a3694293f9956281760bca46d11f18"
+  },
+  "3d4fc673-8cdb-44b9-bf3c-d8e8ac888535": {
+   "dataset": "bicycle-parking-bike-stations-indoor",
+   "rows": 5,
+   "columns": 29,
+   "sha256": "5d62275376a22fe0b50befa77e3e584c53b72ece72b3adcec20af56db6d7d21c"
+  },
+  "58512fc8-ae56-481e-9126-0d3a38cb2c2b": {
+   "dataset": "bicycle-parking-high-capacity-outdoor",
+   "rows": 142,
+   "columns": 27,
+   "sha256": "fdeaa3494571f5ea43bf4650e033bfa04f4b9d0ad0c1160c1bda94904ba92be9"
+  },
+  "12ef161c-1553-43f6-8180-fed700e42912": {
+   "dataset": "bicycle-parking-racks",
+   "rows": 241,
+   "columns": 27,
+   "sha256": "3d3f96732453b0a6bde0a72bbbd4052cc0d48ad2b5f447e2fb2d6503107abbd2"
+  },
+  "877322e6-879e-4cb3-a597-3a837cf96ab7": {
+   "dataset": "blacklegged-tick-surveillance",
+   "rows": 233,
+   "columns": 8,
+   "sha256": "8de11f69604e1fa39547ff192ccca8161f02fadb7a2e817825898586ab50b721"
+  },
+  "889af167-be7c-41e5-9826-8270cc60ab34": {
+   "dataset": "cafeto-curb-lane-parklet-cafe-locations",
+   "rows": 1378,
+   "columns": 13,
+   "sha256": "a6dacffba046054df8e8eb0b6f4894caa461741a437648e48ebe93889d0fa40f"
+  },
+  "e33e036f-a898-4b90-b626-84abba557bbd": {
+   "dataset": "capital-project-pipeline",
+   "rows": 46,
+   "columns": 12,
+   "sha256": "887def0cfa7629a5d65df4db090091a082ab34af7cedb1dda525361df7599aeb"
+  },
+  "61191143-8143-4425-bf89-2c1523961227": {
+   "dataset": "central-intake-calls",
+   "rows": 2223,
+   "columns": 5,
+   "sha256": "8f4b9c4d638b43c220f0d90d119533f1d8de2a1ccd584850fd342386ae8a0660"
+  },
+  "9da03ed6-cd19-4df7-9b0a-03f81bf4995c": {
+   "dataset": "central-intake-calls",
+   "rows": 2219,
+   "columns": 17,
+   "sha256": "392e124f31b4ce4371e1b8872e3020125712b3ac5da13b0658a2ddc148b7a9d2"
+  },
+  "825a9665-49cb-4d01-9e29-cb21dba0c4be": {
+   "dataset": "centralized-waiting-list-activity-for-social-housing",
+   "rows": 31,
+   "columns": 26,
+   "sha256": "24eb08ccb7100bc11c13c6801dd475061f6e46b03faf7154ec5021c33bfe2958"
+  },
+  "94aae288-4184-4635-852a-983a2b0ba99c": {
+   "dataset": "chemical-tracking-chemtrac",
+   "rows": 25,
+   "columns": 5,
+   "sha256": "eb7f85efa3b6ca3e064fdeef1d44c9bd895a38f56241f5a72ca13bb12ff58ca7"
+  },
+  "c52e3dfd-b2ea-4308-b36a-10eae9fa95b3": {
+   "dataset": "chemical-tracking-chemtrac",
+   "rows": 1675,
+   "columns": 20,
+   "sha256": "f3eabdfb3d33d9168836e519a6c95ab110863ac25dbfadeee5b0ef2ba3e83735"
+  },
+  "4907f591-e8c7-456b-8d4f-bd43c2eea686": {
+   "dataset": "city-council-and-committees-meeting-schedule-reports",
+   "rows": 261,
+   "columns": 8,
+   "sha256": "6d4ec2c4afcb8d7ca0ba34cc01c51c34c59269540f1fe70abef16f031f223e91"
+  },
+  "08c8aedb-afba-41f5-830e-bbfb305ebbc7": {
+   "dataset": "city-council-and-committees-meeting-schedule-reports",
+   "rows": 1445,
+   "columns": 8,
+   "sha256": "4dc1d51ae5ec3a7106085235f5cf486882b7640eb3ec5a1c6c4455c1290054bd"
+  },
+  "7a4282a5-3eff-482a-94e7-3825d03dc3bc": {
+   "dataset": "city-council-and-committees-meeting-schedule-reports",
+   "rows": 1450,
+   "columns": 8,
+   "sha256": "2ad3f38d81348552b74fc3bdcedf7bce83c3e5015d3ff303a2c64c7e05f54baf"
+  },
+  "62993387-481e-40bc-981f-a25d4b3db2e4": {
+   "dataset": "city-council-and-committees-meeting-schedule-reports",
+   "rows": 1591,
+   "columns": 8,
+   "sha256": "7058bc8e442a2f06c4a5d1468dd474a2b362a75fc36e13a18bcb2767f4705e76"
+  },
+  "4d3dc8eb-87fa-4f8b-9405-b78710a4625b": {
+   "dataset": "city-council-and-committees-meeting-schedule-reports",
+   "rows": 1363,
+   "columns": 8,
+   "sha256": "2e4de1ebfa4a32a85b29d7ba63333052c23754f73bc470fb7d29bbbd63a3cf5d"
+  },
+  "8e35929a-975e-48f3-8080-812c7649997b": {
+   "dataset": "city-council-and-committees-meeting-schedule-reports",
+   "rows": 1042,
+   "columns": 8,
+   "sha256": "fa275e2ee2052b16db856f6d62ea64073f6bdcdcee92b5c6c7d1a9aa422320be"
+  },
+  "fd773f10-7a87-437b-9853-a4b614fa54c9": {
+   "dataset": "civic-issue-questionnaire",
+   "rows": 70,
+   "columns": 5,
+   "sha256": "b6ac7b0f8ecfc9b05e1cd267564c1b50773822be37ac36e844abf67159987d21"
+  },
+  "e8ae0064-43f8-4cb4-988f-41336f2f3c06": {
+   "dataset": "community-grants-allocations",
+   "rows": 159,
+   "columns": 5,
+   "sha256": "90de915b85672b4b0456604f4a5cfcff2e000c56569faed0e85953e152b3bd30"
+  },
+  "155dd0ed-eb26-4cad-99fd-09eab355d6be": {
+   "dataset": "corporate-real-estate-management-portfolio-washrooms",
+   "rows": 119,
+   "columns": 14,
+   "sha256": "29277848db4ca07dc4c87e7043f3a10cc9c19611f0297268031da20b343d4633"
+  },
+  "b63b44b2-5911-41e6-81a3-6ed5aa1efa3f": {
+   "dataset": "council-and-standing-committee-meeting-statistics",
+   "rows": 260,
+   "columns": 12,
+   "sha256": "e75ee78c175bf400f81f6a6f39455dd3a15ab24e66fa85b616cf023dbbf0e1a3"
+  },
+  "947a2b82-4062-4f82-a29c-ae55665d95e7": {
+   "dataset": "council-and-standing-committee-meeting-statistics",
+   "rows": 551,
+   "columns": 12,
+   "sha256": "ee01aa6c546bb5c01db5f3166b17e0d9f63dfdf2202148b3b7384603aa9a9cda"
+  },
+  "2073a1b9-afa2-4b52-8919-b26cdff12c98": {
+   "dataset": "councillors-constituency-services-office-expense-reporting",
+   "rows": 48,
+   "columns": 16,
+   "sha256": "0e23cc1c944c66f5898187cfad4637a7a7ef95fbd873184af096a1cd0abafb23"
+  },
+  "1d505757-ae8d-42e2-9385-7e8454d97dba": {
+   "dataset": "cultural-festivals-funding-program-recipients",
+   "rows": 49,
+   "columns": 7,
+   "sha256": "38d43d73aba39ee35a7f99f9aa21e767372f1b7f0f64edd948c695ad2671f035"
+  },
+  "a06c13df-d0b9-48bc-a6a2-411710e73ffb": {
+   "dataset": "cultural-hotspot-points-of-interest",
+   "rows": 49,
+   "columns": 28,
+   "sha256": "443e9ec37f06371ad64cfb120b6595ff9236370c0f312624e7c359fb65ba191f"
+  },
+  "b00e485a-8214-43cb-aaf9-55b9dc64b747": {
+   "dataset": "death-registry-statistics",
+   "rows": 1034,
+   "columns": 5,
+   "sha256": "7b72926e5fe4e8a0daa5891fa2d426de598f63488acc9cc9e51acaadf32e175a"
+  },
+  "973a0fe2-6fa6-4b4c-be49-02d1cb7b2701": {
+   "dataset": "death-registry-statistics",
+   "rows": 1050,
+   "columns": 5,
+   "sha256": "7a25622384b2e3a57f6e45b8eae147dbaec2626b5f45f1ecb1b6f41143090f59"
+  },
+  "5091b91c-2724-4f4b-81cb-1038121c499d": {
+   "dataset": "deaths-of-people-experiencing-homelessness",
+   "rows": 96,
+   "columns": 7,
+   "sha256": "2da1645ba80f3fb018511ffe427da9c86fe479ddfaa54dd7077c2be7a52d6f02"
+  },
+  "35a880a7-a094-425b-9434-b9dcae9d15b8": {
+   "dataset": "deaths-of-people-experiencing-homelessness",
+   "rows": 4,
+   "columns": 3,
+   "sha256": "6ca40558aac3edc3219372d4ae415a406a2a474140b99f8034edd869c9daf4eb"
+  },
+  "9f5b2960-3aa9-439f-b13a-258bda156a10": {
+   "dataset": "deaths-of-people-experiencing-homelessness",
+   "rows": 8,
+   "columns": 5,
+   "sha256": "851f9ab2d0b19d33cc5d7278fb57e7341f9d26afd739bed12a9963fcada4613d"
+  },
+  "31c07f0d-af4f-42d3-b3bf-493a43fb2e7f": {
+   "dataset": "deaths-of-people-experiencing-homelessness",
+   "rows": 36,
+   "columns": 6,
+   "sha256": "b01418d22ca9900418c27255f48ec7a88b0a653b894a98dc79edbf81ec914964"
+  },
+  "a588ac42-f957-4d20-9e56-97d4f7e359af": {
+   "dataset": "deaths-of-people-experiencing-homelessness",
+   "rows": 96,
+   "columns": 7,
+   "sha256": "5dd9f857867f412848109bb223a080a09777b341fb8245ed1c1abc7f686056ef"
+  },
+  "ea3c4c87-ed35-4db7-b3d2-18575ebd0ddb": {
+   "dataset": "deaths-of-people-experiencing-homelessness",
+   "rows": 96,
+   "columns": 7,
+   "sha256": "82ac2dcfaf1711866e989b50d7db40d88b31ff0e310331e87a1e122a04e5ddb6"
+  },
+  "4f6abe47-d4f8-45b8-80fd-ebbdb2c3cbe7": {
+   "dataset": "deaths-of-people-experiencing-homelessness",
+   "rows": 96,
+   "columns": 7,
+   "sha256": "c925eaef1ffc8c02217dcf6a6320c2e998822e592facf8025a1072bd68f3fc98"
+  },
+  "8b2e5ec9-7cee-49cc-a67e-bba38e5077be": {
+   "dataset": "deaths-of-people-experiencing-homelessness-archival",
+   "rows": 84,
+   "columns": 4,
+   "sha256": "aa30c480a80779b04869dfb278ef316ac17887b0dda08311a738ca256f614108"
+  },
+  "f056edc0-7741-4e66-b78a-163753359f64": {
+   "dataset": "deaths-of-people-experiencing-homelessness-archival",
+   "rows": 267,
+   "columns": 6,
+   "sha256": "6494e2448ba584b4423260b63c7d7a014e1e006721f34c07d6d8643576b16834"
+  },
+  "a21028cd-cda8-4bf3-bba8-de9c6834b887": {
+   "dataset": "deaths-of-people-experiencing-homelessness-archival",
+   "rows": 75,
+   "columns": 5,
+   "sha256": "8145f1177ef5bf0402a4ebfe7516712a717563047da96e3a851d77ca0bcc4087"
+  },
+  "eaff3d0e-0d3f-414d-8bf8-a5608a233a66": {
+   "dataset": "deaths-of-shelter-residents",
+   "rows": 235,
+   "columns": 7,
+   "sha256": "e5a4ba253f543e7b4947360a9602006262413360f4e955a87ef02517602dfce8"
+  },
+  "7d02d5a7-9496-4d03-b5bb-6657c7a8c26e": {
+   "dataset": "deaths-of-shelter-residents",
+   "rows": 20,
+   "columns": 10,
+   "sha256": "205da8285f2a218b501ab2d3786ab73793eab03b1c6214b2b25a5ccdb79ef4e6"
+  },
+  "3ad8e86d-f166-4279-85e8-69b752248c16": {
+   "dataset": "demolition-and-replacement-of-rental-housing-units",
+   "rows": 174,
+   "columns": 20,
+   "sha256": "53da20c03db5237623bfce1e4194bf8c49b8987aff5f7e2f6802efcfda38fb4d"
+  },
+  "26843d66-1e42-4076-bae3-202b6d401c5a": {
+   "dataset": "downsview-secondary-plan",
+   "rows": 9,
+   "columns": 7,
+   "sha256": "5d336d0b729b5b2297b443fce85b6a9c59d7e09acf88ab8e6836f21e2497e9a0"
+  },
+  "8ff1443c-825e-4bd9-8289-01ea18175954": {
+   "dataset": "downsview-secondary-plan",
+   "rows": 14,
+   "columns": 8,
+   "sha256": "b1758f86c53f2ab6d936b862f9a9716f57817e1b0e50a4b8a4726f3e379ab059"
+  },
+  "5dffa505-cc7b-492f-ae40-c1bfb6a0f3e3": {
+   "dataset": "downsview-secondary-plan",
+   "rows": 1,
+   "columns": 6,
+   "sha256": "50933a1fc173fe9ac06e0aae0dbaaf2fec08dc0028149eb3eb8ac20d0c8d22ec"
+  },
+  "5c42275b-45eb-451c-8344-481c9527a0d6": {
+   "dataset": "downsview-secondary-plan",
+   "rows": 15,
+   "columns": 10,
+   "sha256": "83572defa67bbc2b82309112cb93199e6dc23e258fa2be94b33445775bde7d18"
+  },
+  "5bd3540d-0974-44cd-ad24-d27a242c8643": {
+   "dataset": "fatal-and-non-fatal-suspected-opioid-overdoses-in-the-shelter-system",
+   "rows": 42,
+   "columns": 5,
+   "sha256": "82bbaaa7d1c8a94102a111fed1b1d4dd079ff81cc3c5ec0e718e872f6d7aca9a"
+  },
+  "6c26d507-d76c-4e85-8973-e2da1cb4466f": {
+   "dataset": "fatal-and-non-fatal-suspected-opioid-overdoses-in-the-shelter-system",
+   "rows": 2174,
+   "columns": 6,
+   "sha256": "cce3e928a2004ce80f1952583de3ec4f30c61080424b205385a7f3dcf17ea2fa"
+  },
+  "9d1b7352-32ce-4af2-8681-595ce9e47b6e": {
+   "dataset": "fire-station-locations",
+   "rows": 85,
+   "columns": 18,
+   "sha256": "3b143915e657bb8aa9ce6b0fe6f29ada904977ef59c3929766bb0c14a684f8ca"
+  },
+  "f82dbe76-928e-4cec-8147-a21882f575e2": {
+   "dataset": "former-municipality-boundaries",
+   "rows": 6,
+   "columns": 11,
+   "sha256": "ed8364c3d69bf70d04be601de16cbe68adc252f37474bd694b101dcbbef27e35"
+  },
+  "72468957-6842-4972-8de6-366c31fd42b4": {
+   "dataset": "green-streets",
+   "rows": 50,
+   "columns": 16,
+   "sha256": "a1afb97d15dd217e56f13b61066dab7d4972c8044d531605261b834e8c1acb27"
+  },
+  "70513435-37ab-419d-9366-81dedba76d4c": {
+   "dataset": "immunization-coverage-for-students",
+   "rows": 570,
+   "columns": 7,
+   "sha256": "e24912fe7121f92ae368f89d4152ecc3092e9a8c03b5c252c0126475c4b89168"
+  },
+  "83e6314b-2436-4e2a-a38d-10af296de012": {
+   "dataset": "immunization-coverage-for-students",
+   "rows": 130,
+   "columns": 7,
+   "sha256": "a57ea6f5c666e35daa53da522175975a277c902113237f9932d48827a05addf1"
+  },
+  "8a1b8677-71e6-41e9-a131-b68a1b0936f2": {
+   "dataset": "immunization-coverage-for-students",
+   "rows": 378,
+   "columns": 6,
+   "sha256": "5827b1b6a544dbce46b2f67f0d1b0a32f80d22dbb1721ba36546e74b4dc1b5e0"
+  },
+  "0390fa84-1089-4f4a-8177-7795d16b2f8b": {
+   "dataset": "immunization-coverage-for-students",
+   "rows": 147,
+   "columns": 6,
+   "sha256": "ed411d5ea008cf12f8e5b9d4c6c4fc63f489131e06886fcd7d51818b633a932f"
+  },
+  "7517298f-d0e9-4d69-bbf3-916c57e77d4b": {
+   "dataset": "immunization-coverage-for-students",
+   "rows": 137,
+   "columns": 7,
+   "sha256": "62e473ddfc42371968018953967eb17e1198363768bb20dc0f09e0dd92207b9e"
+  },
+  "1756469e-40d1-49ba-b8d1-13334f61e3c7": {
+   "dataset": "immunization-coverage-for-students",
+   "rows": 382,
+   "columns": 6,
+   "sha256": "ca76547846d1eb0708581a5a99dc19081936029a28e634d774cb944fbbd70b59"
+  },
+  "e92ae152-d95b-4a0e-8388-e30d53a02d10": {
+   "dataset": "immunization-coverage-for-students",
+   "rows": 143,
+   "columns": 6,
+   "sha256": "392199a55cfea2c0ac0bce8c1c873ba4ba5c15f1134f69f8df6afdd30011f398"
+  },
+  "3c883bbf-fd3d-4e10-9665-8ef1a45e9173": {
+   "dataset": "king-st-transit-pilot-bluetooth-travel-time-summary",
+   "rows": 1822,
+   "columns": 10,
+   "sha256": "04d4d83c35dc0a75f4b57be0d4bdf3aff76b897dca234911d47d568434fda754"
+  },
+  "c33e098d-bc51-4d2f-bb92-993db2f834a4": {
+   "dataset": "library-branch-space-rentals",
+   "rows": 176,
+   "columns": 6,
+   "sha256": "61510d852d6699f261f99f0a22bea414bc80fe0af1a6847c1316dee78996de08"
+  },
+  "4b7601eb-e753-4dce-92be-e90ae1ae24cd": {
+   "dataset": "library-card-registrations",
+   "rows": 1491,
+   "columns": 4,
+   "sha256": "7485c65ab6c28f76f58e1ed5aad19e9de8d2585c5bf4397a3f463d0658e20e48"
+  },
+  "18e9b8ba-b4b1-4a2d-8e56-0fffab64c525": {
+   "dataset": "library-circulation",
+   "rows": 1562,
+   "columns": 4,
+   "sha256": "8cb33517e7f8fba57912603d9c466ab73e2e9542874291796c266d4c6709ea02"
+  },
+  "48b6cd51-c850-4a10-a2f2-2bf3d2774313": {
+   "dataset": "library-circulation-by-cardholder-type",
+   "rows": 1338,
+   "columns": 5,
+   "sha256": "d4885d61172c9db163fc97baba0f86fd0b8100456a7741fcefbf7a8d78b4ceef"
+  },
+  "e1a183c8-266f-4643-af92-c618c0764f13": {
+   "dataset": "library-visits",
+   "rows": 1441,
+   "columns": 4,
+   "sha256": "9ee451fd972435aba86a441857147da4685e969e76af3f719cf6abb17b3cfe59"
+  },
+  "12b8294c-ff75-4852-9b1c-94f1b1b355b5": {
+   "dataset": "library-workstation-usage",
+   "rows": 592,
+   "columns": 4,
+   "sha256": "ecf0a66bc61185890320b6a391384ae1af7c2d0016dd1258a004cc7aea4e9a1a"
+  },
+  "0d44a68a-7ac1-4ddf-ae9a-c98ac64897b6": {
+   "dataset": "library-workstation-usage",
+   "rows": 598,
+   "columns": 4,
+   "sha256": "fa22fc0d005f110b757aeb52845bad106b64c1d4190835bef05f14743cda06f9"
+  },
+  "26137a09-1f8f-4dff-9ec0-70f1dfe34677": {
+   "dataset": "licensed-dog-and-cat-names",
+   "rows": 2800,
+   "columns": 6,
+   "sha256": "57c5a8b762c8a3572553fc46c28454a711d0339719d62e2e82d5ffadb4f93afb"
+  },
+  "ca5c6494-60da-4884-99b2-caf363059193": {
+   "dataset": "light-duty-city-vehicle-utilization-data",
+   "rows": 2199,
+   "columns": 8,
+   "sha256": "a9a8544e3695a334115f3b10bf76986838d52b4d1252bf808d12a37226d4e726"
+  },
+  "4d985c1d-9c7e-4f74-9864-73214f45eb4a": {
+   "dataset": "marriage-licence-statistics",
+   "rows": 588,
+   "columns": 4,
+   "sha256": "9720dcde4bf89912bbdc4f28a6dcba95f169cbc0d7fc365cb8d72b90493ef243"
+  },
+  "d7099c91-5268-410c-9664-f3bdcb832f44": {
+   "dataset": "marriage-licence-statistics",
+   "rows": 596,
+   "columns": 4,
+   "sha256": "7180460311db7a9aa086106a21a40ab14692e2352091f17f79d3f3b58e29bebd"
+  },
+  "ffa7f43e-0be2-431c-ad84-fc234ff772f2": {
+   "dataset": "mbncanada-performance-measures",
+   "rows": 605,
+   "columns": 15,
+   "sha256": "851925558ef1048494a478a3208ff3094058a901828477fa908f5f17d22ecf34"
+  },
+  "570f61cd-0e5b-4bb1-a1c2-0a760e70c687": {
+   "dataset": "mbncanada-performance-measures",
+   "rows": 610,
+   "columns": 15,
+   "sha256": "e4b8bdf013936952e67a316f681a913907a2feec62e29040bd7febdb9ac1b345"
+  },
+  "b0fc4f7a-59be-465c-8392-44c1b85f1375": {
+   "dataset": "mbncanada-performance-measures",
+   "rows": 591,
+   "columns": 15,
+   "sha256": "cead3eba51ebe48c743e0991c77a233f5403ecaeb355c6b26ea32a8a38e37b04"
+  },
+  "a1582fda-afa8-47f8-82a9-73e1a99217c1": {
+   "dataset": "mbncanada-performance-measures",
+   "rows": 588,
+   "columns": 15,
+   "sha256": "6250f847dd4d009e5d2929b4195a55a4f3ac8353fbd67adcdaa5119637ad960e"
+  },
+  "44717534-9a77-41c6-939f-be2865aea897": {
+   "dataset": "mbncanada-performance-measures",
+   "rows": 590,
+   "columns": 15,
+   "sha256": "1ad5546e3427b878fc1b4b1d324bd3bbebb3932bb39d8ee771da84352c9c84da"
+  },
+  "a13bffa5-4e17-494c-8357-42334f6a42fa": {
+   "dataset": "metadata-catalog",
+   "rows": 49,
+   "columns": 3,
+   "sha256": "f4ee7c43d2c8632a99763a2e64e961d8eb381afb7991db72484045661b27eaa9"
+  },
+  "c7b09e2b-b87f-482c-a71c-7fe67e82a3d2": {
+   "dataset": "metadata-catalog",
+   "rows": 10,
+   "columns": 3,
+   "sha256": "d8debaa0a3c62ce28e29f8ba1a56ed4a8159c7adbf079fd2622fb12c18340fcc"
+  },
+  "14fc8338-9fba-4935-ab77-dfb675d1342f": {
+   "dataset": "metadata-catalog",
+   "rows": 4,
+   "columns": 3,
+   "sha256": "fa54310f1b454db0b79d53704260413e666e7764c36d4c92d23bf80b1dd00486"
+  },
+  "67a149b3-88de-4986-91a9-1d2a130681b0": {
+   "dataset": "metadata-catalog",
+   "rows": 5,
+   "columns": 3,
+   "sha256": "98704abd18ae47c6d3545c50c211c98703838360a3b219b9f43d32d93cd05ca4"
+  },
+  "2b10285d-5d2c-499c-b271-f7ccb29f3ab6": {
+   "dataset": "metadata-catalog",
+   "rows": 15,
+   "columns": 3,
+   "sha256": "e4f1f48b62485583212f73beb4b68e6519a41ceb4ec9eb85b0a0a1cb6c0f7821"
+  },
+  "814b5613-f7cc-44fd-8dab-aa616d3095af": {
+   "dataset": "metadata-catalog",
+   "rows": 21,
+   "columns": 3,
+   "sha256": "8ea6c5acb32a65f46b365ca757603f3455fbd1781a5de71ca792fb0e906b01e6"
+  },
+  "fbea9557-bd6f-4604-ac06-844b6bcd0550": {
+   "dataset": "museums-and-cultural-centres",
+   "rows": 10,
+   "columns": 8,
+   "sha256": "56afdf6c2b695de67bc06b374b6177c605a055f4197084694bcc7aba2e3e0a40"
+  },
+  "2937a4ec-9ef7-4682-91c7-46cf5ae43d43": {
+   "dataset": "neighbourhood-improvement-areas",
+   "rows": 33,
+   "columns": 6,
+   "sha256": "5f2fa9e23d117fe3404be3978a84d82cbef1963fa1ce23568ab5071b2d8ed5a5"
+  },
+  "48649a35-1019-469c-a0b9-991a9d7d2e10": {
+   "dataset": "off-leash-areas",
+   "rows": 83,
+   "columns": 19,
+   "sha256": "443f7353ac80204ab9cdbbb7b85541ce11012bfb9b643b94c55ce8065e093b85"
+  },
+  "ca8e3fa3-3176-4f3f-96e6-a8077aa2f2d1": {
+   "dataset": "off-street-parking-surface-lots-accessible-stalls",
+   "rows": 669,
+   "columns": 7,
+   "sha256": "366dbd3405db44aa933d0fce96d2f6ff59995aa207aee735fa6cb280daee987a"
+  },
+  "9b1a3a7b-b732-49cb-a2d7-c31f4fb11a06": {
+   "dataset": "on-street-permit-parking-area-maps",
+   "rows": 97,
+   "columns": 20,
+   "sha256": "06f5d0cd4889ef19f2a8b40dc2c591c3b80b90aaca89c87d0b96fffe58225c52"
+  },
+  "374ae96b-e795-45d4-9ff2-595e56ea9a51": {
+   "dataset": "open-data-intake",
+   "rows": 19,
+   "columns": 6,
+   "sha256": "4258062c9dce241ccd9f293b73eb9bb3be95287ca83b4a629183fdb438c9ce3f"
+  },
+  "5c6c1859-fe26-4313-b7f8-59f09403fe23": {
+   "dataset": "outdoor-artificial-ice-rinks",
+   "rows": 69,
+   "columns": 16,
+   "sha256": "dbb38ee08fa828f12620b971fb19c9f5c92f20ca51df783d416de8823569d3ec"
+  },
+  "c1ee04dd-f220-4cbb-8a0d-9a4b7f22ba44": {
+   "dataset": "park-and-recreation-facility-study-areas",
+   "rows": 20,
+   "columns": 11,
+   "sha256": "2ca648c14f40ccbf1e01597e264f4337c2e4bf858c17e0a56a95c073233361df"
+  },
+  "2d1bf001-eebf-4f02-a7d3-a51f8acd884e": {
+   "dataset": "parking-occupancy",
+   "rows": 1087,
+   "columns": 7,
+   "sha256": "4ce38b1a5b0f8d95b09378aeafd84dbd480b547792154c1aa78117738007d414"
+  },
+  "446a7745-78fb-4e37-b6c8-71f9967e09eb": {
+   "dataset": "parks-drinking-fountains",
+   "rows": 802,
+   "columns": 16,
+   "sha256": "befaba5eabc14d18f48567aa69a87cae9b5cf8e344e5c3ac667b6ccd6325343a"
+  },
+  "f16067ec-7002-40fe-9ade-f797370e8ba7": {
+   "dataset": "police-annual-statistical-report-administrative",
+   "rows": 456,
+   "columns": 6,
+   "sha256": "bade9720950c593fc56b69417fdc399d7ea631a0679f68d2597d522e1f5ba4d2"
+  },
+  "f2611cc6-09dd-4588-ac21-53d1b6f26cce": {
+   "dataset": "police-annual-statistical-report-complaint-dispositions",
+   "rows": 146,
+   "columns": 5,
+   "sha256": "31ee6e0dbed59e822c8464ce6ff3936c5277bd9df15a644eff5d6783268a6c19"
+  },
+  "25cf6172-1afb-4ef4-aca5-c8f2b0fd16d6": {
+   "dataset": "police-annual-statistical-report-dispatched-calls-by-division",
+   "rows": 152,
+   "columns": 6,
+   "sha256": "e1c80e2608dbd714ea411d79444e1880c0967a4cfd92687e9d12fb14b972650a"
+  },
+  "0a5f9ec5-368e-486e-843f-a340df5cd0a6": {
+   "dataset": "police-annual-statistical-report-firearms-top-5-calibres",
+   "rows": 217,
+   "columns": 4,
+   "sha256": "eaa95bbf3ac068c53c5aa5a75ff2d74aa7ec95cfeb57b1329e99e6ad4b800435"
+  },
+  "a0fa1b20-a8a6-45da-8c50-a5f75a686eaa": {
+   "dataset": "police-annual-statistical-report-gross-expenditures-by-division",
+   "rows": 160,
+   "columns": 6,
+   "sha256": "5abdeb3f42ffb64ba48a04c0f6a1b32565f9fc4c982c0f2d9d9fe25c0cfbf0cd"
+  },
+  "93c21b21-38f2-41ef-bc80-c6dc80feb118": {
+   "dataset": "police-annual-statistical-report-gross-operating-budget",
+   "rows": 152,
+   "columns": 6,
+   "sha256": "18b790cc396417d4415002bb3e88b4a310919c91f8dfa729a0824252aea5abd3"
+  },
+  "86509cde-be45-4f22-9158-48ad4b88aa32": {
+   "dataset": "police-annual-statistical-report-investigated-alleged-misconduct",
+   "rows": 210,
+   "columns": 5,
+   "sha256": "23c09ed57848633f7cd14319fdeb2034a6482d044c7cbd2fe9c5c4b83b124334"
+  },
+  "62c52d01-d3b0-48cc-9deb-c6699e3586ab": {
+   "dataset": "police-annual-statistical-report-miscellaneous-calls-for-service",
+   "rows": 333,
+   "columns": 5,
+   "sha256": "d7d4b24d15965891c8022f3f5a4dd547d1f3d48816ecdf5d4a8f15e65f091f24"
+  },
+  "05aa48fb-c82c-434d-b43b-3d1a9c5ffc8e": {
+   "dataset": "police-annual-statistical-report-miscellaneous-data",
+   "rows": 196,
+   "columns": 6,
+   "sha256": "808dfb699e423aaf89a6beb9c9fdffdbd52ff83409c0b0f3f97e210c980c6458"
+  },
+  "7548209e-4166-47df-9998-67050d61e409": {
+   "dataset": "police-annual-statistical-report-miscellaneous-firearms",
+   "rows": 500,
+   "columns": 5,
+   "sha256": "49a3bf2d15796eee1f12fa3bb171977de959d9203503897e3745377a27bb401e"
+  },
+  "87cb1925-2dda-423c-a047-8989d908841f": {
+   "dataset": "police-annual-statistical-report-personnel-by-command",
+   "rows": 76,
+   "columns": 4,
+   "sha256": "efa729574310869d13136aa986d6022469069e7961800e363e1d57697ca0b600"
+  },
+  "4274fa5a-3ff8-4959-b20f-19839815794c": {
+   "dataset": "police-annual-statistical-report-personnel-by-rank",
+   "rows": 272,
+   "columns": 5,
+   "sha256": "c4bbe7a96ff48706669803079894191710b9700080d99b9fc4d5fe883673647e"
+  },
+  "c4743579-c837-47fb-821b-cf7ccae5ffef": {
+   "dataset": "police-annual-statistical-report-personnel-by-rank-by-division",
+   "rows": 1426,
+   "columns": 7,
+   "sha256": "192cb988b8ca0b59522d5d43b7cb9ecba121c23d3ad82a1277342c7efc28f7a1"
+  },
+  "ac19decd-0d73-471b-9690-7ae0eb96bf84": {
+   "dataset": "police-annual-statistical-report-regulated-interactions",
+   "rows": 162,
+   "columns": 5,
+   "sha256": "003d27d519239ef0a3c3035f4e422e92507ee9c8b63f59c8ffb3959d111a16b4"
+  },
+  "7f6a2e9e-6b90-456e-abc6-1ccf74aa503a": {
+   "dataset": "police-annual-statistical-report-regulated-interactions-demographics",
+   "rows": 106,
+   "columns": 6,
+   "sha256": "09abfdfdf72e8bda4e9f58798fda528a962288c9dadaa4f977976c60ccff76ae"
+  },
+  "7de2b14f-b02f-47fb-b46f-1cb09b505b00": {
+   "dataset": "police-annual-statistical-report-search-of-persons",
+   "rows": 205,
+   "columns": 10,
+   "sha256": "1d157519cb242ccabc9aa2456ab2d91e88e98fac74304b8f43da355be5d05be0"
+  },
+  "b4fd5f2f-fe0d-4229-af47-d87d91fc14ce": {
+   "dataset": "police-annual-statistical-report-shooting-occurrences",
+   "rows": 96,
+   "columns": 6,
+   "sha256": "849038726999155f92b7ed9f99d4dcd3cbcb20fa2440d59902f296498858d90f"
+  },
+  "21db0975-d569-4800-ae10-2fcccacb68aa": {
+   "dataset": "police-annual-statistical-report-top-20-offences-of-firearms-seizures",
+   "rows": 263,
+   "columns": 4,
+   "sha256": "f8fa5dd6a2a1e2c770f75ad797dab34243e01e8009189b3752cfa572dd4b31a7"
+  },
+  "e3ba1827-b099-417f-89a3-bb309d580ea7": {
+   "dataset": "police-annual-statistical-report-total-public-complaints",
+   "rows": 205,
+   "columns": 5,
+   "sha256": "8b267fefb30028b705ab4e99ead769ef26b0be1c2318dc6e73d950d766839d98"
+  },
+  "894ff15e-0a89-443e-bd72-570a42e62aa0": {
+   "dataset": "police-annual-statistical-report-victims-of-crime",
+   "rows": 1523,
+   "columns": 9,
+   "sha256": "f96e5919d1d7493d9fa2b2dd8f2b220cb8cd6d082d98bcd00a2643054a0b5308"
+  },
+  "4afc3c66-5614-466a-b714-e8d6336fc6d3": {
+   "dataset": "police-facility-locations",
+   "rows": 26,
+   "columns": 7,
+   "sha256": "59c195c1e3a24ab6f609a1ad1992341cf21c780d90eb28f1054e20d7b8feaf85"
+  },
+  "1b36ddbe-f374-49c7-a60a-218decb2af98": {
+   "dataset": "police-race-and-identity-based-data-use-of-force",
+   "rows": 176,
+   "columns": 6,
+   "sha256": "7320757ba73b726c635c7a244ea70c2da1e58dda68a5ad0e22f8d87b76e2dbea"
+  },
+  "46c97352-70f2-474a-827d-385e51a1865a": {
+   "dataset": "police-race-and-identity-based-data-use-of-force",
+   "rows": 48,
+   "columns": 7,
+   "sha256": "73af5357e9400f6fbf2f76bc28fcf4ecea2a41d0109219cc073a9739bdda1522"
+  },
+  "bb5def11-39d0-4227-957e-bb226ce899e8": {
+   "dataset": "police-race-and-identity-based-data-use-of-force",
+   "rows": 48,
+   "columns": 6,
+   "sha256": "d02e1c61c2762eddde97cd9cc4835f98d94053a4646dada4716c36ffa13113d1"
+  },
+  "23c490a1-441e-4355-a7de-965eded317b4": {
+   "dataset": "police-race-and-identity-based-data-use-of-force",
+   "rows": 272,
+   "columns": 6,
+   "sha256": "d65a04df8223989872b3c5623ace438e0c25ec2787e3c909849712cde967f14c"
+  },
+  "1b26e720-2380-414e-9d05-3eac688eb5fd": {
+   "dataset": "police-race-and-identity-based-data-use-of-force",
+   "rows": 208,
+   "columns": 6,
+   "sha256": "d29fea903c286e585809ccc01347aa2b64153deb538c9db93e9d3652eb341672"
+  },
+  "96fa02a8-46e8-42b2-b8ec-973be34e33ff": {
+   "dataset": "police-race-and-identity-based-data-use-of-force",
+   "rows": 80,
+   "columns": 6,
+   "sha256": "4a87e6e7d73a3671174ccba469e4a00809b1bfc2a5d70abe4e48b6b26ee61287"
+  },
+  "fceff197-b35f-4796-a2e2-8d3f1e1facc9": {
+   "dataset": "police-race-and-identity-based-data-use-of-force",
+   "rows": 64,
+   "columns": 6,
+   "sha256": "5faac6e08a3f3fe1fb200c18d67d8c7be1a5852837854e0426b57a2c5c33c030"
+  },
+  "ead8289a-5396-4263-b1f7-a24ecf312156": {
+   "dataset": "privately-owned-publicly-available-spaces",
+   "rows": 238,
+   "columns": 10,
+   "sha256": "3893e1fa56669713d668505960f09e7c00cdbb78dcc782daacb055b7b325f694"
+  },
+  "31927f18-b6b4-448a-bd2b-ae8bef15615f": {
+   "dataset": "privately-owned-publicly-available-spaces",
+   "rows": 70,
+   "columns": 5,
+   "sha256": "437cb55497255e54429581488a5000ce820fe99d06ab112134d662316e384f04"
+  },
+  "a61f1d05-80ca-4fee-9c6e-a4378bdec30f": {
+   "dataset": "proclamations",
+   "rows": 232,
+   "columns": 3,
+   "sha256": "847a6d33efc64fb1f06f0e760af6fa88c0899ccad952c1c957d8cec25466d4d2"
+  },
+  "822c9d1d-f907-4d97-8875-7128dddb7170": {
+   "dataset": "proclamations",
+   "rows": 311,
+   "columns": 3,
+   "sha256": "12fbb633bd1b6e91ce5211db486b03a9222de5d3be250652fd405f50b6d0ea9b"
+  },
+  "b0f47511-3e89-47f9-8cd3-b4cdb2810971": {
+   "dataset": "proclamations",
+   "rows": 166,
+   "columns": 3,
+   "sha256": "066a20801acd2183fa46f7bc96d68b7f9150a37ef79d49d3f6c13787a0e74f9d"
+  },
+  "11c37270-2229-4ca0-ae14-548381cafcf4": {
+   "dataset": "proclamations",
+   "rows": 186,
+   "columns": 3,
+   "sha256": "e8977a3aaeb889c88a3ba57ca9cfb7906641a4fb0cc777cd4844a2694b0be445"
+  },
+  "b57a31a1-5ee6-43e3-bfb9-206ebe93066d": {
+   "dataset": "red-light-cameras",
+   "rows": 301,
+   "columns": 28,
+   "sha256": "7180c312971e69ae0f8c0b7a1d8e03a0def3b3b418d990d9732369ad61c00020"
+  },
+  "05a84a1c-a707-4792-9e89-0d8176f1fd7b": {
+   "dataset": "renewable-energy-installations",
+   "rows": 100,
+   "columns": 41,
+   "sha256": "758ae1b95df365bd42152fbb7e95a027ae718ccad78e3d1958c477af203cbd85"
+  },
+  "09559f8c-c4bb-45f8-b7c6-822a7ec2138d": {
+   "dataset": "retirement-homes",
+   "rows": 57,
+   "columns": 25,
+   "sha256": "d618198b1ffcffc0c7512d5957a99823f3eefa44f21029acbb1fa47e9715c74d"
+  },
+  "02ef7447-54d9-4aa7-b76d-8ef8138ac546": {
+   "dataset": "school-locations-all-types",
+   "rows": 1173,
+   "columns": 25,
+   "sha256": "bbdbb3d0276fbf91b47df5fa0ecf0fc45c9f1e158c6e36a68e78e7430910a1fb"
+  },
+  "27834c13-0513-4796-9d95-02d6d22d1b25": {
+   "dataset": "school-safety-zone-watch-your-speed-program-locations",
+   "rows": 1241,
+   "columns": 14,
+   "sha256": "abb9f80079a038828dd00be44df97f2b8210d6d85511b2a6e8a78cdafdbaa489"
+  },
+  "d927caeb-acbb-4fa4-80c6-b98a2c69c61c": {
+   "dataset": "sewer-outfalls",
+   "rows": 1921,
+   "columns": 4,
+   "sha256": "f4ca514118bcfb688eb394b8dd2600d0002c74aef04eccaa1829cce9b4a7ad80"
+  },
+  "bde72afc-16c8-4c19-a6c3-3114c3de7b35": {
+   "dataset": "sewer-pressurized-mains",
+   "rows": 312,
+   "columns": 18,
+   "sha256": "2cc7608bcc34eff9fdf571621b7405ce4be0562876aefc8304d8e78c639ec724"
+  },
+  "00949cfb-85a6-4db5-ae67-43273167bde9": {
+   "dataset": "short-term-rental-program-data",
+   "rows": 851,
+   "columns": 6,
+   "sha256": "56ab65a894500226ccc6c9f633a50b8c893242cc1687736a0ac45e46dd79aba2"
+  },
+  "47416395-fb31-4252-9737-2367f5a56953": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 418,
+   "columns": 8,
+   "sha256": "d6bcc23ae3ca31da712e5c345c4aff61b2889499b2893f21967412c73fa28b75"
+  },
+  "c801b084-b3c4-43a8-ba25-b94531e75863": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 418,
+   "columns": 8,
+   "sha256": "44357285656b90368d8c744da813ecaa6e3860ade9658b4514304fb5a52cb704"
+  },
+  "9e816039-8fd8-41e6-b21b-da6334b2389f": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 418,
+   "columns": 8,
+   "sha256": "08472657f2e75bddb9471812102fa9ce1e0b768c41db6af9e22f76620379fddd"
+  },
+  "80c9e528-fac7-41a7-9d65-1300a702b720": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 416,
+   "columns": 8,
+   "sha256": "db54a163d023499a353934ab8e3a743f624991bf5876b493b39a481a717dfebb"
+  },
+  "c2cecd44-a9a2-4451-9410-8ac7465b75a0": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 468,
+   "columns": 7,
+   "sha256": "20271da5983f6f6ec0f4d3cea10cd913b8e2f6dd787923dd1a6491263797e5fb"
+  },
+  "dcfb9064-1b94-4431-bc81-afb908aa2633": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 470,
+   "columns": 8,
+   "sha256": "0d25d6f704c75582e4be4a01cfda1dc9a46b5e0fad70945cfc889939ecfb31e7"
+  },
+  "bbc06e3e-f97e-4b78-9280-b3bd76103f6e": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 470,
+   "columns": 8,
+   "sha256": "6fdb9ee5c09876160dca2af136013c8dcf90db93ed8bf84cc467dcae10a9b5dc"
+  },
+  "95f6991e-dbe7-4ef6-a49a-4dddeee49074": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 470,
+   "columns": 8,
+   "sha256": "34795a9fd170796dede0b1a31f400f92714819232fe81d27d9a9dcd0b8a9bd5a"
+  },
+  "469cda47-be9a-47ed-afd0-be96f8346e5c": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 469,
+   "columns": 8,
+   "sha256": "b997f2420e79fe2e64cfcf6a2f5142981eb66a9a4fc805febc51335adab4604f"
+  },
+  "1c9c972a-3ef5-43db-b229-bf3951e80554": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 468,
+   "columns": 8,
+   "sha256": "5e41b5a59cb66adff40a56d6af53bbf043c820fdf50dd4375cc6b6aa845b9122"
+  },
+  "0cfce5af-c0b9-461b-9659-039713899172": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 468,
+   "columns": 8,
+   "sha256": "c7e17b094aeb73b5e512faf1f7b582a867377a142eac6bb62dafc3d36305dea9"
+  },
+  "f5aa0496-08e5-4941-8775-58cdd7862c6a": {
+   "dataset": "solid-waste-pickup-schedule",
+   "rows": 628,
+   "columns": 8,
+   "sha256": "5f37539b7ded614d9889448e96c4daa3dd503e8f8a326c18d77542b60d7c7037"
+  },
+  "21cc7d59-ce56-4634-a546-e1adb9642379": {
+   "dataset": "stillbirth-registration-statistics",
+   "rows": 167,
+   "columns": 4,
+   "sha256": "8268520c8da9fa3b4b9f5a178283d005299a16e939f6368680bd8814ca3d04cd"
+  },
+  "2ee41858-5bbd-4073-98bf-7d46430bb1b9": {
+   "dataset": "street-furniture-information-pillar-wayfinding-structure",
+   "rows": 405,
+   "columns": 17,
+   "sha256": "6499b9aef9c150ee116ceb99774edcaeead11c46bc41ec5cd92f546cc7d54dc5"
+  },
+  "249cb04b-4d13-4b86-82a7-b9fc9e709a75": {
+   "dataset": "street-furniture-poster-board",
+   "rows": 1662,
+   "columns": 20,
+   "sha256": "1b8d3f15618758bcd833a9c372ac890413bb6ec39608774dcfe91328c95a394a"
+  },
+  "64480b60-52a0-45d9-be47-596383bd83b3": {
+   "dataset": "street-furniture-poster-structure",
+   "rows": 834,
+   "columns": 17,
+   "sha256": "32b8d24dffac4a341eeb6bf373e278be925f323b0cb0687d41c2f61014975fd5"
+  },
+  "15077add-a12e-42e0-9885-8c37d8a7e362": {
+   "dataset": "street-furniture-public-washroom",
+   "rows": 4,
+   "columns": 17,
+   "sha256": "58df31f73302aaad3b73d8740aee83a5cf77ec9db53464c43f57919f6c8e78d5"
+  },
+  "a6e29457-1e31-4c11-8754-6209d582349f": {
+   "dataset": "street-furniture-publication-structure",
+   "rows": 763,
+   "columns": 17,
+   "sha256": "998399ba9d51fb92ab80a55afcf1a50dcc856777c1c1f3bfc0bc3c0cd911026c"
+  },
+  "fc8fafa4-0631-4911-aafb-24afb5933646": {
+   "dataset": "strollto",
+   "rows": 159,
+   "columns": 11,
+   "sha256": "91235e94bff6a0619a6db6f7ad873f6bfc5dd5064f5f43bff12c19a9602ead26"
+  },
+  "449a5cf0-af7d-43cc-bff9-4330008f1bd4": {
+   "dataset": "subsidized-housing-listings",
+   "rows": 578,
+   "columns": 38,
+   "sha256": "0737ec0c5ac7c080a8acfaf25b1dc16142d064487430c97ea8fc6bee72262157"
+  },
+  "feef5b9e-06f6-4f25-ab4a-8d7a1176c555": {
+   "dataset": "subsidized-housing-listings",
+   "rows": 1702,
+   "columns": 8,
+   "sha256": "89a474b1c9cd2a917f1bc7c3982e21324c906f73d97f3906101370e2a484bd21"
+  },
+  "199bba5c-242e-4968-ae7f-2e2147eaf235": {
+   "dataset": "tcdsb-schools",
+   "rows": 210,
+   "columns": 10,
+   "sha256": "40f59258252186b6246209f3084d7cf4e379f8f1cec9db82a8129bcb177c7c0f"
+  },
+  "a11b18b4-72e6-47e3-a4e9-05dcc8abd697": {
+   "dataset": "tobids-non-competitive-contracts",
+   "rows": 3102,
+   "columns": 7,
+   "sha256": "0ca2867bd4e70ebdf47832cd90882c26877465cc2c8f002769d95f30a1ec086d"
+  },
+  "f1bf1cef-7d09-407c-80c2-bb2a8b75abfa": {
+   "dataset": "toronto-community-housing-data",
+   "rows": 2071,
+   "columns": 14,
+   "sha256": "6e9340dcef36e0811baa1a648c99d7d6ad67c5f9f6c536da0ef64d3898053e36"
+  },
+  "eb3e65f1-b80e-478a-a21d-fa7538a433f7": {
+   "dataset": "toronto-district-school-board-locations",
+   "rows": 585,
+   "columns": 22,
+   "sha256": "58f53396a621c96ddc733e27a06be45faaf2b7b801c7b72d4e7363a3e9b1633d"
+  },
+  "79405f18-e0f6-4fda-9183-c83b34ce9992": {
+   "dataset": "toronto-police-budget-by-command",
+   "rows": 1161,
+   "columns": 7,
+   "sha256": "6410177bf1c03637b9771830b2000c1d69de589a43cbbcae6a91256e79b155fc"
+  },
+  "ff9cfd19-db4e-4640-a39d-f35a27ef27cd": {
+   "dataset": "toronto-police-staffing-by-command",
+   "rows": 307,
+   "columns": 7,
+   "sha256": "805514f40549b888eee16163300a7e461fbe05314591072be4824c8b1356c708"
+  },
+  "7a9073ec-7665-4a1c-89be-30b07c9478c8": {
+   "dataset": "toronto-population-health-status-indicators",
+   "rows": 740,
+   "columns": 13,
+   "sha256": "cdd029299f0ca39f500911879c071bb73bbb6fe174d10dd64ea5b15604c0a7ab"
+  },
+  "5a61b2ce-c224-4424-a1e7-199c12ed65bf": {
+   "dataset": "toronto-population-health-status-indicators",
+   "rows": 1762,
+   "columns": 13,
+   "sha256": "53f782342923400d50d29d71ac707b63dcbdc5147d3d3c96817dcfc0eb843447"
+  },
+  "ba96c09f-cca6-4074-b3a3-2fe0812f0dd9": {
+   "dataset": "toronto-population-health-status-indicators",
+   "rows": 246,
+   "columns": 13,
+   "sha256": "f22051320fc134bb7155ecc109fa3c4b693c84322321ca546766d41f4c499481"
+  },
+  "4605b3ce-adde-4036-8e00-1191f5e20032": {
+   "dataset": "toronto-population-health-status-indicators",
+   "rows": 1466,
+   "columns": 13,
+   "sha256": "8cf923ff63a8a17625be7eef533ffac007890b82ad3145d4db4d1c047cb67851"
+  },
+  "b7f8d3c3-8897-41c6-8bba-60532b023de8": {
+   "dataset": "toronto-population-health-status-indicators",
+   "rows": 1932,
+   "columns": 13,
+   "sha256": "73c93926c97823703b1ed5d95d4cc0b8b576fe85b4fb9f06d600abbdf27446fa"
+  },
+  "fb32967d-ee16-4d46-a880-0614c18f2137": {
+   "dataset": "toronto-shelter-system-flow",
+   "rows": 820,
+   "columns": 20,
+   "sha256": "48c6dfadef73ea32b4400d0f4e83d12fdbb72c79d3407528065ee3219f68d138"
+  },
+  "36971a14-e910-47d4-832f-152e69e99ef7": {
+   "dataset": "traffic-calming-database",
+   "rows": 1235,
+   "columns": 16,
+   "sha256": "573e7d2f7f4fa9129109a76e348cccbcc2509383a5851c9b6a8eb5bed9a2f29b"
+  },
+  "824d2986-2fe0-4513-bdfb-e37e2499e7a9": {
+   "dataset": "traffic-cameras",
+   "rows": 336,
+   "columns": 15,
+   "sha256": "6de5f95e1308e6b6c9b6a45a87d7a8ceb29c485d563a255a9bd6bcdcf4b17eaf"
+  },
+  "2d6dfe1a-b0c8-4bd5-9f27-ce1056c08ea2": {
+   "dataset": "traffic-control-devices",
+   "rows": 140,
+   "columns": 23,
+   "sha256": "b6cbbc9a74e1910b33b4ebda850fcff122075dce1b49121fb3b315696af776e9"
+  },
+  "3991b036-9fdc-4f59-a930-147b090be0c6": {
+   "dataset": "traffic-signals-tabular",
+   "rows": 358,
+   "columns": 13,
+   "sha256": "b47c5f64d1254d27c4b1052b3e8278af45321dbebdb8b96ccb799a80ecf0fe50"
+  },
+  "414721ad-2e13-4aca-a421-39ff75e4f5ea": {
+   "dataset": "traffic-signals-tabular",
+   "rows": 496,
+   "columns": 13,
+   "sha256": "ac7cdba638d69a52874c69c82aebcb23b115fbd4dae131f483c21890d3a79269"
+  },
+  "4a15e6ce-e08f-4af1-b6ef-03808ebbe59c": {
+   "dataset": "transit-oriented-communities",
+   "rows": 37,
+   "columns": 10,
+   "sha256": "24e9e2439a3a07ad602fde70405178817473320ffcef9c7a0354459fb1f7d528"
+  },
+  "0b633153-5a61-4d42-a910-e0a0000f9129": {
+   "dataset": "transit-oriented-communities",
+   "rows": 37,
+   "columns": 7,
+   "sha256": "153d314c861c89033ebfdeb71b0dac4536adb80d8be4188147948c63af5eef6a"
+  },
+  "98087109-6156-4d5e-8bdf-2268979d8873": {
+   "dataset": "transport-bus-initiative-usage",
+   "rows": 152,
+   "columns": 5,
+   "sha256": "ffcace4fe0bb9fa151c586c8f01bcab399c563d7556e0ff07994bb87b4da95d2"
+  },
+  "80d5e73e-4c16-485d-ad09-191127b0bf33": {
+   "dataset": "transportation-innovation-zones-stakeholder-workshops-results",
+   "rows": 472,
+   "columns": 14,
+   "sha256": "59ebb0da4d8f1ce44f74241c450fc6ac1a78b37c1ffb444034e8711407bcaf6b"
+  },
+  "816f2214-97e2-4c4b-820e-24b425ed08e0": {
+   "dataset": "ttc-bus-delay-data",
+   "rows": 46,
+   "columns": 3,
+   "sha256": "d03d7f0a6fb6c170f25aad0a57a337098194c46eb286557eaacf27431d3bdbcd"
+  },
+  "1df53164-1023-40c1-900e-def362d105e4": {
+   "dataset": "ttc-lrt-delay-data",
+   "rows": 130,
+   "columns": 3,
+   "sha256": "00b29160ac29322db0aa6987501ff570c5b4fa6e10d0d32db7f448d8bcb3fed7"
+  },
+  "b1fc714c-c533-424c-8ce4-4994e9c6fb1d": {
+   "dataset": "ttc-streetcar-delay-data",
+   "rows": 85,
+   "columns": 3,
+   "sha256": "432a8448efd0c5316d6e6f1e80d04d1287ab466dc527675a6ddf46c187f19942"
+  },
+  "9e9efbb6-3a2f-4934-ac94-9150ecaeb548": {
+   "dataset": "ttc-subway-delay-data",
+   "rows": 140,
+   "columns": 3,
+   "sha256": "ae26a55a41fa36541f5f7e09c2f1bf14761564df0e01b0ef85988ffb6f888e57"
+  },
+  "1cef72d8-4bc0-4705-a4ba-998bcb4605ef": {
+   "dataset": "upcoming-and-recently-completed-affordable-housing-units",
+   "rows": 284,
+   "columns": 16,
+   "sha256": "83d0b31ecfd06d363e8c2c1b922298d182658aaccd263f8dd822969d57c6f058"
+  },
+  "1c7d1063-2562-4de3-8cd3-4cef48419f6f": {
+   "dataset": "washroom-facilities",
+   "rows": 356,
+   "columns": 16,
+   "sha256": "759b0663dd4647fd9c218b096aff89b6bdc7ee520bb9ff7b082c69307df3d685"
+  },
+  "042eb67c-e2fb-4586-b88e-916d13213de2": {
+   "dataset": "youth-employment-programs",
+   "rows": 143,
+   "columns": 6,
+   "sha256": "de44af84d89ef42affa5c5846c3f696e447ba2f89bf54073a8fc3632519de154"
+  },
+  "8d75cab6-ab97-4158-8ba5-8874860b26f7": {
+   "dataset": "zoning-by-law",
+   "rows": 4,
+   "columns": 6,
+   "sha256": "bd5d59141dea1a76c3131168401dbdc6f9f8763d47bb098266bfec5cfc07814e"
+  },
+  "499de5f6-194a-4da3-a18f-27a8e684721d": {
+   "dataset": "zoning-by-law",
+   "rows": 643,
+   "columns": 7,
+   "sha256": "82a29c56c12b4d414133b9fcf4e3839e14285640560794b3c67688b3390d2016"
+  },
+  "1f18bd73-bbbc-4ad6-ac27-6c9cae7385b4": {
+   "dataset": "zoning-by-law",
+   "rows": 4,
+   "columns": 6,
+   "sha256": "a309716bc1a6fda79a5f4ba287d4f5777ab021fa171d7f262aaa008e4c13252e"
+  }
+ },
+ "tables_left_out": {
+  "0b3756af-9caf-4f0f-ac28-9c6617adede4": {
+   "dataset": "address-points-municipal-toronto-one-address-repository",
+   "reason": "it has more than 5000 rows"
+  },
+  "34b1fd5f-18c1-4449-b36e-7759228510ef": {
+   "dataset": "air-conditioned-and-cool-spaces-heat-relief-network",
+   "reason": "its column 'phone' suggests contact details or a named person"
+  },
+  "485b9bf5-6968-4c18-b227-78260c45d386": {
+   "dataset": "air-conditioned-public-places-cooling-centres",
+   "reason": "its column 'Phone' suggests contact details or a named person"
+  },
+  "244f7a02-da5c-425b-b55f-fbdd133dd732": {
+   "dataset": "apartment-building-evaluation",
+   "reason": "its column 'EMERGENCY CONTACT SIGN' suggests contact details or a named person"
+  },
+  "b987be09-0c62-4d7d-928c-4a1ecaeaf3f3": {
+   "dataset": "apartment-building-evaluation",
+   "reason": "it has more than 5000 rows"
+  },
+  "3ad76a8c-0518-4df2-b94e-8c747d62f8c1": {
+   "dataset": "apartment-building-registration",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "bbd9a10e-5d71-43ab-af86-3685b3880b3e": {
+   "dataset": "archaeological-potential-interim",
+   "reason": "it has more than 5000 rows"
+  },
+  "cef39cc0-d2b9-4dc6-b319-9c55bbefdd20": {
+   "dataset": "area-speed-limit-reductions",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "dd782a04-088f-4447-80a6-af973c65a682": {
+   "dataset": "association-of-community-centres",
+   "reason": "its column 'Phone' suggests contact details or a named person"
+  },
+  "5b4d1aac-5046-4784-aa90-f6a91e9e7c9f": {
+   "dataset": "basement-flooding-study-areas",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "e285b0d5-afbc-47e6-b6bf-2f74d9b5a9d7": {
+   "dataset": "bicycle-shops",
+   "reason": "its column 'PHONE' suggests contact details or a named person"
+  },
+  "34e4206d-549e-4957-a0da-093d703a1c62": {
+   "dataset": "bicycle-thefts",
+   "reason": "it has more than 5000 rows"
+  },
+  "315f0f9f-cbf0-4b95-b8a5-a4afda0f4ff5": {
+   "dataset": "bodysafe",
+   "reason": "it has more than 5000 rows"
+  },
+  "405d75e3-3fb8-4957-8937-3dc9936b17b9": {
+   "dataset": "bridge-structure",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "0771fa80-5a82-41b5-9875-225083672db5": {
+   "dataset": "bridges-elevated-roadways-and-culverts-in-toronto",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "3843ec8f-9b04-4ccb-bf1b-3934b5590df9": {
+   "dataset": "building-construction-demolition-violations",
+   "reason": "it has more than 5000 rows"
+  },
+  "6d0229af-bc54-46de-9c2b-26759b01dd05": {
+   "dataset": "building-permits-active-permits",
+   "reason": "it has more than 5000 rows"
+  },
+  "a96c0ba4-3026-402b-b09d-5b1268b8f810": {
+   "dataset": "building-permits-cleared-permits",
+   "reason": "it has more than 5000 rows"
+  },
+  "936ea65d-2ed3-4243-8cf5-10d1c28194c6": {
+   "dataset": "building-permits-green-roofs",
+   "reason": "its rows are records about individual people, households or homes"
+  },
+  "7114cd7e-103a-438b-9258-d80e7b0e10d2": {
+   "dataset": "building-permits-pool-enclosures",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "d743edeb-84eb-40b7-9f03-6fb46a964ce7": {
+   "dataset": "building-permits-pool-enclosures",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "add01ea9-c781-4b0d-971d-69b5f106dc68": {
+   "dataset": "building-permits-signs",
+   "reason": "it has more than 5000 rows"
+  },
+  "b7113ef7-f3f9-45ea-8212-387ba5b89977": {
+   "dataset": "building-permits-signs",
+   "reason": "it has more than 5000 rows"
+  },
+  "220001bd-0279-477f-bb22-1379077aac6f": {
+   "dataset": "building-permits-solar-hot-water-heaters",
+   "reason": "its rows are records about individual people, households or homes"
+  },
+  "b6d42209-a5cd-45aa-9225-253746679d7c": {
+   "dataset": "building-permits-solar-hot-water-heaters",
+   "reason": "its rows are records about individual people, households or homes"
+  },
+  "d173e644-ace0-45e0-be43-8ba02fb116eb": {
+   "dataset": "business-improvement-areas",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "c57c3e1c-20e2-470f-bc82-e39a0264be31": {
+   "dataset": "business-incubation",
+   "reason": "its column 'Contact - Last Name' suggests contact details or a named person"
+  },
+  "6d999ad7-d83c-4515-afc7-cae7ea85a1a8": {
+   "dataset": "catalogue-quality-scores",
+   "reason": "it has more than 5000 rows"
+  },
+  "22f223e7-73f7-4842-935c-80a0ba5c3e5b": {
+   "dataset": "catalogue-quality-scores",
+   "reason": "it has more than 5000 rows"
+  },
+  "eb0480e5-6265-4d5d-b582-f112ebc7cc4f": {
+   "dataset": "chemical-tracking-chemtrac",
+   "reason": "its column 'PC_FULL_NAME' suggests contact details or a named person"
+  },
+  "8550465e-1222-43f6-b9cd-1ddd3ad70b92": {
+   "dataset": "chemical-tracking-chemtrac",
+   "reason": "its column 'PC_FULL_NAME' suggests contact details or a named person"
+  },
+  "82b6b099-4f19-407b-946c-fdad94b65607": {
+   "dataset": "chemical-tracking-chemtrac",
+   "reason": "its column 'PC_FULL_NAME' suggests contact details or a named person"
+  },
+  "5bf7d7d2-d57e-478f-9f03-d8027a1e836a": {
+   "dataset": "chemical-tracking-chemtrac",
+   "reason": "its column 'PC_FULL_NAME' suggests contact details or a named person"
+  },
+  "19498a6d-9768-47c2-be97-9173fb15d927": {
+   "dataset": "chemical-tracking-chemtrac",
+   "reason": "its column 'PC_FULL_NAME' suggests contact details or a named person"
+  },
+  "2beee9d8-e32d-4ad2-b337-4df9df4444d0": {
+   "dataset": "chemical-tracking-chemtrac",
+   "reason": "its column 'PC_FULL_NAME' suggests contact details or a named person"
+  },
+  "c2c7e858-2dbc-4313-b3bf-152b3851d93e": {
+   "dataset": "chemical-tracking-chemtrac",
+   "reason": "its column 'PC_FULL_NAME' suggests contact details or a named person"
+  },
+  "32e5a508-b52f-43b2-84ce-808757d11962": {
+   "dataset": "chemical-tracking-chemtrac",
+   "reason": "its column 'PC_FULL_NAME' suggests contact details or a named person"
+  },
+  "240beb92-003b-4b1c-b6eb-284695bf0170": {
+   "dataset": "chemical-tracking-chemtrac",
+   "reason": "its column 'PC_FULL_NAME' suggests contact details or a named person"
+  },
+  "2c937a48-ace8-4b2a-be43-a7f9c9b5c791": {
+   "dataset": "chemical-tracking-chemtrac",
+   "reason": "its column 'PC_FULL_NAME' suggests contact details or a named person"
+  },
+  "b9a61769-34f5-4329-983a-bd179a301a21": {
+   "dataset": "childcaresafe",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "28cb4270-311c-4556-92a9-45e47f1fb63c": {
+   "dataset": "city-of-toronto-free-public-wifi",
+   "reason": "its column 'telephone' suggests contact details or a named person"
+  },
+  "d5c6132d-d33a-4402-8cc8-dad611362d53": {
+   "dataset": "city-vehicle-availability",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "7672dac5-b383-4d7c-90ec-291dc69d37bf": {
+   "dataset": "city-wards",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "cba98480-8c7d-4777-994a-7d1abee01fcd": {
+   "dataset": "clothing-drop-box-locations",
+   "reason": "its column 'Permit_Contact_Phone_No_' suggests contact details or a named person"
+  },
+  "51fd09cd-99d6-430a-9d42-c24a937b0cb0": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "9c97254e-5460-4799-896f-c7823413c81c": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "its column 'CONTACT_NAME' suggests contact details or a named person"
+  },
+  "b3876c3c-c706-442f-80f6-4ad3e12839c1": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "d01deabb-759b-45ff-9bba-808f75e1ff5a": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "601f6c54-ae9c-44d3-a0b0-f29938e7c2b1": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "b8945cd0-797c-478e-b603-4e67a5919917": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "b5e729a8-aafe-4de0-83ce-efe388697cca": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "ddf92e59-f31b-4661-908b-bad04cbba4ec": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "0a251840-bf22-4904-80c3-4a8ff0f457f5": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "65610921-2ab1-4f33-9da3-e2efd1daab50": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "8db53b4b-67d1-4d60-b43c-07a0b8955c70": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "4a467d6e-d1c4-4c37-afe0-e00738f13c65": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "b2e48bf4-57c1-4c2b-8360-9a834e8ab265": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "eb3a0439-d2d7-44ec-9e84-323848ba65f0": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "926dc39d-7e3f-4a8d-bd19-098e4bc94cde": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "704edfc1-689f-46a8-b2b1-5258d6bef242": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it has more than 5000 rows"
+  },
+  "f480b108-18c6-4ae0-b5e4-ed909fbbc42d": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "f4e0790c-74bb-4ea9-b3c4-9a7dd6173a8d": {
+   "dataset": "committee-of-adjustment-applications",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "62518267-abdb-462a-89d3-4f44e43e41c1": {
+   "dataset": "community-council-boundaries",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "866f95c3-49ac-496e-91ee-1cbffd662cdb": {
+   "dataset": "community-grants-allocations",
+   "reason": "it has more than 5000 rows"
+  },
+  "f0743274-db07-42e4-b0d6-50ec3ca1451d": {
+   "dataset": "contributing-areas",
+   "reason": "it has more than 5000 rows"
+  },
+  "d434eebc-f1ca-4ac5-a16a-4ef8cd66200a": {
+   "dataset": "council-business-travel-expenses",
+   "reason": "its column 'Councillor' suggests contact details or a named person"
+  },
+  "e5bf35bc-e681-43da-b2ce-0242d00922ad": {
+   "dataset": "covid-19-cases-in-toronto",
+   "reason": "it has more than 5000 rows"
+  },
+  "d8299903-c813-4de4-837b-6134c4d14ee6": {
+   "dataset": "covid-19-immunization-clinics",
+   "reason": "its column 'phone' suggests contact details or a named person"
+  },
+  "308efc49-5428-439a-b504-e327ab632c4f": {
+   "dataset": "covid-19-testing-sites",
+   "reason": "its column 'phone' suggests contact details or a named person"
+  },
+  "4c849ea5-6f98-4b50-9613-3e9b3f5c7183": {
+   "dataset": "cultural-hotspot-points-of-interest",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "71fdb11f-99df-4f7b-8af1-d7240dae69b3": {
+   "dataset": "cycling-network",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "42714176-4f05-44e6-b157-2b57f29b856a": {
+   "dataset": "daily-shelter-overnight-service-occupancy-capacity",
+   "reason": "it has more than 5000 rows"
+  },
+  "5dc4fbfc-0951-45e8-ae30-962af9dcaf7c": {
+   "dataset": "daily-shelter-overnight-service-occupancy-capacity",
+   "reason": "it has more than 5000 rows"
+  },
+  "fc409fd7-0348-49d7-bba9-70ac1a8c727c": {
+   "dataset": "daily-shelter-overnight-service-occupancy-capacity",
+   "reason": "it has more than 5000 rows"
+  },
+  "62786156-b463-4c04-b286-c23f32c726ab": {
+   "dataset": "daily-shelter-overnight-service-occupancy-capacity",
+   "reason": "it has more than 5000 rows"
+  },
+  "1cc46acb-c6d3-4537-93ef-3ebad039275c": {
+   "dataset": "daily-shelter-overnight-service-occupancy-capacity",
+   "reason": "it has more than 5000 rows"
+  },
+  "da8854b8-e570-4de2-b051-a906b62fe7f8": {
+   "dataset": "daily-shelter-overnight-service-occupancy-capacity",
+   "reason": "it has more than 5000 rows"
+  },
+  "8907d8ed-c515-4ce9-b674-9f8c6eefcf0d": {
+   "dataset": "development-applications",
+   "reason": "its column 'CONTACT_NAME' suggests contact details or a named person"
+  },
+  "7aad5dbd-a769-4bd5-b5d2-f9bb605b6bf9": {
+   "dataset": "development-pipeline",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "75dbb3ff-8281-4f03-9de2-bd1214761302": {
+   "dataset": "dinesafe",
+   "reason": "its column 'phone' suggests contact details or a named person"
+  },
+  "b9b41450-70d2-4d83-8807-bac4a794eca5": {
+   "dataset": "dogs-issued-dangerous-dog-orders",
+   "reason": "its rows are records about individual people, households or homes"
+  },
+  "b9f877d9-274f-4ae7-8081-1bf6de69cffc": {
+   "dataset": "doors-open-toronto-2016",
+   "reason": "its column 'Telephone' suggests contact details or a named person"
+  },
+  "d09e913e-db91-4c2e-b09f-059b7d44ce19": {
+   "dataset": "doors-open-toronto-2017",
+   "reason": "its column 'Telephone' suggests contact details or a named person"
+  },
+  "1f1753e5-c6aa-4904-b26e-a8f0573f80aa": {
+   "dataset": "doors-open-toronto-2018",
+   "reason": "its column 'Telephone' suggests contact details or a named person"
+  },
+  "7326e338-491e-4366-81a0-b12f5257c064": {
+   "dataset": "earlyon-child-and-family-centres",
+   "reason": "its column 'consultant_fullname' suggests contact details or a named person"
+  },
+  "fd371915-7a1d-4b29-8d4c-51361d3c6d12": {
+   "dataset": "elected-officials-contact-information",
+   "reason": "its column 'First name' suggests contact details or a named person"
+  },
+  "16d6b1b3-b474-47f4-8c09-8bf5b3aa0e68": {
+   "dataset": "elected-officials-contact-information",
+   "reason": "its column 'First name' suggests contact details or a named person"
+  },
+  "ef3023ae-aa71-4c0a-99b4-93d1038dcb1b": {
+   "dataset": "elected-officials-contact-information",
+   "reason": "its column 'First name' suggests contact details or a named person"
+  },
+  "6686da31-d51c-43fe-b606-9bf3d418cfe0": {
+   "dataset": "environmentally-significant-areas",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "beaaa552-6338-4c81-95be-411e6cef6b89": {
+   "dataset": "fire-hydrants",
+   "reason": "it has more than 5000 rows"
+  },
+  "fa5c7de5-10f8-41cf-883a-9b30a67c7b56": {
+   "dataset": "fire-incidents",
+   "reason": "it has more than 5000 rows"
+  },
+  "3f499c4a-258d-434b-9ec6-ebd5f980c1d0": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "f7d9d097-b67a-4616-80e2-b7411f70e444": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "5c94704e-68aa-41fa-b079-819ce62fcb2b": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "ccf9972c-983c-41a9-be37-0598c88b6dcc": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "bd924ff7-adf0-4be1-9923-2acb8673bb87": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "14b55289-a9d1-461a-9e1b-16d2ed8cfdaf": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "a94903b8-6b25-49b5-8a63-0d556a12d833": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "c206c7fe-d230-4b40-bb57-c62ff9fd5cec": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "a86f75e4-5531-465f-89ad-fb570077c8df": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "f6eac1d6-ad0c-406a-96d0-451c520df850": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "c47d96e8-cf37-4942-95b1-6b6013f0cbb9": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "84864dcb-a2cc-4555-b81b-a4b42cd96788": {
+   "dataset": "fire-services-emergency-incident-basic-detail",
+   "reason": "it has more than 5000 rows"
+  },
+  "b8066585-a284-4661-8b62-d01955a1f6cd": {
+   "dataset": "hate-crimes-open-data",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "c81ca90d-25e1-4a7f-8b24-d5781ea3613f": {
+   "dataset": "imagination-manufacturing-innovation-and-technology-imit-program-recipients",
+   "reason": "its column 'Registered Property Owner' suggests contact details or a named person"
+  },
+  "17eb3392-518c-490e-b968-81912b07af81": {
+   "dataset": "intersection-file-city-of-toronto",
+   "reason": "it has more than 5000 rows"
+  },
+  "45faa0a9-6f60-4365-9680-443123961b73": {
+   "dataset": "intimate-partner-and-family-violence",
+   "reason": "it has more than 5000 rows"
+  },
+  "406c3fe0-a26c-4a08-b631-27c19eb2a72f": {
+   "dataset": "king-st-transit-pilot-2015-king-street-traffic-counts",
+   "reason": "it has more than 5000 rows"
+  },
+  "6be48c42-490d-4cac-bbc7-2b0efcc51d29": {
+   "dataset": "king-st-transit-pilot-traffic-pedestrian-volumes-summary",
+   "reason": "it has more than 5000 rows"
+  },
+  "7420a950-e62b-41da-826c-32d31c46e8f8": {
+   "dataset": "library-branch-general-information",
+   "reason": "its column 'Telephone' suggests contact details or a named person"
+  },
+  "c73bbe54-3a48-4ada-8eef-a1a2864021e4": {
+   "dataset": "library-branch-programs-and-events-feed",
+   "reason": "it has more than 5000 rows"
+  },
+  "69403dde-a0b3-491d-9451-2338806a3bf0": {
+   "dataset": "licensed-child-care-centres",
+   "reason": "its column 'PHONE' suggests contact details or a named person"
+  },
+  "4a773296-7225-442d-9929-074549b2ccc0": {
+   "dataset": "licensed-dogs-and-cats",
+   "reason": "it has more than 5000 rows"
+  },
+  "69f853e7-1886-4ee2-a0f4-325d785ac6cc": {
+   "dataset": "litter-bin-collection-frequency",
+   "reason": "it has more than 5000 rows"
+  },
+  "8ea54900-e314-4d17-a671-8b6158ba516a": {
+   "dataset": "local-appeals-body-appeals",
+   "reason": "its rows are records about individual people, households or homes"
+  },
+  "8316c8fb-1d08-45dc-b46f-257498ba6403": {
+   "dataset": "long-term-care-locations-city-operated",
+   "reason": "its column 'TELEPHONE' suggests contact details or a named person"
+  },
+  "11581817-b148-4dd4-99c4-679649515ccc": {
+   "dataset": "major-crime-indicators",
+   "reason": "it has more than 5000 rows"
+  },
+  "b3072033-6a5c-46b8-a6d8-c2457d3f0d55": {
+   "dataset": "members-of-toronto-city-council-meeting-attendance",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "4f8317bd-566b-4e15-b3b7-59a4a398a856": {
+   "dataset": "members-of-toronto-city-council-meeting-attendance",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "b1989a8e-d69c-4b7e-85a7-c1edc2f887e9": {
+   "dataset": "members-of-toronto-city-council-meeting-attendance",
+   "reason": "its column 'FirstName' suggests contact details or a named person"
+  },
+  "89df4d22-2515-46ad-b86c-f89635605fce": {
+   "dataset": "members-of-toronto-city-council-meeting-attendance",
+   "reason": "its column 'FirstName' suggests contact details or a named person"
+  },
+  "2450b531-79d6-492c-8230-c45613bdfb80": {
+   "dataset": "members-of-toronto-city-council-meeting-attendance",
+   "reason": "its column 'FirstName' suggests contact details or a named person"
+  },
+  "17a0d4ad-95b9-4e06-a075-0ec9f3992fbd": {
+   "dataset": "members-of-toronto-city-council-meeting-attendance",
+   "reason": "its column 'FirstName' suggests contact details or a named person"
+  },
+  "f3177e43-eb5a-43f1-99e3-e252774634cd": {
+   "dataset": "members-of-toronto-city-council-voting-record",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "55ead013-2331-4686-9895-9e8145b94189": {
+   "dataset": "members-of-toronto-city-council-voting-record",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "84ce76c3-94ed-486c-818b-596fd78d1fea": {
+   "dataset": "members-of-toronto-city-council-voting-record",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "4e7ac62c-c607-4184-9531-315d9d389798": {
+   "dataset": "members-of-toronto-city-council-voting-record",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "59f37a01-77fd-48db-a997-3cb94802642c": {
+   "dataset": "members-of-toronto-city-council-voting-record",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "309de157-a53b-4d3c-ba45-9425d81c6df4": {
+   "dataset": "members-of-toronto-city-council-voting-record",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "51defc26-a141-4f5c-bb6b-11c4cb153c39": {
+   "dataset": "mental-health-apprehensions",
+   "reason": "it has more than 5000 rows"
+  },
+  "93f28517-554b-4ce4-9334-c37d45ecd7d4": {
+   "dataset": "mobile-watch-your-speed-program-speed-summary",
+   "reason": "it has more than 5000 rows"
+  },
+  "9c9a9b60-95c1-4541-ad44-15c4a643aff9": {
+   "dataset": "motor-vehicle-collisions-involving-killed-or-seriously-injured-persons",
+   "reason": "it has more than 5000 rows"
+  },
+  "8452b57a-424c-4440-8030-7eed8306f438": {
+   "dataset": "multi-tenant-house-licences",
+   "reason": "its rows are records about individual people, households or homes"
+  },
+  "169e90ba-3ae0-43dd-8b2f-919e87002f50": {
+   "dataset": "municipal-licensing-and-standards-business-licences-and-permits",
+   "reason": "its column 'Client Name' suggests contact details or a named person"
+  },
+  "47b74562-e799-4f0d-bdd4-e2ce17af5240": {
+   "dataset": "municipal-licensing-and-standards-investigation-activity",
+   "reason": "it has more than 5000 rows"
+  },
+  "977671c0-b3c8-4dee-8305-2a688a5756ad": {
+   "dataset": "municipal-licensing-and-standards-investigation-activity",
+   "reason": "it has more than 5000 rows"
+  },
+  "fbaaf87a-558d-4437-95b3-7d8a6c6db7eb": {
+   "dataset": "municipal-licensing-and-standards-investigation-activity",
+   "reason": "it has more than 5000 rows"
+  },
+  "b301a168-8f57-480b-a973-06e49d53b46c": {
+   "dataset": "municipal-licensing-and-standards-toronto-animal-shelter-activity",
+   "reason": "it has more than 5000 rows"
+  },
+  "de5d7700-909c-4012-b025-066a4d62a353": {
+   "dataset": "municipal-licensing-and-standards-toronto-animal-shelter-activity",
+   "reason": "it has more than 5000 rows"
+  },
+  "12334a8e-b65a-4166-9e13-dde07fec52c8": {
+   "dataset": "music-venues-spaces-studios-stores",
+   "reason": "its column 'PHONE' suggests contact details or a named person"
+  },
+  "4afa3d65-43e4-429e-b4c7-bb64e5fe9125": {
+   "dataset": "musician-directory",
+   "reason": "its column 'Artist Name' suggests contact details or a named person"
+  },
+  "d4160604-9f3e-4589-8821-9fd70fa350b3": {
+   "dataset": "neighbourhood-crime-rates",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "7f8eee5e-85fb-415c-aef3-c3bd4998445f": {
+   "dataset": "neighbourhood-profiles",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "90787000-b8a7-4b21-aa59-5aed64973355": {
+   "dataset": "neighbourhood-profiles",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "5e6095fc-1bef-4776-887c-28d37f722c51": {
+   "dataset": "neighbourhoods",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "7d3ae06b-0217-4cc9-92ed-97adafca2f7b": {
+   "dataset": "neighbourhoods",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "fd1db20d-0872-4327-9a30-866d28c39319": {
+   "dataset": "noise-exemption-permits",
+   "reason": "its column 'Client Name' suggests contact details or a named person"
+  },
+  "73ef65c1-7b59-4a11-a12c-376f9f802e26": {
+   "dataset": "noise-exemption-permits",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "8c561f06-deec-46a1-8c4b-6efaebc53b9f": {
+   "dataset": "non-regulated-lead-sample",
+   "reason": "it has more than 5000 rows"
+  },
+  "2df8b414-19da-469d-a65b-e719b4cd199d": {
+   "dataset": "open-data-gallery-projects",
+   "reason": "its rows are records about individual people, households or homes"
+  },
+  "669a3ff2-af72-4eb7-a82c-b8ec3a28e2e4": {
+   "dataset": "open-data-intake",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "3f5d6284-0e9f-43d3-979e-01cefcc92f72": {
+   "dataset": "open-data-web-analytics",
+   "reason": "it has more than 5000 rows"
+  },
+  "b308378d-2ec9-40ea-9182-f94cb63d73f3": {
+   "dataset": "open-data-web-analytics",
+   "reason": "it has more than 5000 rows"
+  },
+  "da6333eb-86e0-4a48-b515-984ed540d234": {
+   "dataset": "open-data-web-analytics",
+   "reason": "it has more than 5000 rows"
+  },
+  "a4c0e991-55a1-423b-aa90-0c54cf4b6379": {
+   "dataset": "patrol-zones",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "92b1fb6d-a79c-4994-aef2-eccd940cd6e5": {
+   "dataset": "pcard-expenditures",
+   "reason": "it has more than 5000 rows"
+  },
+  "93b36f84-4a25-4b22-9812-44912ca34e02": {
+   "dataset": "pedestrian-network",
+   "reason": "it has more than 5000 rows"
+  },
+  "f131dbb9-37b6-4e3e-9323-ff7f1c97395d": {
+   "dataset": "places-of-interest-and-toronto-attractions",
+   "reason": "its column 'PHONE' suggests contact details or a named person"
+  },
+  "eafc9b0f-ba16-4be1-a196-304e35751b45": {
+   "dataset": "places-of-worship",
+   "reason": "its column 'FTH_PHONE' suggests contact details or a named person"
+  },
+  "18a0cea7-e7fb-40e7-a126-2ee70241f2e4": {
+   "dataset": "police-annual-statistical-report-arrested-and-charged-persons",
+   "reason": "it has more than 5000 rows"
+  },
+  "f11a8485-808b-487a-86d0-848d96c68e86": {
+   "dataset": "police-annual-statistical-report-calls-for-service-attended",
+   "reason": "it has more than 5000 rows"
+  },
+  "559d4af8-ba23-44ed-916c-10efb6ed95ef": {
+   "dataset": "police-annual-statistical-report-homicide",
+   "reason": "its rows are records about individual people, households or homes"
+  },
+  "5d04d510-88cb-4b48-8311-94b3e155e100": {
+   "dataset": "police-annual-statistical-report-reported-crimes",
+   "reason": "it has more than 5000 rows"
+  },
+  "7c1558f0-1f45-4484-9bee-2f2d4aef3264": {
+   "dataset": "police-annual-statistical-report-tickets-issued",
+   "reason": "it has more than 5000 rows"
+  },
+  "4ad77de0-a9e0-4725-95d9-dbce6776d6cf": {
+   "dataset": "police-annual-statistical-report-traffic-collisions",
+   "reason": "it has more than 5000 rows"
+  },
+  "4e6173b1-209d-4982-b06b-2385723d49e3": {
+   "dataset": "police-boundaries",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "4d20662e-f3c3-44fe-b7de-f9412bbdeab2": {
+   "dataset": "police-race-and-identity-based-data-collection-arrests-strip-searches",
+   "reason": "its column 'PersonID' suggests contact details or a named person"
+  },
+  "ea46083d-ac4f-41d1-a16f-3edb0e0f605c": {
+   "dataset": "polls-conducted-by-the-city",
+   "reason": "its rows are records about individual people, households or homes"
+  },
+  "e38c8449-3c45-41c8-ae11-a3e1402c04f0": {
+   "dataset": "polls-conducted-by-the-city",
+   "reason": "its rows are records about individual people, households or homes"
+  },
+  "908dd877-4668-4734-be44-d2bc9612bab9": {
+   "dataset": "preliminary-zoning-reviews",
+   "reason": "it has more than 5000 rows"
+  },
+  "e9d0c8d3-94f2-4887-9cde-45de7aeab3b3": {
+   "dataset": "presto-card-access",
+   "reason": "its column 'WARD_COUNCILLOR' suggests contact details or a named person"
+  },
+  "8c434d44-73d1-4409-b8cf-e556c9ee41d3": {
+   "dataset": "private-transportation-companies-summary-and-trip-data",
+   "reason": "it has more than 5000 rows"
+  },
+  "782ff076-31f8-4ad2-b020-81716be2a00b": {
+   "dataset": "private-transportation-companies-summary-and-trip-data",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "53edf43b-71ce-419a-a2c3-85fd9ddcb00f": {
+   "dataset": "private-transportation-companies-vehicle-operating-data",
+   "reason": "it has more than 5000 rows"
+  },
+  "a727b162-4650-417a-9775-e46e4531fb46": {
+   "dataset": "properties-requiring-a-cultural-heritage-evaluation-report-under-opa-720",
+   "reason": "its rows are records about individual people, households or homes"
+  },
+  "4270614e-0b5e-4b54-a2bb-18ef92237646": {
+   "dataset": "property-boundaries",
+   "reason": "it has more than 5000 rows"
+  },
+  "978ac0af-4bbb-4485-98b8-451b8e5e5229": {
+   "dataset": "public-art",
+   "reason": "its column 'WARD_FULLNAME' suggests contact details or a named person"
+  },
+  "72a930b4-f82f-4ef6-bc44-013b5364d7d2": {
+   "dataset": "public-notices",
+   "reason": "its column 'contact' suggests contact details or a named person"
+  },
+  "c66a1bc9-ae85-42a3-9b9b-0aa914308c25": {
+   "dataset": "real-estate-asset-inventory",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "f5578001-4c57-4f9d-8b30-28fdc9938217": {
+   "dataset": "real-estate-asset-inventory",
+   "reason": "it has more than 5000 rows"
+  },
+  "f23ac1ad-6f46-4b59-811f-eb34be9b1f7a": {
+   "dataset": "registered-programs-and-drop-in-courses-offering",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "c99ec04f-4540-482c-9ee4-efb38774eab4": {
+   "dataset": "registered-programs-and-drop-in-courses-offering",
+   "reason": "it has more than 5000 rows"
+  },
+  "e16505dc-f106-4b58-a689-ed0a2b8b0b69": {
+   "dataset": "registered-programs-and-drop-in-courses-offering",
+   "reason": "it has more than 5000 rows"
+  },
+  "3bdfdad5-b1d0-4b1b-b56d-c61c317da306": {
+   "dataset": "registered-programs-and-drop-in-courses-offering",
+   "reason": "it has more than 5000 rows"
+  },
+  "d9e4ee20-f22e-43e4-9e25-aa553fe59e9e": {
+   "dataset": "registry-of-declared-interest",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "aa9a2f32-78b6-413b-bbc6-93842d7c13df": {
+   "dataset": "registry-of-declared-interest",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "7ed0532c-c786-4c21-8d4a-d9c4d9f7c463": {
+   "dataset": "registry-of-declared-interest",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "9f156487-d67d-49dc-a509-f945b73a9169": {
+   "dataset": "registry-of-declared-interest",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "9a5fe549-bb9f-4c9a-85be-6683990b4b2d": {
+   "dataset": "registry-of-declared-interest",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "e0f632a1-8884-4ed8-819d-3892800880ae": {
+   "dataset": "registry-of-declared-interest",
+   "reason": "its column 'First Name' suggests contact details or a named person"
+  },
+  "979ad13d-ab3f-41ad-9254-8cbfd12ad480": {
+   "dataset": "residential-fire-inspection-results",
+   "reason": "it has more than 5000 rows"
+  },
+  "07225fdb-6f0f-428b-a4a8-b5c05abfca69": {
+   "dataset": "residential-front-yard-parking",
+   "reason": "it has more than 5000 rows"
+  },
+  "c50a955f-03ab-472b-8561-e972b2f84423": {
+   "dataset": "residential-health-hazards",
+   "reason": "its column 'PUBLIC_HEALTH_INSPECTOR' suggests contact details or a named person"
+  },
+  "40d94b5a-cbf2-4e04-8d48-24038d163d0c": {
+   "dataset": "road-reconstruction-program",
+   "reason": "its column 'CONTACT_NAME' suggests contact details or a named person"
+  },
+  "86410703-6caa-4bed-b8ae-e42622e0fc62": {
+   "dataset": "road-resurfacing-program",
+   "reason": "its column 'CONTACT_NAME' suggests contact details or a named person"
+  },
+  "ac70dc41-9b71-4e0c-8fd4-b025bbbca349": {
+   "dataset": "safety-zone-watch-your-speed-program-monthly-summary",
+   "reason": "it has more than 5000 rows"
+  },
+  "260b508f-e9af-41c6-b30c-3f2a0de0232a": {
+   "dataset": "secondary-plans",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "29d82a21-7cd4-4d13-be23-6712fd8e465f": {
+   "dataset": "section-37",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "b774654a-d58d-47ec-95cb-2030c3621b1b": {
+   "dataset": "sewer-gravity-mains",
+   "reason": "it has more than 5000 rows"
+  },
+  "6dc32e1c-6fdb-491d-88a7-96e10ba208bf": {
+   "dataset": "sewer-gravity-mains",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "8a3007f8-9f98-43bf-a1c6-c4e81adb4f77": {
+   "dataset": "sewer-inlets",
+   "reason": "it has more than 5000 rows"
+  },
+  "8312d418-dede-4f7e-82df-2bf088bd710c": {
+   "dataset": "sewer-junctions",
+   "reason": "it has more than 5000 rows"
+  },
+  "b217b07a-e89a-48bd-96d1-8bb9b0fb7f67": {
+   "dataset": "sewer-manholes",
+   "reason": "it has more than 5000 rows"
+  },
+  "6ab1ffae-a6ef-4d39-b943-4f6670fe58fa": {
+   "dataset": "shootings-firearm-discharges",
+   "reason": "it has more than 5000 rows"
+  },
+  "f4659cc1-8985-4e4a-a702-ae24352271e0": {
+   "dataset": "short-term-rentals-registration",
+   "reason": "it has more than 5000 rows"
+  },
+  "5c01be34-d0c8-4237-81f9-9ff302125362": {
+   "dataset": "sidewalk-construction-program",
+   "reason": "its column 'CONTACT_NAME' suggests contact details or a named person"
+  },
+  "9d3ca562-19d3-4621-9a19-737c7b849a58": {
+   "dataset": "sign-bylaw-districts",
+   "reason": "it has more than 5000 rows"
+  },
+  "9224bd20-e46c-4aa1-ac46-adef84576304": {
+   "dataset": "site-and-area-specific-policies",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "5ec37615-d9ba-49de-92b2-684885806bb2": {
+   "dataset": "small-business-property-tax-subclass-eligible-properties",
+   "reason": "it has more than 5000 rows"
+  },
+  "5aa07030-025c-4711-a10f-1267f4aa2f4a": {
+   "dataset": "solarto",
+   "reason": "it has more than 5000 rows"
+  },
+  "8c75bb59-5e1c-40e9-a69a-2072da59dcf6": {
+   "dataset": "street-furniture-bench",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "e0700d94-0c4d-4058-9354-a4b397c0b249": {
+   "dataset": "street-furniture-bicycle-parking",
+   "reason": "it has more than 5000 rows"
+  },
+  "6c74cc93-3814-4970-84ab-0755e845b25f": {
+   "dataset": "street-furniture-litter-receptacle",
+   "reason": "it has more than 5000 rows"
+  },
+  "b9214fd7-60d1-45f3-8463-a6bd9828f8bf": {
+   "dataset": "street-furniture-transit-shelter",
+   "reason": "it has more than 5000 rows"
+  },
+  "c6cf1531-f1a8-414d-a531-43f5fe4a97e4": {
+   "dataset": "strollto",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "f4ee9f01-9996-4672-9743-b495c2e44dcc": {
+   "dataset": "summer-safety-plan",
+   "reason": "its column 'CONTACT' suggests contact details or a named person"
+  },
+  "59e6e4d1-a334-422e-9563-a0589ae92c6b": {
+   "dataset": "swimsafe",
+   "reason": "it has more than 5000 rows"
+  },
+  "e9f77756-2baf-46ba-b2c6-4050e2fba755": {
+   "dataset": "temporary-extension-and-special-occasion-permit-endorsements-for-liquor-licences",
+   "reason": "it has more than 5000 rows"
+  },
+  "db848a62-3690-4880-b585-b97d1e098f37": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "f2d17bb6-c7ea-46b7-b3d2-2c5e375998a3": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "676d852c-489a-4f3f-aa94-f958158657c4": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "8c286198-ab8a-47d3-bd82-c0e156656435": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "72b8c96d-692a-4989-9201-965db0925b2a": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "cc110675-82db-4151-bc82-b5466182a243": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "36756912-ce65-4a83-bb6c-4b1eee53768f": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "07031a7b-f4c1-4b77-a0fd-c0d248ef8f66": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "8e8b189c-1c9b-4674-a26a-f9525a3e5905": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "4cef1c3e-69ba-4316-9cd7-36905e78b8e7": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "c6b08a06-9efc-47e6-b29b-fed5a6d567c1": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "8b2dcddc-2bc5-4807-9804-3f1e5a8f29ce": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "7e50ed34-6525-4990-b5a3-33e5c910c5eb": {
+   "dataset": "tenant-notification-for-rent-reduction",
+   "reason": "it has more than 5000 rows"
+  },
+  "138efc01-91ca-4bfb-9e92-721e1477dc6a": {
+   "dataset": "theft-from-motor-vehicle",
+   "reason": "it has more than 5000 rows"
+  },
+  "f676f46c-de76-4e94-bba7-0a3951aa0603": {
+   "dataset": "tobids-all-open-solicitations",
+   "reason": "its column 'Buyer Name' suggests contact details or a named person"
+  },
+  "e211f003-5909-4bea-bd96-d75899d8e612": {
+   "dataset": "tobids-awarded-contracts",
+   "reason": "its column 'Buyer Name' suggests contact details or a named person"
+  },
+  "8c8cf295-9b2c-4d51-96c2-b276767902d8": {
+   "dataset": "topographic-mapping-building-outlines",
+   "reason": "it has more than 5000 rows"
+  },
+  "2e276551-103c-4595-8d98-5592032fca4a": {
+   "dataset": "topographic-mapping-edge-of-road",
+   "reason": "it has more than 5000 rows"
+  },
+  "f678adfd-6b09-40c4-8ec3-9aa0978d1739": {
+   "dataset": "topographic-mapping-physical-area-of-parking-lots",
+   "reason": "it has more than 5000 rows"
+  },
+  "62d566c5-825f-4f80-b19c-c014ff73b0ec": {
+   "dataset": "topographic-mapping-physical-area-of-sidewalks",
+   "reason": "it has more than 5000 rows"
+  },
+  "0c258d50-a852-466a-8439-3192aa1af2e4": {
+   "dataset": "topographic-mapping-poles",
+   "reason": "it has more than 5000 rows"
+  },
+  "1e61dbb9-1dae-4d54-8436-c0573a16712a": {
+   "dataset": "topographic-mapping-railway",
+   "reason": "it has more than 5000 rows"
+  },
+  "0c64f1c1-9be7-4ba7-a9cb-6b495be73dcc": {
+   "dataset": "topographic-mapping-water-line",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "9ab8df98-9cff-4a12-97df-70f7a7cf94bf": {
+   "dataset": "topographic-mapping-waterbodies-and-rivers",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "6fd2bca4-9f36-4d2d-b713-376e2386d199": {
+   "dataset": "toronto-animal-services-service-requests-complaints",
+   "reason": "it has more than 5000 rows"
+  },
+  "b1b87de1-e021-43c2-a80e-69028fe9fafa": {
+   "dataset": "toronto-beaches-observations",
+   "reason": "it has more than 5000 rows"
+  },
+  "8102bd4c-83cd-4354-9788-eecc0c7a09b4": {
+   "dataset": "toronto-beaches-water-quality",
+   "reason": "it has more than 5000 rows"
+  },
+  "ad296ebf-fca6-4e67-b3ce-48040a20e6cd": {
+   "dataset": "toronto-centreline-tcl",
+   "reason": "it has more than 5000 rows"
+  },
+  "5309ae0c-e359-4640-8ca5-cc2516ee2c7f": {
+   "dataset": "toronto-fire-services-run-areas",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "0da005de-270d-49d1-b45b-32e2e777a381": {
+   "dataset": "toronto-island-ferry-ticket-counts",
+   "reason": "it has more than 5000 rows"
+  },
+  "c243b6f5-a6f0-4b22-b4f1-1aa2f9ff0d3e": {
+   "dataset": "toronto-police-budget",
+   "reason": "it has more than 5000 rows"
+  },
+  "324e38b8-25ac-44f4-a097-fe951fa11742": {
+   "dataset": "toronto-police-budget",
+   "reason": "it has more than 5000 rows"
+  },
+  "48b38501-a8e8-483a-97ea-8c012d24dc8e": {
+   "dataset": "toronto-police-budget",
+   "reason": "it has more than 5000 rows"
+  },
+  "b0df1f22-262f-4cd0-bc6d-0c42149ae3b0": {
+   "dataset": "toronto-police-budget",
+   "reason": "it has more than 5000 rows"
+  },
+  "ebcffad1-71da-4e0d-bd1a-9c19f1d9ff2f": {
+   "dataset": "toronto-police-budget",
+   "reason": "it has more than 5000 rows"
+  },
+  "689ff786-788e-45de-a6d9-8720d48d720e": {
+   "dataset": "toronto-police-budget",
+   "reason": "it has more than 5000 rows"
+  },
+  "0e1d8f96-ebad-43be-ad5a-9ceb14fbde36": {
+   "dataset": "toronto-police-budget",
+   "reason": "it has more than 5000 rows"
+  },
+  "23884e25-e888-4118-904b-f921baf3e7c6": {
+   "dataset": "toronto-population-health-status-indicators",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "59144e43-10fb-4a43-b9f5-08363bbd1f9b": {
+   "dataset": "toronto-population-health-status-indicators",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "2350d71a-31d1-4387-9e29-4c1cfc866894": {
+   "dataset": "toronto-s-dashboard-key-indicators",
+   "reason": "it has more than 5000 rows"
+  },
+  "3cdd2f9e-2542-4b75-86b2-272cff1c3407": {
+   "dataset": "toronto-signature-sites",
+   "reason": "its column 'owners_rep1_name' suggests contact details or a named person"
+  },
+  "627c9199-050f-4380-83ec-b3017e0a34b7": {
+   "dataset": "tps-police-divisions",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "139e5357-0caf-4c9a-a6be-ce94d38bcfeb": {
+   "dataset": "traffic-signals-tabular",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "6afa3b1f-f6a5-4235-8bd6-7568411c19f4": {
+   "dataset": "traffic-volumes-at-intersections-for-all-modes",
+   "reason": "it has more than 5000 rows"
+  },
+  "1364bffa-29a3-4c39-af8a-925d8ca7bf1f": {
+   "dataset": "traffic-volumes-at-intersections-for-all-modes",
+   "reason": "it has more than 5000 rows"
+  },
+  "4402bb65-3936-49db-bf51-ec973381a5a3": {
+   "dataset": "traffic-volumes-at-intersections-for-all-modes",
+   "reason": "it has more than 5000 rows"
+  },
+  "ce5ea7df-ee82-450e-aceb-2977ceeef66a": {
+   "dataset": "traffic-volumes-at-intersections-for-all-modes",
+   "reason": "it has more than 5000 rows"
+  },
+  "01aee77d-6c1a-4836-8fe7-b66d93b70ebb": {
+   "dataset": "traffic-volumes-at-intersections-for-all-modes",
+   "reason": "it has more than 5000 rows"
+  },
+  "ae400fe2-98ce-4e73-8a94-024b22e29a22": {
+   "dataset": "traffic-volumes-at-intersections-for-all-modes",
+   "reason": "it has more than 5000 rows"
+  },
+  "262469c2-abfe-4756-9068-4ea5c7ba1af7": {
+   "dataset": "traffic-volumes-at-intersections-for-all-modes",
+   "reason": "it has more than 5000 rows"
+  },
+  "e90038e7-ccb9-4bd2-af3e-696adc904c18": {
+   "dataset": "traffic-volumes-midblock-vehicle-speed-volume-and-classification-counts",
+   "reason": "it has more than 5000 rows"
+  },
+  "b72cca3a-8190-47f7-8761-98f0b49bafc7": {
+   "dataset": "traffic-volumes-midblock-vehicle-speed-volume-and-classification-counts",
+   "reason": "it has more than 5000 rows"
+  },
+  "c3451ac9-c04a-4645-bd80-0e2a3b7d7199": {
+   "dataset": "ttc-bus-delay-data",
+   "reason": "it has more than 5000 rows"
+  },
+  "8de5f6e3-9e5b-49c5-9f06-9f3b556966ec": {
+   "dataset": "ttc-lrt-delay-data",
+   "reason": "it has more than 5000 rows"
+  },
+  "7d545629-745c-4fbf-a348-76692bb2772d": {
+   "dataset": "ttc-streetcar-delay-data",
+   "reason": "it has more than 5000 rows"
+  },
+  "6088e14f-e46e-4f5c-9daa-dea1359ad396": {
+   "dataset": "ttc-subway-delay-data",
+   "reason": "it has more than 5000 rows"
+  },
+  "ebdec599-4522-4473-b276-fa07d8638248": {
+   "dataset": "utility-cut-permits",
+   "reason": "its column 'CLIENT_NAME' suggests contact details or a named person"
+  },
+  "2ed91301-a4d6-4082-9164-e82917b9e5fc": {
+   "dataset": "utility-cut-permits",
+   "reason": "its column 'CLIENT_NAME' suggests contact details or a named person"
+  },
+  "c76c2711-9e1e-4da4-8245-9ce3bb089a4b": {
+   "dataset": "wards-and-elected-councillors",
+   "reason": "its column 'COUNCILLOR' suggests contact details or a named person"
+  },
+  "793677cc-c7c6-4392-b222-c734e21ae875": {
+   "dataset": "water-fittings",
+   "reason": "it has more than 5000 rows"
+  },
+  "1331a165-0605-44f1-b1c1-ce8e814c3e1e": {
+   "dataset": "water-hydrants",
+   "reason": "it has more than 5000 rows"
+  },
+  "83ede105-9d9f-45f1-8fc5-1b86c83fd065": {
+   "dataset": "water-pressure-districts",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "ecd7b805-4309-4ecd-a82b-5dbf09bc4b51": {
+   "dataset": "water-valves",
+   "reason": "it has more than 5000 rows"
+  },
+  "b82cb7f4-1fe0-401f-861c-bb05126cdc86": {
+   "dataset": "watermains",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "7b685ae1-648c-4083-ab87-cb18ab66048b": {
+   "dataset": "watermains",
+   "reason": "it has more than 5000 rows"
+  },
+  "475bd29d-9f57-4db6-91a8-f908fb908342": {
+   "dataset": "wellbeing-youth-aboriginal-youth-services",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "7ed5cf42-97d6-423e-aeb8-d2e01b85e096": {
+   "dataset": "wellbeing-youth-adult-education-upgrading",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "5eda397b-24ff-486a-a5f4-08105e0445d9": {
+   "dataset": "wellbeing-youth-affordable-housing-access",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "a8df4608-31a0-4206-950f-e9265ca1037c": {
+   "dataset": "wellbeing-youth-alternative-adult-education",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "9871529c-4cab-40e9-a07f-70ef2762f6b3": {
+   "dataset": "wellbeing-youth-concurrent-disorder-programs",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "16c9b5bb-10e0-4687-a8bb-e5733c72e223": {
+   "dataset": "wellbeing-youth-disability-supports-services",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "2be96f96-ab3d-4652-a186-95c4120c7857": {
+   "dataset": "wellbeing-youth-educational-support",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "16ff02cc-60dd-4aca-a8ec-422a9b91ede4": {
+   "dataset": "wellbeing-youth-employment-resources",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "1303f81a-d73a-4768-9e5e-3ef3bc9264c9": {
+   "dataset": "wellbeing-youth-financial-services",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "ce89df9e-3542-480e-9a12-b883eaa48618": {
+   "dataset": "wellbeing-youth-health-services",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "232b464b-4b4e-4b48-98af-e6a8a64d0ea6": {
+   "dataset": "wellbeing-youth-housing-eviction-help",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "e3920de3-9d60-4c55-aa0c-2beb6005c160": {
+   "dataset": "wellbeing-youth-legal-justice-support",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "93e49356-2d4f-44ed-85df-f14cdce8d559": {
+   "dataset": "wellbeing-youth-legal-support-advocacy",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "00412354-8f49-48a7-8a60-0ca5214c4517": {
+   "dataset": "wellbeing-youth-lgbtq-resources",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "29a6559f-2b52-4f68-a540-53e1d2080129": {
+   "dataset": "wellbeing-youth-life-skills-training",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "75e79a2f-4f64-4bf2-8d36-50e7a05056aa": {
+   "dataset": "wellbeing-youth-mental-health",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "7298a558-16f6-4477-ada8-29a1c848aebe": {
+   "dataset": "wellbeing-youth-newcomer-settlement-services",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "11a3f051-90de-4310-85e9-64eadba9119b": {
+   "dataset": "wellbeing-youth-parenting-programs",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "6a589cf4-1d83-40ce-8caa-9aebbc3708c7": {
+   "dataset": "wellbeing-youth-recreation",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "f1b37e2c-1177-40cc-a7b2-b2e5f5859b43": {
+   "dataset": "wellbeing-youth-refugee-housing",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "a6dfb019-17ec-4ef6-b8fa-ca8ae95a86d1": {
+   "dataset": "wellbeing-youth-sexual-health-services",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "aa949e6f-5a93-4d49-939f-ed6177ca2f15": {
+   "dataset": "wellbeing-youth-substance-use-treatment",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "ea0f2886-7a71-40f4-9467-cc7b7e1d413c": {
+   "dataset": "wellbeing-youth-transitional-housing",
+   "reason": "its column 'OFFICE_PHONE' suggests contact details or a named person"
+  },
+  "76a2620f-a6b4-495d-8e41-c0ede1f8a928": {
+   "dataset": "zoning-by-law",
+   "reason": "it has more than 5000 rows"
+  },
+  "1a6469f8-1eaf-4ba6-a1f6-07179efbc2f2": {
+   "dataset": "zoning-by-law",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "4e2f9292-6082-4627-be8e-61b87a2cb273": {
+   "dataset": "zoning-by-law",
+   "reason": "it has more than 5000 rows"
+  },
+  "75b9805b-bc65-4c30-97fa-9c57c17233b2": {
+   "dataset": "zoning-by-law",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "f0a88d06-2430-4025-b15d-362cabd00f31": {
+   "dataset": "zoning-by-law",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "58ad8814-ca4e-43d6-848d-d5fd8d873574": {
+   "dataset": "zoning-by-law",
+   "reason": "it is larger than 500000 bytes"
+  },
+  "8f969df7-9008-49fd-a50b-df53f1f680e6": {
+   "dataset": "zoning-by-law",
+   "reason": "it is larger than 500000 bytes"
+  }
+ }
+}
