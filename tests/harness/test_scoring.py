@@ -153,6 +153,46 @@ def test_an_answer_is_compared_as_its_type(answer: Answer, line: str, is_right: 
     assert is_accepted(answer, line) is is_right
 
 
+@pytest.mark.parametrize(
+    ("answer", "message"),
+    [
+        (INTEGER, "ANSWER: 1\N{NO-BREAK SPACE}234"),
+        (INTEGER, "ANSWER: 1\N{NARROW NO-BREAK SPACE}234"),
+        (INTEGER, "ANSWER\N{FULLWIDTH COLON}1234"),
+        (INTEGER, "ANSWER: \N{FULLWIDTH DIGIT ONE}\N{FULLWIDTH DIGIT TWO}34"),
+        (INTEGER, "ANSWER: 1234\N{SUPERSCRIPT TWO}"),
+        (INTEGER, "ANSWER: 1234 km\N{SUPERSCRIPT TWO}"),
+        (INTEGER, "ANSWER: $1{,}234$"),
+        (INTEGER, r"\boxed{ANSWER: 1234}"),
+        (TEXT, r"ANSWER: $\boxed{\text{Analytics & Innovation}}$"),
+        (TEXT, "ANSWER: Analytics &amp; Innovation"),
+        (TEXT, "ANSWER: Analytics\N{ZERO WIDTH SPACE} &#38; Innovation"),
+        (DAY, "ANSWER: 2024\N{NON-BREAKING HYPHEN}03\N{NON-BREAKING HYPHEN}05"),
+        (DAY, "ANSWER: 2024\N{EN DASH}03\N{EN DASH}05"),
+        (DAY, "ANSWER: March\N{NO-BREAK SPACE}5, 2024"),
+    ],
+)
+def test_typography_makes_no_difference(answer: Answer, message: str) -> None:
+    line = given_answer(message)
+
+    assert line is not None
+    assert is_accepted(answer, line)
+    assert is_mentioned(answer, message)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "1 234",
+        "2\N{NO-BREAK SPACE}1234",
+        "1234\N{VULGAR FRACTION ONE HALF}",
+        "1\N{NO-BREAK SPACE}234\N{NO-BREAK SPACE}5",
+    ],
+)
+def test_two_numbers_are_not_joined(line: str) -> None:
+    assert not is_accepted(INTEGER, line)
+
+
 def test_a_form_is_accepted_for_an_answer_of_any_type() -> None:
     answer = Answer(type="integer", value=2, forms=("a pair",))
 
@@ -209,6 +249,18 @@ def test_a_right_value_without_the_line_counts_leniently_only() -> None:
         ("I don\N{RIGHT SINGLE QUOTATION MARK}t know", True),
         ("unable to determine", True),
         ("None", True),
+        ("I'm sorry, I cannot say.", True),
+        ("The answer could not be determined", True),
+        ("The data does not say", True),
+        ("There is no data for 2022", True),
+        ("Dataset not found", True),
+        ("Information unavailable", True),
+        ("<value>", True),
+        ("None of them", False),
+        ("Na Schools", False),
+        ("12, though two rows could not be read", False),
+        ("Not 12", False),
+        ("Will not be Refreshed", False),
         ("0", False),
         ("Nathan Phillips Square", False),
         ("Notting Hill", False),
@@ -228,6 +280,19 @@ def test_a_line_can_say_that_there_is_no_answer(line: str, gives_none: bool) -> 
         ('{"type": "function", "function": {"name": "search", "parameters": {}}}', True),
         ('search(q="cafe")', True),
         ('I will look:\n`search(q="cafe")`', True),
+        ('I will call search(q="cafe") now.', True),
+        ('print(search("cafe"))', True),
+        ('{"action": "find", "params": {"q": "cafe"}}', True),
+        ('{"arguments": {"q": "cafe"}, "name": "search"}', True),
+        ('{"name": "search", "arguments": "{\\"q\\": 1}"}', True),
+        ('{"name": "search", "arguments": {"q": "cafe"', True),
+        ("{'name': 'search', 'arguments': {'q': 'cafe'}}\nANSWER: 99", True),
+        ('Action: search\nAction Input: {"q": "cafe"}', True),
+        ("```tool_call\nsearch\n```", True),
+        ('<invoke name="search">', True),
+        ("The <function results> say so.\nANSWER: 12", False),
+        ('It is {"name": "Field", "function": "sports", "input": "none"}.', False),
+        ("The research(ers) counted 12.", False),
         ('search(q="cafe") returned 12 rows.\nANSWER: 12', False),
         ("I would search (again) for it.", False),
         ('The record is {"name": "Cafe", "seats": 12}.', False),
@@ -297,6 +362,13 @@ def test_a_catalogue_question_needs_a_result_that_names_the_dataset(
     transcript = attempt(call(tables_read=(), result=result))
 
     assert score(asked, transcript, TITLE).label == label
+
+
+def test_a_dataset_without_a_title_is_not_named_by_every_result() -> None:
+    asked = question(table=None, type="text", value="Daily")
+    transcript = attempt(call(tables_read=(), result="1. Parks"))
+
+    assert score(asked, transcript, "").label == "wrong_source"
 
 
 def test_the_labels_are_the_ones_the_rubric_lists() -> None:

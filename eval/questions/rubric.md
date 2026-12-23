@@ -57,6 +57,8 @@ Every answer has a reference script in `references/`, found by the question's `i
 
 The model is told to end its reply with a line `ANSWER: <value>`. The last such line with a value in it is read. Capital letters do not matter, and bold, quotation marks and code marks around it are ignored. A reply without that line has no answer.
 
+A reply is read as if it had been typed on a keyboard. Typographic hyphens, spaces and digits count as the ordinary ones, characters that do not show are dropped, as are raised and lowered ones, `&amp;` is `&`, and LaTeX around an answer, such as `\boxed{12}`, is taken off. A typographic space between groups of three digits is dropped too. An ordinary one is not, because `7 613` can be two numbers.
+
 | Type | Accepted if |
 |---|---|
 | `integer` | The line holds exactly one number, however often, and it equals the value. `1,234`, `1234` and `1234.0` are the same number. Words around the number do not matter. A line that is only a number word from zero to twelve counts as that number |
@@ -76,11 +78,11 @@ Each run that is not correct gets one label: the first in this list that applies
 
 | Label | Applies if |
 |---|---|
-| `malformed_tool_call` | The last call the model tried was not one: it named a tool that does not exist, its arguments were not a set of named values or were nested more than 20 levels deep, or it was written out as text in the final message |
+| `malformed_tool_call` | The last call the model tried was not one: it named a tool that does not exist, its arguments were not a set of named values or were nested more than 20 levels deep, or it was written out as text in the final message. Written out means tool-call markup, or an object with a tool's name and its arguments. `tool(` counts only in a message without an answer line, because beside an answer it may tell what was done |
 | `answered_without_looking` | The model gave an answer although no tool had returned anything but errors, or none was called |
 | `context_overflow` | The conversation, or a reply, was longer than the room the model had |
 | `step_limit` | The model asked for another call in its last reply, after the last call allowed had been answered |
-| `gave_up` | The final message has no answer line, or the line says that there is no answer |
+| `gave_up` | The final message has no answer line, or the line says that there is no answer, as `N/A` or "could not be determined" do. The words that count are listed in `eval/harness/scoring.py` |
 | `wrong_source` | No successful call searched the rows of the supporting table, be it only to count them; for a catalogue question, no result named the dataset |
 | `bad_arguments` | The right source was reached, but the last call before the answer was refused |
 | `wrong_answer` | None of the above: the right source was read and the answer is wrong |

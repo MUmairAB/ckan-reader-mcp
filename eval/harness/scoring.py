@@ -4,14 +4,15 @@ Whether an answer is right depends on the model's final message alone. Why an
 attempt failed is decided from its transcript. No model takes part in either.
 """
 
+import html
 import json
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Literal, get_args
+from typing import Any, Literal, get_args
 
 from eval.harness.questions import Answer, Question
 from eval.harness.transcript import Transcript
@@ -31,6 +32,13 @@ LABELS: tuple[Label, ...] = get_args(Label)
 REPEATS = 3
 FEWEST_CORRECT_REPEATS = 2
 
+HTML_ENTITY = re.compile(r"&(?:#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]*);", re.IGNORECASE)
+# Digits in groups of three with a typographic space between them. An ordinary
+# space may just as well stand between two numbers.
+GROUP_SPACES = "\N{NO-BREAK SPACE}\N{THIN SPACE}\N{NARROW NO-BREAK SPACE}"
+SPACED_NUMBER = re.compile(rf"(?<![0-9])[0-9]{{1,3}}(?:[{GROUP_SPACES}][0-9]{{3}})+(?![0-9])")
+LATEX_WRAPPER = re.compile(r"\\(?:boxed|text|textbf|mathbf|mathrm) *\{([^{}]*)\}")
+HYPHENS = "\N{HYPHEN}\N{NON-BREAKING HYPHEN}\N{FIGURE DASH}\N{EN DASH}"
 # Marks may stand before the word and between it and the colon: "**ANSWER:** 12".
 ANSWER_LINE = re.compile(r"^[^\w\n]*answer[^\w\n]*:(.*)$", re.IGNORECASE | re.MULTILINE)
 # Marks that may stand around an answer.
@@ -84,50 +92,71 @@ DATES = (
         re.IGNORECASE,
     ),
 )
-# How a line that gives no answer begins, in the form `plain_text` returns.
+# Ways of giving no answer, in the form `plain_text` returns: the whole line, how
+# it begins, or words anywhere in a line that does not begin with a number.
+NO_ANSWER_LINES = frozenset(
+    {"error", "na", "nan", "none", "nothing", "null", "tbd", "undefined", "value"}
+)
 NO_ANSWER_OPENINGS = (
-    "cannot",
-    "cant",
-    "could not",
-    "couldnt",
-    "i am unable",
-    "i am not able",
-    "i cannot",
-    "i cant",
-    "i could not",
-    "i couldnt",
-    "i do not",
-    "i dont",
-    "i was not able",
-    "i was unable",
     "information not",
     "insufficient",
     "n a",
-    "na",
-    "no answer",
-    "no data",
-    "no information",
-    "none",
-    "not able",
-    "not available",
-    "not determined",
-    "not enough",
-    "not found",
-    "not possible",
-    "not provided",
-    "not specified",
-    "null",
+    "none found",
     "unable",
     "unavailable",
     "undetermined",
     "unknown",
 )
+NO_ANSWER_WORDS = (
+    "can not",
+    "cannot",
+    "cant",
+    "could not",
+    "couldnt",
+    "did not",
+    "didnt",
+    "do not",
+    "does not",
+    "doesnt",
+    "dont",
+    "impossible to",
+    "no answer",
+    "no data",
+    "no information",
+    "no matching",
+    "no records",
+    "no results",
+    "no rows",
+    "no such",
+    "not able",
+    "not available",
+    "not determined",
+    "not enough",
+    "not found",
+    "not given",
+    "not listed",
+    "not possible",
+    "not provided",
+    "not recorded",
+    "not specified",
+    "not stated",
+    "sorry",
+    "unable to",
+    "unavailable",
+)
 # How models write a call when they fail to make one.
 CALL_MARKUP = re.compile(
-    r"<\|?(?:tool_call|function_call)|<function\b|\[TOOL_CALLS\]|```tool_code", re.IGNORECASE
+    r"<\|?(?:start_)?(?:tool_call|tool_code|function_call)|<function *=|<function +name *="
+    r"|<invoke\b|\[TOOL_(?:CALLS?|REQUEST)\]|```tool_(?:call|code)|^\W*action input *:",
+    re.IGNORECASE | re.MULTILINE,
 )
-CALL_NAME_KEYS = frozenset({"name", "function", "tool"})
-CALL_ARGUMENT_KEYS = frozenset({"arguments", "parameters", "args", "input"})
+CALL_NAME_KEYS = ("name", "function", "tool", "tool_name", "action")
+CALL_ARGUMENT_KEYS = ("arguments", "parameters", "params", "args", "input", "tool_input")
+# The same as an object that is cut off, or in single quotes, and so not JSON.
+CALL_OBJECT = re.compile(
+    rf"""["'](?:{"|".join(CALL_NAME_KEYS)})["']\s*:\s*["'][^"'\n]*["']\s*,"""
+    rf"""\s*["'](?:{"|".join(CALL_ARGUMENT_KEYS)})["']\s*:\s*["']?\{{"""
+)
 
 
 @dataclass(frozen=True)
@@ -139,12 +168,34 @@ class Score:
     label: Label | None
 
 
+def _keyboard_character(character: str) -> str:
+    """Return what is typed for a character; a raised or lowered one is a note or a unit."""
+    if unicodedata.category(character) == "Cf":
+        return ""
+    if unicodedata.decomposition(character).startswith(("<super>", "<sub>")):
+        return " "
+    return "-" if character in HYPHENS else character
+
+
+def as_typed(text: str) -> str:
+    """Return a text the way it is typed on a keyboard, so that only its content is compared.
+
+    Undone are typographic hyphens, spaces and digits, characters nobody sees,
+    HTML entities, and the LaTeX a model may wrap an answer in.
+    """
+    text = HTML_ENTITY.sub(lambda entity: html.unescape(entity.group()), text).replace("{,}", ",")
+    text = SPACED_NUMBER.sub(lambda number: re.sub(r"\s", "", number.group()), text)
+    while (unwrapped := LATEX_WRAPPER.sub(r"\1", text)) != text:
+        text = unwrapped
+    return unicodedata.normalize("NFKC", "".join(map(_keyboard_character, text)))
+
+
 def plain_text(text: str) -> str:
     """Reduce a text to what is compared: case, punctuation and a leading "the" are dropped.
 
     An apostrophe inside a word leaves one word: "Toronto's" does not contain an "s".
     """
-    folded = unicodedata.normalize("NFKC", text).casefold().replace("&", " and ")
+    folded = as_typed(text).casefold().replace("&", " and ")
     joined = APOSTROPHE_IN_WORD.sub("", folded)
     return re.sub(r"[\W_]+", " ", joined).strip().removeprefix("the ")
 
@@ -153,13 +204,14 @@ def numbers_in(text: str) -> set[Decimal]:
     """Return the different numbers written in digits in a text."""
     return {
         Decimal(found.group().replace(",", "").replace("\N{MINUS SIGN}", "-"))
-        for found in NUMBER.finditer(text)
+        for found in NUMBER.finditer(as_typed(text))
     }
 
 
 def dates_in(text: str) -> set[date]:
     """Return the different days a text names in a form that can mean only one day."""
     days: set[date] = set()
+    text = as_typed(text)
     for pattern in DATES:
         for found in pattern.finditer(text):
             parts = found.groupdict()
@@ -173,7 +225,7 @@ def dates_in(text: str) -> set[date]:
 
 def given_answer(final_message: str) -> str | None:
     """Return what the last answer line of a message says, or None if it has no such line."""
-    given = [line for line in ANSWER_LINE.findall(final_message) if plain_text(line)]
+    given = [line for line in ANSWER_LINE.findall(as_typed(final_message)) if plain_text(line)]
     return given[-1].strip(ANSWER_MARKS) if given else None
 
 
@@ -215,35 +267,56 @@ def is_mentioned(answer: Answer, message: str) -> bool:
 
 def says_there_is_no_answer(line: str) -> bool:
     """Say whether an answer line only reports that no answer was found."""
-    written = f"{plain_text(line)} "
-    return any(written.startswith(f"{opening} ") for opening in NO_ANSWER_OPENINGS)
+    written = plain_text(line)
+    if written in NO_ANSWER_LINES:
+        return True
+    if written[:1].isdigit():
+        return False
+    padded = f" {written} "
+    return any(padded.startswith(f" {opening} ") for opening in NO_ANSWER_OPENINGS) or any(
+        f" {words} " in padded for words in NO_ANSWER_WORDS
+    )
 
 
-def _holds_a_call_as_json(text: str) -> bool:
-    """Say whether a text contains a JSON object with a tool's name and its arguments."""
+def _is_set_of_arguments(value: object) -> bool:
+    """Say whether a value is an object, or the text of one."""
+    return isinstance(value, dict) or (isinstance(value, str) and value.lstrip().startswith("{"))
+
+
+def _objects_in(text: str) -> Iterator[dict[str, Any]]:
+    """Yield every JSON object in a text, those inside others included."""
     decoder = json.JSONDecoder()
     for brace in re.finditer(r"\{", text):
         try:
-            value, _ = decoder.raw_decode(text, brace.start())
+            yield decoder.raw_decode(text, brace.start())[0]
         except (ValueError, RecursionError):
             continue
-        if CALL_NAME_KEYS & value.keys() and CALL_ARGUMENT_KEYS & value.keys():
-            return True
-    return False
+
+
+def _holds_a_call_as_object(text: str) -> bool:
+    """Say whether a text contains an object with a tool's name and its arguments."""
+    return CALL_OBJECT.search(text) is not None or any(
+        any(key in value for key in CALL_NAME_KEYS)
+        and any(_is_set_of_arguments(value.get(key)) for key in CALL_ARGUMENT_KEYS)
+        for value in _objects_in(text)
+    )
 
 
 def is_call_as_text(final_message: str, tools: Sequence[str]) -> bool:
     """Say whether a message contains a tool call written out instead of made.
 
-    A line that starts like `search(` counts only in a message without an
-    answer line; beside an answer it may just as well tell what was done.
+    `search(` counts only in a message without an answer line; beside an answer
+    it may just as well tell what was done.
     """
-    if CALL_MARKUP.search(final_message) or _holds_a_call_as_json(final_message):
+    if CALL_MARKUP.search(final_message) or _holds_a_call_as_object(final_message):
         return True
     if given_answer(final_message) is not None:
         return False
     return any(
-        re.search(rf"^[^\w\n]*{re.escape(tool)} *\(", final_message, re.MULTILINE) for tool in tools
+        re.search(
+            rf"\b{re.escape(tool)}\(|^[^\w\n]*{re.escape(tool)} +\(", final_message, re.MULTILINE
+        )
+        for tool in tools
     )
 
 
@@ -255,7 +328,7 @@ def _reached_the_source(question: Question, transcript: Transcript, dataset_titl
         return any(tables.intersection(call.tables_read) for call in successful)
     # A result may be JSON, in which a title's accents and quotation marks are escaped.
     names = {question.dataset, dataset_title, json.dumps(dataset_title)[1:-1]}
-    return any(name in call.result for call in successful for name in names)
+    return any(name in call.result for call in successful for name in names if name)
 
 
 def failure_label(question: Question, transcript: Transcript, dataset_title: str) -> Label:
