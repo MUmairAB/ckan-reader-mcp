@@ -1,0 +1,175 @@
+{
+ "condition": "designed",
+ "caller": "scripted",
+ "split": "development",
+ "question_set_sha256": "32164c538a883a236eae44a7149b4021965a3698aef8cc982c1e6b6dc9a43a38",
+ "snapshot_manifest_sha256": "d15d823aaf759fe9e4fbb38e94d8b79f23ad8c912f9a15bc7f602a2a964c3061",
+ "call_limit": 8,
+ "characters_per_result": 4000,
+ "questions": 18,
+ "answered": 18,
+ "results": [
+  {
+   "question": "dev-01",
+   "category": "row_lookup",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 6316
+  },
+  {
+   "question": "dev-02",
+   "category": "extreme",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 6669
+  },
+  {
+   "question": "dev-03",
+   "category": "two_step",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "result_characters": 7136
+  },
+  {
+   "question": "dev-04",
+   "category": "row_lookup",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 3923
+  },
+  {
+   "question": "dev-05",
+   "category": "extreme",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 3994
+  },
+  {
+   "question": "dev-06",
+   "category": "two_step",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "result_characters": 4507
+  },
+  {
+   "question": "dev-07",
+   "category": "row_lookup",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 7077
+  },
+  {
+   "question": "dev-08",
+   "category": "extreme",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 7774
+  },
+  {
+   "question": "dev-09",
+   "category": "two_step",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "result_characters": 7567
+  },
+  {
+   "question": "dev-10",
+   "category": "catalogue_lookup",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "result_characters": 2734
+  },
+  {
+   "question": "dev-11",
+   "category": "filtered_count",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 4176
+  },
+  {
+   "question": "dev-12",
+   "category": "aggregate",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 4253
+  },
+  {
+   "question": "dev-13",
+   "category": "catalogue_lookup",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "result_characters": 2050
+  },
+  {
+   "question": "dev-14",
+   "category": "filtered_count",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 5228
+  },
+  {
+   "question": "dev-15",
+   "category": "aggregate",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 5912
+  },
+  {
+   "question": "dev-16",
+   "category": "catalogue_lookup",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "result_characters": 2209
+  },
+  {
+   "question": "dev-17",
+   "category": "filtered_count",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 4393
+  },
+  {
+   "question": "dev-18",
+   "category": "aggregate",
+   "is_correct": true,
+   "label": null,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "result_characters": 4739
+  }
+ ]
+}

@@ -15,11 +15,9 @@ import pytest
 from ckan_reader_mcp.upstream.frozen import FrozenPortal
 from ckan_reader_mcp.upstream.portal import PortalReply
 from ckan_reader_mcp.upstream.snapshot import RecordedTable, Snapshot
-from eval.callers import passthrough
-from eval.harness.passthrough import build_passthrough_server
 from eval.harness.questions import Question, from_ranges, load_questions
 from eval.harness.scoring import given_answer
-from eval.harness.scripted import follow
+from eval.harness.scripted import CONDITIONS
 from eval.questions.references import REFERENCES, Source
 from eval.questions.references.reading import NO_VALUE, rows_of
 from tests.support.recorded_answers import toronto_portal, toronto_snapshot
@@ -114,13 +112,13 @@ def with_another_answer(question: Question) -> tuple[AlteredSnapshot, str]:
     raise AssertionError(f"no change to the data gives {question.id} another answer")
 
 
+@pytest.mark.parametrize("condition", CONDITIONS)
 @pytest.mark.parametrize("question", DEVELOPMENT, ids=lambda question: question.id)
-async def test_a_callers_answer_follows_the_data(question: Question) -> None:
+async def test_a_callers_answer_follows_the_data(question: Question, condition: str) -> None:
     snapshot, answer = with_another_answer(question)
     portal = SearchedAsRecorded(FrozenPortal(snapshot))
 
-    transcript = await follow(
-        passthrough.CALLERS[question.id], question, build_passthrough_server, portal
-    )
+    measured = CONDITIONS[condition]
+    transcript = await measured.attempt(measured.callers[question.id], question, portal)
 
     assert given_answer(transcript.final_message) == answer
