@@ -18,9 +18,16 @@ classifiers = [
     "Typing :: Typed",
 ]
 # The SDK is held to one minor series: tools installed with `uvx --from git+...`
-# resolve from this file, not from uv.lock. Starlette and uvicorn come with the
-# SDK; they are named because the HTTP transport uses them directly.
-dependencies = ["mcp>=2.4,<2.5", "starlette>=1.11", "uvicorn>=0.58"]
+# resolve from this file, not from uv.lock. Everything else here comes with the
+# SDK and is named because the server uses it directly.
+dependencies = [
+    "anyio>=4.16",
+    "httpx2>=2.18",
+    "mcp>=2.4,<2.5",
+    "pydantic>=2.14",
+    "starlette>=1.11",
+    "uvicorn>=0.58",
+]
 
 [project.urls]
 Repository = "https://github.com/MUmairAB/ckan-reader-mcp"
@@ -42,8 +49,8 @@ packages = ["src/ckan_reader_mcp"]
 only-include = ["src/ckan_reader_mcp", "README.md", "LICENSE", "pyproject.toml"]
 
 [dependency-groups]
-# anyio, httpx2 and pydantic also come with the SDK; the tests use them directly.
-dev = ["anyio>=4.16", "httpx2>=2.18", "pydantic>=2.14", "pytest>=9.2", "ruff>=0.17", "ty>=1.5"]
+# cryptography also comes with the SDK; a test makes a certificate with it.
+dev = ["cryptography>=51", "pytest>=9.2", "ruff>=0.17", "ty>=1.5"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
