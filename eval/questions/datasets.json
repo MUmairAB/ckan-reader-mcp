@@ -1,0 +1,318 @@
+{
+ "seed": 20261220,
+ "drawn": [
+  {
+   "dataset": "council-and-standing-committee-meeting-statistics",
+   "split": "development",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "marriage-licence-statistics",
+   "split": "development",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "parks-drinking-fountains",
+   "split": "development",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "police-annual-statistical-report-personnel-by-command",
+   "split": "development",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  },
+  {
+   "dataset": "street-furniture-information-pillar-wayfinding-structure",
+   "split": "development",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  },
+  {
+   "dataset": "tcdsb-schools",
+   "split": "development",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  },
+  {
+   "dataset": "accelerators-incubators-coworking-spaces",
+   "split": "held_out",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  },
+  {
+   "dataset": "ambulance-station-locations",
+   "split": "held_out",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  },
+  {
+   "dataset": "demolition-and-replacement-of-rental-housing-units",
+   "split": "held_out",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "licensed-dog-and-cat-names",
+   "split": "held_out",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "off-street-parking-surface-lots-accessible-stalls",
+   "split": "held_out",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  },
+  {
+   "dataset": "outdoor-artificial-ice-rinks",
+   "split": "held_out",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  },
+  {
+   "dataset": "renewable-energy-installations",
+   "split": "held_out",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "school-safety-zone-watch-your-speed-program-locations",
+   "split": "held_out",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "sewer-outfalls",
+   "split": "held_out",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  },
+  {
+   "dataset": "solid-waste-pickup-schedule",
+   "split": "held_out",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "traffic-calming-database",
+   "split": "held_out",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  },
+  {
+   "dataset": "transportation-innovation-zones-stakeholder-workshops-results",
+   "split": "held_out",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "capital-project-pipeline",
+   "split": "reserve",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  },
+  {
+   "dataset": "library-branch-space-rentals",
+   "split": "reserve",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  },
+  {
+   "dataset": "mbncanada-performance-measures",
+   "split": "reserve",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "red-light-cameras",
+   "split": "reserve",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "toronto-community-housing-data",
+   "split": "reserve",
+   "categories": [
+    "row_lookup",
+    "extreme",
+    "two_step"
+   ]
+  },
+  {
+   "dataset": "transit-oriented-communities",
+   "split": "reserve",
+   "categories": [
+    "catalogue_lookup",
+    "filtered_count",
+    "aggregate"
+   ]
+  }
+ ],
+ "passed_over": {
+  "active-affordable-and-social-housing-units": "no table has 30 rows and a column to group them by",
+  "annual-summary-of-reportable-communicable-diseases": "the splits it could go to were full",
+  "automated-speed-enforcement-locations": "the splits it could go to were full",
+  "bicycle-parking-bike-stations-indoor": "no table has 30 rows and a column to group them by",
+  "bicycle-parking-high-capacity-outdoor": "the splits it could go to were full",
+  "bicycle-parking-racks": "the splits it could go to were full",
+  "blacklegged-tick-surveillance": "no table has 30 rows and a column to group them by",
+  "cafeto-curb-lane-parklet-cafe-locations": "the splits it could go to were full",
+  "central-intake-calls": "no table has 30 rows and a column to group them by",
+  "centralized-waiting-list-activity-for-social-housing": "the splits it could go to were full",
+  "chemical-tracking-chemtrac": "no table has 30 rows and a column to group them by",
+  "city-council-and-committees-meeting-schedule-reports": "it is related to council-and-standing-committee-meeting-statistics, which was drawn already",
+  "civic-issue-questionnaire": "no table has 30 rows and a column to group them by",
+  "community-grants-allocations": "the splits it could go to were full",
+  "corporate-real-estate-management-portfolio-washrooms": "the splits it could go to were full",
+  "councillors-constituency-services-office-expense-reporting": "no table has 30 rows and a column to group them by",
+  "cultural-festivals-funding-program-recipients": "the splits it could go to were full",
+  "cultural-hotspot-points-of-interest": "the splits it could go to were full",
+  "death-registry-statistics": "it counts deaths",
+  "deaths-of-people-experiencing-homelessness": "it counts deaths",
+  "deaths-of-people-experiencing-homelessness-archival": "it counts deaths",
+  "deaths-of-shelter-residents": "it counts deaths",
+  "downsview-secondary-plan": "no table has 30 rows and a column to group them by",
+  "fatal-and-non-fatal-suspected-opioid-overdoses-in-the-shelter-system": "it counts deaths",
+  "fire-station-locations": "the splits it could go to were full",
+  "former-municipality-boundaries": "no table has 30 rows and a column to group them by",
+  "green-streets": "the splits it could go to were full",
+  "immunization-coverage-for-students": "no table has 30 rows and a column to group them by",
+  "king-st-transit-pilot-bluetooth-travel-time-summary": "the splits it could go to were full",
+  "library-card-registrations": "no table has 30 rows and a column to group them by",
+  "library-circulation": "no table has 30 rows and a column to group them by",
+  "library-circulation-by-cardholder-type": "it is related to library-branch-space-rentals, which was drawn already",
+  "library-visits": "no table has 30 rows and a column to group them by",
+  "library-workstation-usage": "no table has 30 rows and a column to group them by",
+  "light-duty-city-vehicle-utilization-data": "the splits it could go to were full",
+  "metadata-catalog": "no table has 30 rows and a column to group them by",
+  "museums-and-cultural-centres": "no table has 30 rows and a column to group them by",
+  "neighbourhood-improvement-areas": "no table has 30 rows and a column to group them by",
+  "off-leash-areas": "it is related to off-street-parking-surface-lots-accessible-stalls, which was drawn already",
+  "on-street-permit-parking-area-maps": "no table has 30 rows and a column to group them by",
+  "open-data-intake": "no table has 30 rows and a column to group them by",
+  "park-and-recreation-facility-study-areas": "no table has 30 rows and a column to group them by",
+  "parking-occupancy": "the splits it could go to were full",
+  "police-annual-statistical-report-administrative": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-complaint-dispositions": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-dispatched-calls-by-division": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-firearms-top-5-calibres": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-gross-expenditures-by-division": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-gross-operating-budget": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-investigated-alleged-misconduct": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-miscellaneous-calls-for-service": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-miscellaneous-data": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-miscellaneous-firearms": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-personnel-by-rank": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-personnel-by-rank-by-division": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-regulated-interactions": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-regulated-interactions-demographics": "small counts by race need context that a one-line answer cannot give",
+  "police-annual-statistical-report-search-of-persons": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-shooting-occurrences": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-top-20-offences-of-firearms-seizures": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-total-public-complaints": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-annual-statistical-report-victims-of-crime": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "police-facility-locations": "no table has 30 rows and a column to group them by",
+  "police-race-and-identity-based-data-use-of-force": "small counts by race need context that a one-line answer cannot give",
+  "privately-owned-publicly-available-spaces": "the splits it could go to were full",
+  "proclamations": "no table has 30 rows and a column to group them by",
+  "retirement-homes": "the splits it could go to were full",
+  "school-locations-all-types": "it is related to tcdsb-schools, which was drawn already",
+  "sewer-pressurized-mains": "it is related to sewer-outfalls, which was drawn already",
+  "short-term-rental-program-data": "the splits it could go to were full",
+  "stillbirth-registration-statistics": "it counts deaths",
+  "street-furniture-poster-board": "it is related to street-furniture-information-pillar-wayfinding-structure, which was drawn already",
+  "street-furniture-poster-structure": "it is related to street-furniture-information-pillar-wayfinding-structure, which was drawn already",
+  "street-furniture-public-washroom": "no table has 30 rows and a column to group them by",
+  "street-furniture-publication-structure": "it is related to street-furniture-information-pillar-wayfinding-structure, which was drawn already",
+  "strollto": "the splits it could go to were full",
+  "subsidized-housing-listings": "the splits it could go to were full",
+  "tobids-non-competitive-contracts": "the splits it could go to were full",
+  "toronto-district-school-board-locations": "the splits it could go to were full",
+  "toronto-police-budget-by-command": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "toronto-police-staffing-by-command": "it is related to police-annual-statistical-report-personnel-by-command, which was drawn already",
+  "toronto-population-health-status-indicators": "the splits it could go to were full",
+  "toronto-shelter-system-flow": "the splits it could go to were full",
+  "traffic-cameras": "no table has 30 rows and a column to group them by",
+  "traffic-control-devices": "it is related to traffic-calming-database, which was drawn already",
+  "traffic-signals-tabular": "no table has 30 rows and a column to group them by",
+  "transport-bus-initiative-usage": "no table has 30 rows and a column to group them by",
+  "ttc-bus-delay-data": "no table has 30 rows and a column to group them by",
+  "ttc-lrt-delay-data": "no table has 30 rows and a column to group them by",
+  "ttc-streetcar-delay-data": "no table has 30 rows and a column to group them by",
+  "ttc-subway-delay-data": "no table has 30 rows and a column to group them by",
+  "upcoming-and-recently-completed-affordable-housing-units": "the splits it could go to were full",
+  "washroom-facilities": "it is related to parks-drinking-fountains, which was drawn already",
+  "youth-employment-programs": "the splits it could go to were full",
+  "zoning-by-law": "the splits it could go to were full"
+ }
+}
