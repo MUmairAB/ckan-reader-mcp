@@ -23,10 +23,12 @@ from ckan_reader_mcp.upstream.connection import PublicAddressTransport
 from ckan_reader_mcp.upstream.portal import PortalReply
 from ckan_reader_mcp.upstream.transport import (
     CONCURRENT_REQUESTS,
+    CONNECT_SECONDS,
     FIRST_RETRY_SECONDS,
     LONGEST_WAIT_SECONDS,
     MAX_REDIRECTS,
     MAX_RETRIES,
+    READ_SECONDS,
     SECONDS_BETWEEN_REQUESTS,
     LivePortal,
     build_http_client,
@@ -90,6 +92,7 @@ async def test_the_client_names_the_project_and_keeps_nothing() -> None:
         assert http.follow_redirects is False
         assert http.trust_env is False
         assert isinstance(http._transport, PublicAddressTransport)
+        assert http.timeout == httpx2.Timeout(READ_SECONDS, connect=CONNECT_SECONDS)
         request = http.build_request("GET", SEARCH)
         http.cookies.extract_cookies(
             httpx2.Response(200, headers={"set-cookie": "id=1; Path=/"}, request=request)

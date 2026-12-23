@@ -416,6 +416,20 @@ async def test_cells_that_are_no_scalars_are_shown_as_text() -> None:
     assert (await describe_table(client, TABLE)).columns[0].type == "other"
 
 
+async def test_a_portal_that_sends_more_rows_than_asked_for_is_held_to_the_limit() -> None:
+    rows = {"fields": [{"id": "A", "type": "int4"}], "records": [{"A": 1}] * 9, "total": 9}
+    portal = SayingPortal(
+        resource_show=said({"id": TABLE, "package_id": "x1"}),
+        package_show=said({"id": "x1", "name": "x1"}),
+        datastore_search=said(rows),
+    )
+
+    found = await query_table(CkanClient(TORONTO, portal), TABLE, limit=2)
+
+    assert found.rows == [{"A": 1}] * 2
+    assert found.next_offset == 2
+
+
 async def test_an_estimated_total_is_not_passed_off_as_a_count() -> None:
     page = {
         "fields": [{"id": "A", "type": "text"}],

@@ -2,6 +2,8 @@
 
 from collections import Counter
 from collections.abc import Mapping
+from dataclasses import replace
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -26,7 +28,7 @@ from ckan_reader_mcp.upstream.portal import PortalReply
 from eval.harness.questions import load_questions
 from eval.questions.references import REFERENCES, Source
 from eval.questions.references.reading import rows_of
-from tests.support.portals import TABLE, SayingPortal, said, small_client
+from tests.support.portals import RETRIEVED, TABLE, SayingPortal, said, small_client
 from tests.support.recorded_answers import toronto_portal, toronto_snapshot
 
 pytestmark = pytest.mark.anyio
@@ -242,6 +244,21 @@ async def test_every_page_of_a_long_table_is_read(monkeypatch: pytest.MonkeyPatc
     pages = [params for action, params in portal.asked if action == "datastore_search"][1:]
     assert [params["offset"] for params in pages] == ["0", "10", "20"]
     assert {params["fields"] for params in pages} == {"X"}
+
+
+async def test_a_figure_is_as_old_as_the_first_page_it_was_read_from() -> None:
+    portal = paging_portal(9, lambda params: {"records": numbers(params, 9)[:4]})
+
+    class LaterEachTime:
+        async def get(self, action: str, params: Mapping[str, str]) -> PortalReply:
+            reply = await portal.get(action, params)
+            minutes = int(params.get("offset", 0)) if params.get("limit") != "3" else 0
+            return replace(reply, retrieved_at=RETRIEVED + timedelta(minutes=minutes))
+
+    result = await aggregate_table(CkanClient(TORONTO, LaterEachTime()), TABLE, "sum", "X")
+
+    assert result.value == sum(range(9))
+    assert result.source.retrieved_at == RETRIEVED
 
 
 async def test_a_portal_that_gives_shorter_pages_is_read_to_the_end() -> None:

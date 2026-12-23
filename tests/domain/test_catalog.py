@@ -231,6 +231,29 @@ async def test_every_recorded_dataset_fits_with_all_its_tables(client: CkanClien
         assert [table.table_id for table in dataset.tables] == active
 
 
+async def test_a_portal_that_sends_more_than_asked_for_is_held_to_the_limit() -> None:
+    records = [{"id": f"id{number}", "name": f"name{number}"} for number in range(9)]
+    portal = SayingPortal(package_search=said({"count": 9, "results": records}))
+
+    found = await search_datasets(CkanClient(TORONTO, portal), "things", limit=2)
+
+    assert [dataset.dataset_id for dataset in found.datasets] == ["name0", "name1"]
+    assert found.next_offset == 2
+
+
+@pytest.mark.parametrize(
+    "table_id", ["../../etc/passwd", "https://attacker.example/x", "TABLE-1", ""]
+)
+async def test_a_table_whose_id_could_not_be_used_is_counted_as_a_file(table_id: str) -> None:
+    resources = [{"id": table_id, "name": "T", "datastore_active": True}]
+    portal = SayingPortal(package_show=said({"id": "x1", "name": "x1", "resources": resources}))
+
+    dataset = await get_dataset(CkanClient(TORONTO, portal), "x1")
+
+    assert (dataset.tables, dataset.other_files) == ([], 1)
+    assert table_id == "" or table_id not in dataset.model_dump_json()
+
+
 @pytest.mark.parametrize("query", ["city", "data", "toronto police annual report", "permits"])
 async def test_a_full_page_fits_or_says_what_is_missing(client: CkanClient, query: str) -> None:
     found = await search_datasets(client, query, limit=MOST_DATASETS)
