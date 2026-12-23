@@ -1,0 +1,80 @@
+# Portals and limits
+
+This page says which portals the server reads, what it sends them, and where it stops. The code it describes is in place and tested; the MCP tools on top of it are still being built.
+
+## The portals
+
+| | Toronto (default) | Canada |
+|---|---|---|
+| Name in the configuration | `toronto` | `canada` |
+| API | `https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action` | `https://open.canada.ca/data/api/3/action` |
+| CKAN version | 2.11.3 | 2.10.8 |
+| Datasets | 557 | 48,596 |
+| Open licence | [Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/) | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) |
+
+Both were checked on 20 and 23 December 2026. Neither needs a key.
+
+A tool can choose between the configured portals by name. No tool takes an address, and no address found in a portal's data is ever contacted. The rules for adding another portal exist (a public host name, HTTPS on the standard port, no user name in the address), but there is no command-line option for it yet.
+
+A result carries the attribution statement of a portal's own open licence only if the dataset is under that licence. Canada's catalogue also lists provincial datasets under other licences; for those the result gives the licence's name as the portal states it and no statement.
+
+## What is sent
+
+The server sends GET requests for four CKAN actions: `package_search`, `package_show`, `resource_show` and `datastore_search`. A request carries the search words, IDs, column names and filter values of the call, and a user agent that says `ckan-reader-mcp`. It keeps no cookies. Nothing is sent anywhere else.
+
+Before each request the host name is resolved, and every address it has must be a public one. The connection then goes to an address that was checked, while the certificate is still verified against the name. A name that is made to point into a private network is therefore refused.
+
+**Proxies are not supported.** The server ignores `HTTPS_PROXY` and similar settings, because behind a proxy it could not check where a connection ends. On a network that requires a proxy it cannot reach the portals.
+
+## Limits towards a portal
+
+| | |
+|---|---|
+| Redirects | at most 3, only to the same host over HTTPS; any other is refused |
+| Time | 5 seconds to connect, 20 between two parts of an answer, 45 for a request with everything it leads to |
+| Size of an answer | 20 MiB after decompression, counted while it arrives |
+| Repeats | at most 2, after status 429 or 5xx or a dropped connection, with a growing wait |
+| `Retry-After` | followed up to 10 seconds; a longer wait is reported to the model instead |
+| Pace | at most 4 requests at a time, started at least 0.2 seconds apart |
+| Memory | successful answers are reused for 5 minutes, up to 32 MiB |
+
+Canada's `robots.txt` asks crawlers to wait 20 seconds between requests. The server does not keep that delay: it does not crawl, it sends the few requests one tool call needs. The command that records the test data below does keep it.
+
+## Limits of a result
+
+A result is at most 4,000 characters of JSON. If something was left out, the result says so and says how to get the rest.
+
+| | |
+|---|---|
+| Datasets per search | 1 to 10 |
+| Description of a dataset | 600 characters |
+| Columns listed per call | 50 |
+| Rows per call | 0 to 50, fewer if they do not fit |
+| Text in a cell | 200 characters, less if no row would fit otherwise |
+| Rows read for a calculation | 100,000, within 60 seconds |
+
+A calculation covers every matching row or is refused. It is never an estimate.
+
+## Known limits
+
+- **Text from a portal is not trustworthy.** A title, a remark or a cell can be written to read like an instruction to a model. The server keeps such text short, in fields named for data, and out of its own messages. It cannot make it harmless.
+- A row search finds whole words, and a row must hold all of them. On Toronto's portal a word is found only as it is written: `committee` does not find `committees`. On Canada's portal words are compared by their English stem: `food` also finds `foods`.
+- A filter compares whole values, upper and lower case included.
+- A column whose name contains a comma or a quotation mark cannot be sorted by, because the portals offer no way to name it. It can be read and calculated with.
+- Many tables hold numbers and dates as text. Numbers in a text column sort as text, and the result says so. A calculation reads them as numbers if at least half of the column's values are numbers, and reports how many it left out.
+- Many Toronto tables hold the word `None` where a value is missing. It is shown as it is, with a note, and calculations leave it out.
+- Files that a portal does not offer as a table, such as PDF documents or maps, cannot be read. Canada's catalogue had 6,491 tables for its 48,596 datasets on 20 December 2026, and a search cannot be limited to datasets that have one.
+- Canadian titles and descriptions are the ones the portal gives by default. Some of its names and columns are in English and French together.
+
+## How this is tested
+
+The tests need no network. Each boundary above has a test that tries to cross it, mostly in `tests/upstream/test_transport.py`, `tests/upstream/test_connection.py` and `tests/test_config.py`.
+
+`tests/fixtures/portals/` holds real answers of both portals to a fixed list of calls, recorded on 23 December 2026. `tests/domain/test_recorded_portals.py` runs the server's functions on them. It fails if the server starts to send a request that is not among the recorded ones. The answers were recorded with:
+
+```
+uv run python -m eval.harness.record_portals --portal toronto --work data/recording/portals --out tests/fixtures/portals
+uv run python -m eval.harness.record_portals --portal canada --work data/recording/portals --out tests/fixtures/portals
+```
+
+Everything else is tested against the [frozen portal](frozen-portal.md), a recorded copy of Toronto's catalogue.

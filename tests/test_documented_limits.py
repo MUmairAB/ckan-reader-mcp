@@ -1,0 +1,44 @@
+"""The limits a reader is told are the ones the code has."""
+
+import pytest
+
+from ckan_reader_mcp import aggregate, bounds, catalog, tables
+from ckan_reader_mcp.config import BUILT_IN_PORTALS
+from ckan_reader_mcp.upstream import cache, transport
+from eval.harness import agent
+from tests.support.recorded_answers import PROJECT_ROOT
+
+MIB = 1024 * 1024
+PAGE = (PROJECT_ROOT / "docs" / "upstream.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "stated",
+    [
+        f"at most {transport.MAX_REDIRECTS}, only to the same host",
+        f"{transport.CONNECT_SECONDS:.0f} seconds to connect",
+        f"{transport.READ_SECONDS:.0f} between two parts of an answer",
+        f"{transport.TOTAL_SECONDS:.0f} for a request with everything it leads to",
+        f"{transport.MAX_RESPONSE_BYTES // MIB} MiB after decompression",
+        f"at most {transport.MAX_RETRIES}, after status 429 or 5xx",
+        f"followed up to {transport.LONGEST_WAIT_SECONDS:.0f} seconds",
+        f"at most {transport.CONCURRENT_REQUESTS} requests at a time",
+        f"at least {transport.SECONDS_BETWEEN_REQUESTS} seconds apart",
+        f"for {cache.LIFETIME_SECONDS / 60:.0f} minutes, up to {cache.MAX_KEPT_BYTES // MIB} MiB",
+        f"at most {bounds.RESULT_CHARACTERS:,} characters of JSON",
+        f"| 1 to {catalog.MOST_DATASETS} |",
+        f"| {catalog.DESCRIPTION_CHARACTERS} characters |",
+        f"| Columns listed per call | {tables.COLUMNS_LISTED} |",
+        f"| 0 to {tables.MOST_ROWS}, fewer if they do not fit |",
+        f"| {tables.CELL_CHARACTERS[0]} characters, less if no row would fit otherwise |",
+        f"| {aggregate.SCAN_ROWS:,}, within {aggregate.SCAN_SECONDS:.0f} seconds |",
+        *(f"`{portal.api_base}`" for portal in BUILT_IN_PORTALS),
+        *(f"`{action}`" for action in sorted(transport.READ_ACTIONS)),
+    ],
+)
+def test_a_limit_is_stated_as_it_is(stated: str) -> None:
+    assert stated in PAGE
+
+
+def test_the_designed_tools_get_no_more_room_than_the_baseline() -> None:
+    assert bounds.RESULT_CHARACTERS == agent.RESULT_CHARACTERS
