@@ -1,8 +1,9 @@
 """The scripted callers answer the development questions, using only what they were shown."""
 
+import ast
 import json
-import re
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -11,7 +12,7 @@ from eval.callers import passthrough
 from eval.harness.agent import CALL_LIMIT, RequestedCall
 from eval.harness.passthrough import build_passthrough_server
 from eval.harness.questions import Question, load_questions
-from eval.harness.scoring import score
+from eval.harness.scoring import plain_text, score
 from eval.harness.scripted import Script, follow, result_file
 from eval.harness.transcript import Transcript
 from tests.support.recorded_answers import PROJECT_ROOT, SNAPSHOT_DIRECTORY, toronto_portal
@@ -62,14 +63,18 @@ async def test_a_caller_names_only_what_it_was_shown(question: Question) -> None
         shown += call.result
 
 
-@each_question
-async def test_no_caller_holds_its_answer(question: Question) -> None:
-    """The answer first appears in a result, or is worked out from the results."""
-    transcript = await followed(question)
+def test_no_answer_is_written_down_in_a_caller() -> None:
+    """Every answer is read or worked out from results, so none stands in the source."""
+    source = Path(passthrough.__file__).read_bytes()
+    written = {
+        plain_text(str(node.value))
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Constant)
+    }
 
-    sent = json.dumps([call.arguments for call in transcript.calls])
-    for spelling in (str(question.answer.value), *question.answer.forms):
-        assert not re.search(rf"(?<![\w-]){re.escape(spelling)}(?![\w-])", sent)
+    for question in DEVELOPMENT:
+        spellings = (str(question.answer.value), *question.answer.forms)
+        assert not written & {plain_text(spelling) for spelling in spellings}
 
 
 async def test_a_caller_that_reads_the_wrong_place_is_marked_wrong() -> None:
