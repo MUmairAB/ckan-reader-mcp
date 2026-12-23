@@ -2855,5 +2855,1066 @@
    "plain": "false",
    "limit": "0"
   }
+ },
+ {
+  "name": "ask_q_dict_number",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "{\"Term\": 2010}",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_q_dict_null",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "{\"Term\": null}",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_q_list",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "[\"audit\"]",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_first_stage_errors",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "limit": "abc",
+   "offset": "abc",
+   "records_format": "xml",
+   "filters": "{"
+  }
+ },
+ {
+  "name": "ask_second_stage_all",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "colour": "blue",
+   "fields": "nope",
+   "sort": "nope asc",
+   "filters": "{\"Nope\": \"x\"}",
+   "q": "{\"Nope\": \"x\"}",
+   "offset": "-1"
+  }
+ },
+ {
+  "name": "ask_second_stage_sort_fields",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "sort": "nope asc",
+   "fields": "nope"
+  }
+ },
+ {
+  "name": "ask_second_stage_filters_sort",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "sort": "nope asc",
+   "filters": "{\"Nope\": \"x\"}"
+  }
+ },
+ {
+  "name": "ask_second_stage_q_filters",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "{\"Nope\": \"x\"}",
+   "filters": "{\"Nope\": \"x\"}"
+  }
+ },
+ {
+  "name": "ask_second_stage_offset_q",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "{\"Nope\": \"x\"}",
+   "offset": "-1"
+  }
+ },
+ {
+  "name": "ask_fields_rank",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "audit",
+   "fields": "_id,rank",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_fields_rank_column",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "{\"Decision Body\": \"audit\"}",
+   "fields": "_id,rank Decision Body",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_fields_rank_without_q",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "fields": "_id,rank",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_sort_rank",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "audit",
+   "sort": "rank asc",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_fields_repeated",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "fields": "Term,Term",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_filter_null_text",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "filters": "{\"Sewer Pressurized Trunk Name\": null}",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_filter_none_word",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "filters": "{\"Sewer Pressurized Trunk Name\": \"None\"}",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_filter_list_with_null",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "filters": "{\"Sewer Pressurized Trunk Name\": [null, \"None\"]}",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_filter_number_list_text",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "62c52d01-d3b0-48cc-9deb-c6699e3586ab",
+   "filters": "{\"COUNT_\": [212, 213]}",
+   "limit": "5"
+  }
+ },
+ {
+  "name": "ask_filter_mixed_list_text",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "62c52d01-d3b0-48cc-9deb-c6699e3586ab",
+   "filters": "{\"COUNT_\": [212, \"213\"]}",
+   "limit": "5"
+  }
+ },
+ {
+  "name": "ask_filter_object_number",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "filters": "{\"_id\": {\"a\": 1}}",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_filters_null",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "null",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_filters_text",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "\"x\"",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_filters_number",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "5",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_full_text",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "full_text": "audit",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_estimation_threshold",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "total_estimation_threshold": "100",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_estimation_threshold_bad",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "total_estimation_threshold": "abc",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_empty_sort",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "sort": "",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_empty_fields",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "fields": "",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_empty_offset",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "offset": "",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_empty_language",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "language": "",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_empty_plain",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "plain": "",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_empty_distinct",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "distinct": "",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_empty_filters",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_empty_limit",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "limit": ""
+  }
+ },
+ {
+  "name": "ask_empty_records_format",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "records_format": "",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_empty_include_total",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "include_total": "",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_rank_csv",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "q": "audit",
+   "records_format": "csv",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_unknown_table_bad_limit",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "00000000-0000-0000-0000-000000000000",
+   "limit": "abc"
+  }
+ },
+ {
+  "name": "ask_unknown_table_bad_field",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "00000000-0000-0000-0000-000000000000",
+   "fields": "nope"
+  }
+ },
+ {
+  "name": "ask_negative_offset_bad_format",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "offset": "-1",
+   "records_format": "xml"
+  }
+ },
+ {
+  "name": "ask_full_text_unstemmed",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "full_text": "committee",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_full_text_with_q",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "full_text": "audit",
+   "q": "council",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_full_text_with_q_dict",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "full_text": "audit",
+   "q": "{\"Term\": \"2010\"}",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_full_text_dict",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "full_text": "{\"Decision Body\": \"committee\"}",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_full_text_expression",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "full_text": "aud:*",
+   "plain": "false",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_full_text_fields",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "full_text": "audit",
+   "fields": "_id",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_full_text_lists",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "full_text": "audit",
+   "records_format": "lists",
+   "limit": "2"
+  }
+ },
+ {
+  "name": "ask_filter_null_number",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "bde72afc-16c8-4c19-a6c3-3114c3de7b35",
+   "filters": "{\"_id\": null}",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_filter_null_moment",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "{\"Meeting Date\": null}",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "ask_filter_object_moment",
+  "action": "datastore_search",
+  "params": {
+   "resource_id": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "filters": "{\"Meeting Date\": {\"a\": 1}}",
+   "limit": "1"
+  }
+ },
+ {
+  "name": "all_word_csv",
+  "action": "package_search",
+  "params": {
+   "q": "csv",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_word_zip",
+  "action": "package_search",
+  "params": {
+   "q": "zip",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_word_active",
+  "action": "package_search",
+  "params": {
+   "q": "active",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_word_dataset",
+  "action": "package_search",
+  "params": {
+   "q": "dataset",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_word_true",
+  "action": "package_search",
+  "params": {
+   "q": "true",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_word_city",
+  "action": "package_search",
+  "params": {
+   "q": "city",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_word_upload",
+  "action": "package_search",
+  "params": {
+   "q": "upload",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_word_daily",
+  "action": "package_search",
+  "params": {
+   "q": "daily",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_word_notspecified",
+  "action": "package_search",
+  "params": {
+   "q": "notspecified",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_word_organization",
+  "action": "package_search",
+  "params": {
+   "q": "organization",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_word_document",
+  "action": "package_search",
+  "params": {
+   "q": "document",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_word_2022",
+  "action": "package_search",
+  "params": {
+   "q": "2022",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_and",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle AND parking",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_not",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle NOT parking",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_plus",
+  "action": "package_search",
+  "params": {
+   "q": "+bicycle parking",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_or_three",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle OR parking OR racks",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_quoted_and_word",
+  "action": "package_search",
+  "params": {
+   "q": "\"bike share\" stations",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_punctuation",
+  "action": "package_search",
+  "params": {
+   "q": "What bicycle parking is there?",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_wildcard",
+  "action": "package_search",
+  "params": {
+   "q": "bicyc*",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_wildcard",
+  "action": "package_search",
+  "params": {
+   "q": "name:bicycle*",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_group",
+  "action": "package_search",
+  "params": {
+   "q": "title:(bicycle parking)",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_or",
+  "action": "package_search",
+  "params": {
+   "q": "title:bicycle OR title:ferry",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_and",
+  "action": "package_search",
+  "params": {
+   "q": "title:bicycle AND title:parking",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_not",
+  "action": "package_search",
+  "params": {
+   "q": "title:bicycle NOT title:parking",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_quoted",
+  "action": "package_search",
+  "params": {
+   "q": "title:\"bicycle parking\"",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_notes_field",
+  "action": "package_search",
+  "params": {
+   "q": "notes:ferry",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_tags_field",
+  "action": "package_search",
+  "params": {
+   "q": "tags:ttc",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_unknown_field",
+  "action": "package_search",
+  "params": {
+   "q": "nonsense:ferry",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_date_range",
+  "action": "package_search",
+  "params": {
+   "q": "metadata_modified:[2026-12-01T00:00:00Z TO *]",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_group",
+  "action": "package_search",
+  "params": {
+   "fq": "res_format:(SHP OR KML)",
+   "q": "bicycle",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_quoted_topic",
+  "action": "package_search",
+  "params": {
+   "fq": "topics:\"Transportation\"",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_division",
+  "action": "package_search",
+  "params": {
+   "fq": "owner_division:\"Transportation Services\"",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_spaced_dash",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle - parking",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_ampersand",
+  "action": "package_search",
+  "params": {
+   "q": "traffic & parking",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_star",
+  "action": "package_search",
+  "params": {
+   "q": "*",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_open_quote",
+  "action": "package_search",
+  "params": {
+   "q": "\"bicycle parking",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_dangling_and",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle AND",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_lone_or",
+  "action": "package_search",
+  "params": {
+   "q": "OR",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_hyphenated",
+  "action": "package_search",
+  "params": {
+   "q": "title:on-street",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_wildcard_word",
+  "action": "package_search",
+  "params": {
+   "q": "title:bicycle*",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_wildcard_stem",
+  "action": "package_search",
+  "params": {
+   "q": "title:Bicycl*",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_id",
+  "action": "package_search",
+  "params": {
+   "q": "id:6e0644df-5ae3-492b-b0c1-94ea86de9bfe",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_resource_name",
+  "action": "package_search",
+  "params": {
+   "q": "res_name:ridership",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_field_mixed_group",
+  "action": "package_search",
+  "params": {
+   "q": "tags:(bicycle OR ttc) title:ridership",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_format_lower",
+  "action": "package_search",
+  "params": {
+   "fq": "res_format:csv",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_category_lower",
+  "action": "package_search",
+  "params": {
+   "fq": "dataset_category:table",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_topic_wildcard",
+  "action": "package_search",
+  "params": {
+   "fq": "topics:*Transportation*",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_and",
+  "action": "package_search",
+  "params": {
+   "fq": "tags:bicycle AND res_format:CSV",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_not",
+  "action": "package_search",
+  "params": {
+   "fq": "NOT res_format:CSV",
+   "q": "bicycle",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_date_math",
+  "action": "package_search",
+  "params": {
+   "fq": "metadata_modified:[NOW-30DAYS TO NOW]",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_bare_word",
+  "action": "package_search",
+  "params": {
+   "fq": "bicycle",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "search_facet_bare_name",
+  "action": "package_search",
+  "params": {
+   "facet.field": "tags",
+   "rows": "0"
+  }
+ },
+ {
+  "name": "search_sort_no_direction",
+  "action": "package_search",
+  "params": {
+   "sort": "name",
+   "rows": "1",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_sort_score_asc",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle",
+   "sort": "score asc",
+   "rows": "5",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "search_negative_start",
+  "action": "package_search",
+  "params": {
+   "start": "-1",
+   "rows": "1",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_default_rows",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_fl_many",
+  "action": "package_search",
+  "params": {
+   "q": "noise",
+   "fl": "id,name,title,tags,res_format,organization,metadata_modified,license_id,num_resources,refresh_rate,topics",
+   "rows": "1"
+  }
+ },
+ {
+  "name": "search_deftype",
+  "action": "package_search",
+  "params": {
+   "q": "bicycle",
+   "defType": "edismax",
+   "rows": "1",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "all_fq_retired",
+  "action": "package_search",
+  "params": {
+   "fq": "is_retired:true",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "all_fq_retired_capital",
+  "action": "package_search",
+  "params": {
+   "fq": "is_retired:True",
+   "rows": "1000",
+   "fl": "name,score"
+  }
+ },
+ {
+  "name": "search_bad_start",
+  "action": "package_search",
+  "params": {
+   "start": "abc",
+   "rows": "1",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_bad_filter",
+  "action": "package_search",
+  "params": {
+   "fq": "tags:(",
+   "rows": "1",
+   "fl": "name"
+  }
+ },
+ {
+  "name": "search_junk_and_bad_rows",
+  "action": "package_search",
+  "params": {
+   "rows": "abc",
+   "colour": "blue"
+  }
+ },
+ {
+  "name": "list_negative_limit",
+  "action": "package_list",
+  "params": {
+   "limit": "-1"
+  }
+ },
+ {
+  "name": "list_bad_offset",
+  "action": "package_list",
+  "params": {
+   "offset": "abc"
+  }
+ },
+ {
+  "name": "search_facet_not_a_list",
+  "action": "package_search",
+  "params": {
+   "facet.field": "{\"a\": 1}",
+   "rows": "0"
+  }
+ },
+ {
+  "name": "search_fl_more",
+  "action": "package_search",
+  "params": {
+   "q": "noise",
+   "rows": "1",
+   "fl": "score,notes,metadata_created,groups,state,url,version,type,dataset_type,res_name,res_url,res_description,text,title_string,owner_org,capacity,private,license_title,information_url,dataset_category,num_tags,name"
+  }
  }
 ]
