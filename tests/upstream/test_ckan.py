@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from ckan_reader_mcp.config import TORONTO
+from ckan_reader_mcp.config import CANADA, TORONTO, added_portal
 from ckan_reader_mcp.errors import (
     PortalRefusalError,
     PortalUnavailableError,
@@ -155,6 +155,17 @@ async def test_a_row_query_is_sent_with_everything_it_asks_for() -> None:
             },
         )
     ]
+
+
+async def test_a_search_is_asked_for_in_the_language_its_portal_needs() -> None:
+    """Toronto finds words only as written; Canada finds them only in its own language."""
+    asked = []
+    for settings in (TORONTO, CANADA, added_portal("other", "https://data.example.org")):
+        portal = SayingPortal(datastore_search=said(ROWS))
+        await CkanClient(settings, portal).rows(RowQuery(TABLE, limit=1, search="oaks"))
+        asked.append(portal.asked[0][1].get("language"))
+
+    assert asked == ["simple", None, None]
 
 
 async def test_rows_are_always_asked_for_in_a_fixed_order() -> None:

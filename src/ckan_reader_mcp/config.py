@@ -42,6 +42,9 @@ class PortalSettings:
 
     `dataset_page` is an address with `{dataset}` in the place of a dataset's
     ID. `licences` is keyed by the licence IDs the portal's records use.
+    `search_language` is the search configuration to ask for when rows are
+    searched; empty leaves the choice to the portal, which is right wherever
+    the portal treats the words of a search like the words it has stored.
     """
 
     key: str
@@ -50,6 +53,7 @@ class PortalSettings:
     home_page: str
     dataset_page: str
     licences: Mapping[str, Licence] = field(default_factory=dict)
+    search_language: str = ""
 
     def __post_init__(self) -> None:
         if not PORTAL_KEY.fullmatch(self.key):
@@ -122,6 +126,10 @@ TORONTO = PortalSettings(
             ),
         )
     },
+    # This portal stores words as they are written but reduces the words of a
+    # search to their English stems, so that "committee" finds nothing. The
+    # `simple` configuration leaves the words of a search as they are, too.
+    search_language="simple",
 )
 CANADA = PortalSettings(
     key="canada",

@@ -24,10 +24,6 @@ from ckan_reader_mcp.upstream.payloads import (
 from ckan_reader_mcp.upstream.portal import Portal
 
 ROW_NUMBER_COLUMN = "_id"
-# The search configuration that takes words as they are written. With the
-# portal's default one a search finds a word only if the word is its own
-# English stem, so that "committee" finds nothing.
-EXACT_WORDS = "simple"
 
 
 class NotAtPortalError(Exception):
@@ -105,7 +101,9 @@ class CkanClient:
         if query.filters:
             params["filters"] = json.dumps(query.filters, ensure_ascii=False)
         if query.search:
-            params |= {"q": query.search, "language": EXACT_WORDS, "plain": "true"}
+            params |= {"q": query.search, "plain": "true"}
+            if self.settings.search_language:
+                params["language"] = self.settings.search_language
         return await self._ask("datastore_search", params, Envelope[RowPage])
 
     async def _ask[Value: BaseModel](
