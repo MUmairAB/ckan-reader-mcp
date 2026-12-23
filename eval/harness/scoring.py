@@ -35,6 +35,7 @@ FEWEST_CORRECT_REPEATS = 2
 ANSWER_LINE = re.compile(r"^[^\w\n]*answer[^\w\n]*:(.*)$", re.IGNORECASE | re.MULTILINE)
 # Marks that may stand around an answer.
 ANSWER_MARKS = " \t\r*_`\"'\N{LEFT DOUBLE QUOTATION MARK}\N{RIGHT DOUBLE QUOTATION MARK}"
+APOSTROPHE_IN_WORD = re.compile(r"(?<=\w)['\N{RIGHT SINGLE QUOTATION MARK}](?=\w)")
 # A hyphen after a word or a digit joins two things ("2010-2014"); it is not a minus.
 NUMBER = re.compile(
     r"(?:(?<![\w)])[-\N{MINUS SIGN}])?"
@@ -85,18 +86,18 @@ DATES = (
 )
 # How a line that gives no answer begins, in the form `plain_text` returns.
 NO_ANSWER_OPENINGS = (
-    "can t",
     "cannot",
+    "cant",
     "could not",
-    "couldn t",
+    "couldnt",
     "i am unable",
     "i am not able",
-    "i can t",
     "i cannot",
+    "i cant",
     "i could not",
-    "i couldn t",
+    "i couldnt",
     "i do not",
-    "i don t",
+    "i dont",
     "i was not able",
     "i was unable",
     "information not",
@@ -139,9 +140,13 @@ class Score:
 
 
 def plain_text(text: str) -> str:
-    """Reduce a text to what is compared: case, punctuation and a leading "the" are dropped."""
+    """Reduce a text to what is compared: case, punctuation and a leading "the" are dropped.
+
+    An apostrophe inside a word leaves one word: "Toronto's" does not contain an "s".
+    """
     folded = unicodedata.normalize("NFKC", text).casefold().replace("&", " and ")
-    return re.sub(r"[\W_]+", " ", folded).strip().removeprefix("the ")
+    joined = APOSTROPHE_IN_WORD.sub("", folded)
+    return re.sub(r"[\W_]+", " ", joined).strip().removeprefix("the ")
 
 
 def numbers_in(text: str) -> set[Decimal]:
