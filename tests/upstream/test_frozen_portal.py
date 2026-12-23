@@ -117,3 +117,14 @@ async def test_a_filter_value_the_column_cannot_hold_is_refused(filters: str, me
 
     assert error["query"] == ["Invalid query"]
     assert error["info"] == {"orig": [f"{message}\n"]}
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("day", ["2011-02-22", "Feb 22, 2011", "February 22 2011", "22 feb 2011"])
+async def test_a_date_filter_reads_the_name_of_a_month_and_its_short_form(day: str) -> None:
+    reply = await ask(
+        "datastore_search", resource_id=MEETINGS, filters=json.dumps({"Meeting Date": day})
+    )
+
+    records = json.loads(reply.body)["result"]["records"]
+    assert [record["Meeting Date"] for record in records] == ["2011-02-22T00:00:00"]

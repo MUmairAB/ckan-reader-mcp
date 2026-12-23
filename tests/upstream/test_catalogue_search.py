@@ -61,7 +61,7 @@ def test_plain_words_have_to_be_found_up_to_a_share() -> None:
         assert isinstance(query, Group)
         return query.least_optional
 
-    assert [least(count) for count in range(1, 9)] == [1, 2, 2, 3, 4, 4, 5, 6]
+    assert [least(count) for count in range(1, 12)] == [1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 8]
 
 
 def test_only_quotes_signs_and_capital_operators_mean_something_in_plain_text() -> None:
@@ -76,6 +76,11 @@ def test_only_quotes_signs_and_capital_operators_mean_something_in_plain_text() 
         least_optional=2,
     )
     assert words_query('"bike lanes') == words_query("bike lanes")
+
+
+@pytest.mark.parametrize("text", ["bike lanes -", "bike lanes + ", "bike lanes  - +-"])
+def test_signs_after_the_last_word_do_not_count_as_words(text: str) -> None:
+    assert words_query(text) == words_query("bike lanes")
 
 
 def test_or_makes_its_neighbours_optional_in_the_query_language() -> None:
@@ -165,6 +170,18 @@ def test_search(index: CatalogueIndex, text: str, expected: set[str]) -> None:
 def test_a_filter_that_only_holds_optional_clauses_filters_nothing(index: CatalogueIndex) -> None:
     assert len(index.search(filter_query("tags:cycling OR tags:nothing"))) == 4
     assert len(index.search(filter_query("tags:(cycling OR nothing)"))) == 2
+
+
+def test_a_month_back_from_a_day_that_month_lacks_is_its_last_day() -> None:
+    index = CatalogueIndex(
+        [
+            described("last-day", "2026-04-30T10:00:00.5", []),
+            described("day-before", "2026-04-29T10:00:00.5", []),
+        ],
+        now=datetime(2026, 5, 31, 10, tzinfo=UTC),
+    )
+
+    assert found(index, "metadata_modified:[NOW-1MONTH TO *]") == {"last-day"}
 
 
 @pytest.mark.parametrize("end", ["yesterday", "2026-12-01", "NOW-2WEEKS"])

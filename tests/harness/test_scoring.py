@@ -167,6 +167,7 @@ def test_an_answer_is_compared_as_its_type(answer: Answer, line: str, is_right: 
         (TEXT, r"ANSWER: $\boxed{\text{Analytics & Innovation}}$"),
         (TEXT, "ANSWER: Analytics &amp; Innovation"),
         (TEXT, "ANSWER: Analytics\N{ZERO WIDTH SPACE} &#38; Innovation"),
+        (TEXT, "ANSWER: Ana\N{SOFT HYPHEN}lytics & Inno\N{ZERO WIDTH SPACE}vation"),
         (DAY, "ANSWER: 2024\N{NON-BREAKING HYPHEN}03\N{NON-BREAKING HYPHEN}05"),
         (DAY, "ANSWER: 2024\N{EN DASH}03\N{EN DASH}05"),
         (DAY, "ANSWER: March\N{NO-BREAK SPACE}5, 2024"),
