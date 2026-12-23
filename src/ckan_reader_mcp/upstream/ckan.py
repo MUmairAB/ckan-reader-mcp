@@ -14,6 +14,7 @@ from ckan_reader_mcp.errors import (
     PortalUnavailableError,
     UnexpectedAnswerError,
 )
+from ckan_reader_mcp.upstream.cache import AnswerCache
 from ckan_reader_mcp.upstream.payloads import (
     DatasetPage,
     DatasetRecord,
@@ -32,10 +33,15 @@ class NotAtPortalError(Exception):
 
 @dataclass(frozen=True)
 class Answer[Value]:
-    """A value the portal gave, and when it gave it."""
+    """A value the portal gave, when it gave it, and how many bytes it took.
+
+    `was_kept` says that it was given to an earlier call and comes from the cache.
+    """
 
     value: Value
     retrieved_at: datetime
+    size: int = 0
+    was_kept: bool = False
 
 
 @dataclass(frozen=True)
@@ -65,11 +71,17 @@ def can_be_listed(name: str) -> bool:
 
 
 class CkanClient:
-    """Reads one portal, live or recorded, through typed calls."""
+    """Reads one portal, live or recorded, through typed calls.
 
-    def __init__(self, settings: PortalSettings, portal: Portal) -> None:
+    With a cache, an answer that could be read is given again to the same call.
+    """
+
+    def __init__(
+        self, settings: PortalSettings, portal: Portal, cache: AnswerCache | None = None
+    ) -> None:
         self.settings = settings
         self._portal = portal
+        self._cache = cache
 
     async def find_datasets(self, words: str, *, limit: int, offset: int) -> Answer[DatasetPage]:
         """Search the catalogue for plain words."""
@@ -84,8 +96,12 @@ class CkanClient:
         """Return a resource's record; raise `NotAtPortalError` if there is none."""
         return await self._ask("resource_show", {"id": resource_id}, Envelope[ResourceRecord])
 
-    async def rows(self, query: RowQuery) -> Answer[RowPage]:
-        """Return rows of a table; raise `NotAtPortalError` if there is no such table."""
+    async def rows(self, query: RowQuery, *, fresh: bool = False) -> Answer[RowPage]:
+        """Return rows of a table; raise `NotAtPortalError` if there is no such table.
+
+        `fresh` asks the portal even if the cache has an answer. Pages that are
+        put together have to come from one reading of the table.
+        """
         order = f'"{ROW_NUMBER_COLUMN}"'
         if query.sort_by:
             direction = "desc" if query.descending else "asc"
@@ -104,16 +120,23 @@ class CkanClient:
             params |= {"q": query.search, "plain": "true"}
             if self.settings.search_language:
                 params["language"] = self.settings.search_language
-        return await self._ask("datastore_search", params, Envelope[RowPage])
+        return await self._ask("datastore_search", params, Envelope[RowPage], fresh=fresh)
 
     async def _ask[Value: BaseModel](
-        self, action: str, params: Mapping[str, str], form: type[Envelope[Value]]
+        self,
+        action: str,
+        params: Mapping[str, str],
+        form: type[Envelope[Value]],
+        *,
+        fresh: bool = False,
     ) -> Answer[Value]:
         """Call an action and read its result, or raise without repeating what it said."""
-        reply = await self._portal.get(action, params)
+        cache = None if fresh else self._cache
+        kept = cache.find(action, params) if cache is not None else None
+        reply = kept if kept is not None else await self._portal.get(action, params)
         if reply.status == 404:
             raise NotAtPortalError
-        if reply.status in (400, 409):
+        if 400 <= reply.status < 500:
             raise PortalRefusalError
         if reply.status != 200:
             raise PortalUnavailableError
@@ -122,4 +145,6 @@ class CkanClient:
         except ValidationError:
             # The message of this error quotes the portal's text.
             raise UnexpectedAnswerError from None
-        return Answer(result, reply.retrieved_at)
+        if cache is not None and kept is None:
+            cache.keep(action, params, reply)
+        return Answer(result, reply.retrieved_at, len(reply.body), was_kept=kept is not None)

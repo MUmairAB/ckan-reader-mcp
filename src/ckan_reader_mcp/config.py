@@ -74,6 +74,9 @@ class PortalSettings:
 
 def check_address(address: str) -> None:
     """Refuse an address that is not a plain HTTPS address of a public host name."""
+    # Reading an address drops tabs and line ends without a word.
+    if not address.isascii() or not address.isprintable() or " " in address:
+        raise PortalConfigurationError("a portal's address must be plain characters without spaces")
     try:
         parts = urlsplit(address)
         port = parts.port

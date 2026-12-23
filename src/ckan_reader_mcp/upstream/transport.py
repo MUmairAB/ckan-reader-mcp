@@ -20,11 +20,12 @@ from ckan_reader_mcp.errors import (
     AnswerTooLargeError,
     ForbiddenAddressError,
     PortalBusyError,
+    PortalRefusalError,
     PortalTimeoutError,
     PortalUnavailableError,
     UnexpectedAnswerError,
 )
-from ckan_reader_mcp.upstream.connection import PublicAddressTransport
+from ckan_reader_mcp.upstream.connection import PublicAddressTransport, ascii_host
 from ckan_reader_mcp.upstream.portal import PortalReply
 
 # Names the project and nothing else.
@@ -35,7 +36,7 @@ CONNECT_SECONDS = 5.0
 READ_SECONDS = 20.0
 # For one call of `get`, with its retries, its redirects and its waiting.
 TOTAL_SECONDS = 45.0
-MAX_RESPONSE_BYTES = 20 * 1024 * 1024
+MAX_RESPONSE_BYTES = 10 * 1024 * 1024
 MAX_REDIRECTS = 3
 MAX_RETRIES = 2
 FIRST_RETRY_SECONDS = 1.0
@@ -44,21 +45,27 @@ LONGEST_WAIT_REPORTED = 3600.0
 CONCURRENT_REQUESTS = 4
 SECONDS_BETWEEN_REQUESTS = 0.2
 BUSY = 429
+ENCODINGS = frozenset({"", "identity", "gzip"})
 REDIRECTS = frozenset({301, 302, 303, 307, 308})
 
 type Clock = Callable[[], float]
 type Sleep = Callable[[float], Awaitable[None]]
 
 
-def build_http_client() -> httpx2.AsyncClient:
-    """Return the client a live portal is asked with.
+def build_http_client(settings: PortalSettings) -> httpx2.AsyncClient:
+    """Return the client one live portal is asked with.
 
-    It reaches public addresses only, follows no redirect by itself, keeps no
-    cookie and ignores the proxy settings of the environment.
+    It reaches that portal's host only, at public addresses. It follows no
+    redirect by itself, keeps no cookie and ignores the proxy settings of the
+    environment.
     """
     return httpx2.AsyncClient(
-        transport=PublicAddressTransport(),
-        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        transport=PublicAddressTransport(settings.host),
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json",
+            "Accept-Encoding": "gzip",
+        },
         cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])),
         timeout=httpx2.Timeout(READ_SECONDS, connect=CONNECT_SECONDS),
         follow_redirects=False,
@@ -111,12 +118,15 @@ class LivePortal:
         """
         if action not in READ_ACTIONS:
             raise ValueError("not an action this server uses")
-        url = httpx2.URL(f"{self._settings.api_base}/{action}", params=dict(params))
         try:
+            url = httpx2.URL(f"{self._settings.api_base}/{action}", params=dict(params))
             with anyio.fail_after(TOTAL_SECONDS):
                 return await self._with_retries(url)
         except (TimeoutError, httpx2.TimeoutException):
             raise PortalTimeoutError from None
+        except httpx2.InvalidURL:
+            # Too long to be sent.
+            raise PortalRefusalError from None
         except httpx2.DecodingError:
             raise UnexpectedAnswerError from None
         except httpx2.HTTPError:
@@ -161,7 +171,7 @@ class LivePortal:
             raise ForbiddenAddressError from None
         is_same_place = (
             target.scheme == "https"
-            and target.host == self._settings.host
+            and ascii_host(target) == self._settings.host
             and target.port is None
             and not target.userinfo
         )
@@ -171,7 +181,14 @@ class LivePortal:
 
 
 async def _read(response: httpx2.Response) -> PortalReply:
-    """Read an answer's body, counting it after decompression, up to the size allowed."""
+    """Read an answer's body, counting it after decompression, up to the size allowed.
+
+    Only what the last step of decompression gives can be counted. An answer
+    that was compressed more than once could grow unseen in between, so only the
+    one compression that was asked for is accepted.
+    """
+    if response.headers.get("content-encoding", "").strip().lower() not in ENCODINGS:
+        raise UnexpectedAnswerError
     body = bytearray()
     async for chunk in response.aiter_bytes():
         body += chunk

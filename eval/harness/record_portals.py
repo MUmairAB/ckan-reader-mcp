@@ -435,7 +435,7 @@ async def record(
 async def record_live(settings: PortalSettings, work: Path) -> list[dict[str, Any]]:
     """Make a portal's calls against the live portal."""
     pace = Pace(SECONDS_BETWEEN_REQUESTS[settings.key])
-    async with build_http_client() as http:
+    async with build_http_client(settings) as http:
         http.event_hooks = {"request": [pace.before_request]}
         portal = SavingPortal(LivePortal(settings, http), work / settings.key, pace)
         return await record(settings, portal, CALLS[settings.key])

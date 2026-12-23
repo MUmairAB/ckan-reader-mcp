@@ -1,5 +1,6 @@
 """The live client stays on its portal and within its limits, whatever the portal does."""
 
+import gzip
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
@@ -14,6 +15,7 @@ from ckan_reader_mcp.errors import (
     ForbiddenAddressError,
     PortalBusyError,
     PortalError,
+    PortalRefusalError,
     PortalTimeoutError,
     PortalUnavailableError,
     UnexpectedAnswerError,
@@ -87,8 +89,9 @@ async def test_a_call_is_one_get_to_the_action_with_its_parameters() -> None:
 
 
 async def test_the_client_names_the_project_and_keeps_nothing() -> None:
-    async with build_http_client() as http:
+    async with build_http_client(TORONTO) as http:
         assert http.headers["user-agent"] == "ckan-reader-mcp"
+        assert http.headers["accept-encoding"] == "gzip"
         assert http.follow_redirects is False
         assert http.trust_env is False
         assert isinstance(http._transport, PublicAddressTransport)
@@ -190,6 +193,18 @@ async def test_a_longer_wait_is_passed_on_and_not_cut_short() -> None:
     assert LONGEST_WAIT_SECONDS < 120
 
 
+async def test_a_failing_portal_that_names_a_long_wait_is_not_asked_again() -> None:
+    portal = Portal(httpx2.Response(503, headers={"retry-after": "11"}))
+
+    with pytest.raises(PortalUnavailableError):
+        await portal.get()
+    assert len(portal.requests) == 1
+
+
+def test_a_wait_is_rounded_up() -> None:
+    assert "at least 1 seconds" in str(PortalBusyError(0.3))
+
+
 @pytest.mark.parametrize("status", [400, 403, 404, 409])
 async def test_a_refusal_is_returned_and_not_repeated(status: int) -> None:
     portal = Portal(httpx2.Response(status, content=b"no"))
@@ -199,10 +214,16 @@ async def test_a_refusal_is_returned_and_not_repeated(status: int) -> None:
     assert (reply.status, reply.body) == (status, b"no")
 
 
-async def test_a_dropped_connection_is_tried_again() -> None:
-    portal = Portal(httpx2.ReadError("dropped"), httpx2.Response(200))
+@pytest.mark.parametrize(
+    "fault", [httpx2.ReadError, httpx2.ConnectError, httpx2.RemoteProtocolError]
+)
+async def test_a_dropped_connection_is_tried_again_after_a_wait(
+    fault: type[httpx2.TransportError],
+) -> None:
+    portal = Portal(fault("dropped"), fault("dropped"), httpx2.Response(200))
 
     assert (await portal.get()).status == 200
+    assert portal.sleeps == [FIRST_RETRY_SECONDS, FIRST_RETRY_SECONDS * 2]
 
 
 async def test_a_portal_that_cannot_be_reached_is_unavailable() -> None:
@@ -275,6 +296,49 @@ async def test_an_answer_that_cannot_be_decompressed_is_not_readable() -> None:
         await Portal(answer).get()
 
 
+def pieces(body: bytes, encoding: str) -> httpx2.Response:
+    """An answer that is still compressed when the client starts to read it."""
+
+    async def arriving() -> AsyncIterator[bytes]:
+        yield body
+
+    return httpx2.Response(200, headers={"content-encoding": encoding}, content=arriving())
+
+
+async def test_a_compressed_answer_is_read_and_counted_after_decompression(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(transport, "MAX_RESPONSE_BYTES", 1000)
+    fits, too_large = gzip.compress(b"x" * 1000), gzip.compress(b"x" * 1001)
+    assert len(too_large) < 100
+
+    assert (await Portal(pieces(fits, "gzip")).get()).body == b"x" * 1000
+    with pytest.raises(AnswerTooLargeError):
+        await Portal(pieces(too_large, "gzip")).get()
+
+
+@pytest.mark.parametrize("encoding", ["gzip, gzip", "deflate", "br", "zstd", "gzip, identity"])
+async def test_a_compression_that_was_not_asked_for_is_not_undone(encoding: str) -> None:
+    """Between two steps of decompression an answer could grow without being counted."""
+    body = gzip.compress(gzip.compress(b"x"))
+
+    with pytest.raises(UnexpectedAnswerError):
+        await Portal(pieces(body, encoding)).get()
+
+
+async def test_an_answer_marked_as_not_compressed_is_read() -> None:
+    assert (await Portal(pieces(b"{}", "identity")).get()).body == b"{}"
+
+
+async def test_a_request_too_long_to_send_is_refused_without_its_text() -> None:
+    portal = Portal()
+
+    with pytest.raises(PortalRefusalError) as refused:
+        await portal.client.get("package_search", {"q": "secret" * 20_000})
+    assert portal.requests == []
+    assert "secret" not in str(refused.value)
+
+
 async def test_requests_start_a_little_apart() -> None:
     portal = Portal()
     budget = transport.RequestBudget(clock=lambda: portal.now, sleep=portal._sleep)
@@ -307,6 +371,55 @@ async def test_only_a_few_requests_are_open_at_once() -> None:
             tasks.start_soon(visit)
 
     assert most == CONCURRENT_REQUESTS
+
+
+async def test_a_portal_is_asked_a_few_things_at_a_time() -> None:
+    inside = most = 0
+
+    async def answer(_request: httpx2.Request) -> httpx2.Response:
+        nonlocal inside, most
+        inside += 1
+        most = max(most, inside)
+        await anyio.sleep(0.001)
+        inside -= 1
+        return httpx2.Response(200)
+
+    http = httpx2.AsyncClient(transport=httpx2.MockTransport(answer))
+    client = LivePortal(TORONTO, http, clock=lambda: 0.0, sleep=lambda _seconds: anyio.sleep(0))
+    async with anyio.create_task_group() as tasks:
+        for _ in range(CONCURRENT_REQUESTS * 3):
+            tasks.start_soon(client.get, "package_show", {})
+
+    assert most == CONCURRENT_REQUESTS
+
+
+async def test_a_request_that_waits_to_be_repeated_leaves_its_place_to_others() -> None:
+    """All places wait at once here, so a further request gets through only if they are free."""
+    waiting = 0
+    all_wait, go_on = anyio.Event(), anyio.Event()
+
+    async def sleep(seconds: float) -> None:
+        nonlocal waiting
+        if seconds < FIRST_RETRY_SECONDS:
+            return
+        waiting += 1
+        if waiting == CONCURRENT_REQUESTS:
+            all_wait.set()
+        await go_on.wait()
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        is_busy = "busy" in str(request.url) and not go_on.is_set()
+        return httpx2.Response(503 if is_busy else 200)
+
+    http = httpx2.AsyncClient(transport=httpx2.MockTransport(answer))
+    client = LivePortal(TORONTO, http, clock=lambda: 0.0, sleep=sleep)
+    with anyio.fail_after(5):
+        async with anyio.create_task_group() as tasks:
+            for _ in range(CONCURRENT_REQUESTS):
+                tasks.start_soon(client.get, "package_show", {"id": "busy"})
+            await all_wait.wait()
+            assert (await client.get("package_show", {"id": "other"})).status == 200
+            go_on.set()
 
 
 def test_retry_after_is_read_as_seconds_or_as_a_date() -> None:

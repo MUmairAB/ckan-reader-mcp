@@ -5,9 +5,24 @@ ignored; one that is named and has another type makes the answer unreadable.
 Text in these models is the portal's, untouched and unbounded.
 """
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, BeforeValidator, ConfigDict, Field
+
+# PostgreSQL allows 63 bytes. A longer name could not come from a real table.
+LONGEST_COLUMN_NAME = 200
+FLAGS = {True: True, False: False, "true": True, "false": False}
+
+
+def _flag(value: Any) -> bool | None:
+    """Read a yes or no, which portals also write as text; None if it is neither."""
+    if isinstance(value, str):
+        value = value.strip().lower()
+    return FLAGS.get(value) if isinstance(value, bool | str) else None
+
+
+type Flag = Annotated[bool | None, BeforeValidator(_flag)]
+type Count = Annotated[int, Field(strict=True, ge=0)]
 
 
 class _Payload(BaseModel):
@@ -28,7 +43,7 @@ class ResourceRecord(_Payload):
     package_id: str | None = None
     name: str | None = None
     format: str | None = None
-    datastore_active: bool | None = None
+    datastore_active: Flag = None
 
 
 class OrganizationRecord(_Payload):
@@ -62,7 +77,7 @@ class DatasetRecord(_Payload):
     last_refreshed: str | None = Field(
         default=None, validation_alias=AliasChoices("last_refreshed", "date_modified")
     )
-    is_retired: bool | None = None
+    is_retired: Flag = None
     resources: tuple[ResourceRecord, ...] = ()
 
     @property
@@ -74,7 +89,7 @@ class DatasetRecord(_Payload):
 class DatasetPage(_Payload):
     """One page of a dataset search."""
 
-    count: int
+    count: Count
     results: tuple[DatasetRecord, ...]
 
 
@@ -88,7 +103,7 @@ class ColumnInfo(_Payload):
 class ColumnRecord(_Payload):
     """One column of a table, with the database's name for its type."""
 
-    id: str
+    id: str = Field(max_length=LONGEST_COLUMN_NAME)
     type: str
     info: ColumnInfo | None = None
 
@@ -98,5 +113,5 @@ class RowPage(_Payload):
 
     fields: tuple[ColumnRecord, ...]
     records: tuple[dict[str, Any], ...]
-    total: int
+    total: Count
     total_was_estimated: bool = False

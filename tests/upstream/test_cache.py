@@ -1,93 +1,149 @@
-"""Recent answers are repeated from memory, within a time and a size."""
+"""Answers are kept for a while, within a time and a size, and only those that could be read."""
 
 from collections.abc import Mapping
 from datetime import UTC, datetime
 
 import pytest
 
+from ckan_reader_mcp.config import TORONTO
+from ckan_reader_mcp.errors import ReaderError
 from ckan_reader_mcp.upstream import cache
-from ckan_reader_mcp.upstream.cache import LIFETIME_SECONDS, CachedPortal
+from ckan_reader_mcp.upstream.cache import LIFETIME_SECONDS, AnswerCache
+from ckan_reader_mcp.upstream.ckan import CkanClient, NotAtPortalError, RowQuery
 from ckan_reader_mcp.upstream.portal import PortalReply
+from tests.support.portals import RETRIEVED, TABLE, SayingPortal, said
 
-pytestmark = pytest.mark.anyio
+MOMENT = datetime(2026, 1, 1, tzinfo=UTC)
+ROWS = {"fields": [{"id": "A", "type": "text"}], "records": [{"A": "x"}], "total": 1}
 
 
-class Counting:
-    """A portal whose every answer is new, with a clock beside it."""
+class Clock:
+    """A clock that is set by hand."""
 
-    def __init__(self, status: int = 200) -> None:
-        self.asked: list[Mapping[str, str]] = []
+    def __init__(self) -> None:
         self.now = 0.0
-        self.status = status
-        self.cached = CachedPortal(self, clock=lambda: self.now)
 
-    async def get(self, action: str, params: Mapping[str, str]) -> PortalReply:
-        self.asked.append({"action": action, **params})
-        body = f"{len(self.asked):010d}".encode()
-        return PortalReply(self.status, "text/plain", body, datetime(2026, 1, 1, tzinfo=UTC))
+    def __call__(self) -> float:
+        return self.now
 
 
-async def test_the_same_request_is_answered_once_whatever_the_order_of_parameters() -> None:
-    portal = Counting()
-
-    first = await portal.cached.get("a", {"x": "1", "y": "2"})
-    second = await portal.cached.get("a", {"y": "2", "x": "1"})
-
-    assert first is second
-    assert len(portal.asked) == 1
+def ten_bytes(text: str = "") -> PortalReply:
+    return PortalReply(200, "text/plain", text.ljust(10).encode(), MOMENT)
 
 
-async def test_another_action_or_value_is_another_request() -> None:
-    portal = Counting()
+def test_an_answer_is_found_whatever_the_order_of_parameters() -> None:
+    answers = AnswerCache()
+    reply = ten_bytes()
 
-    for action, params in [("a", {"x": "1"}), ("b", {"x": "1"}), ("a", {"x": "2"}), ("a", {})]:
-        await portal.cached.get(action, params)
+    answers.keep("a", {"x": "1", "y": "2"}, reply)
 
-    assert len(portal.asked) == 4
-
-
-async def test_an_answer_is_asked_for_again_when_its_time_is_over() -> None:
-    portal = Counting()
-
-    await portal.cached.get("a", {})
-    portal.now = LIFETIME_SECONDS - 1
-    await portal.cached.get("a", {})
-    assert len(portal.asked) == 1
-    portal.now = LIFETIME_SECONDS
-    await portal.cached.get("a", {})
-    assert len(portal.asked) == 2
+    assert answers.find("a", {"y": "2", "x": "1"}) is reply
 
 
-@pytest.mark.parametrize("status", [404, 409, 500])
-async def test_a_refusal_or_failure_is_not_kept(status: int) -> None:
-    portal = Counting(status)
+@pytest.mark.parametrize(("action", "params"), [("b", {"x": "1"}), ("a", {"x": "2"}), ("a", {})])
+def test_another_action_or_value_is_another_request(action: str, params: Mapping[str, str]) -> None:
+    answers = AnswerCache()
 
-    await portal.cached.get("a", {})
-    await portal.cached.get("a", {})
+    answers.keep("a", {"x": "1"}, ten_bytes())
 
-    assert len(portal.asked) == 2
+    assert answers.find(action, params) is None
 
 
-async def test_the_answer_used_longest_ago_makes_room(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_an_answer_is_dropped_when_its_time_is_over() -> None:
+    clock = Clock()
+    answers = AnswerCache(clock=clock)
+    answers.keep("a", {}, ten_bytes())
+
+    clock.now = LIFETIME_SECONDS - 1
+    assert answers.find("a", {}) is not None
+    clock.now = LIFETIME_SECONDS
+    assert answers.find("a", {}) is None
+
+
+def test_the_answer_used_longest_ago_makes_room(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cache, "MAX_KEPT_BYTES", 25)
-    portal = Counting()
+    answers = AnswerCache()
 
-    await portal.cached.get("a", {})
-    await portal.cached.get("b", {})
-    await portal.cached.get("a", {})
-    await portal.cached.get("c", {})  # 30 bytes in all: b has to go
-    assert len(portal.asked) == 3
+    answers.keep("a", {}, ten_bytes())
+    answers.keep("b", {}, ten_bytes())
+    answers.find("a", {})
+    answers.keep("c", {}, ten_bytes())  # 30 bytes in all: b has to go
 
-    await portal.cached.get("a", {})
-    await portal.cached.get("c", {})
-    assert len(portal.asked) == 3
-    await portal.cached.get("b", {})
-    assert len(portal.asked) == 4
+    assert [name for name in "abc" if answers.find(name, {})] == ["a", "c"]
 
 
-async def test_an_answer_too_large_to_keep_is_still_given(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cache, "MAX_KEPT_BYTES", 5)
-    portal = Counting()
+def test_a_newer_answer_takes_the_place_of_the_older(monkeypatch: pytest.MonkeyPatch) -> None:
+    """If the older one still counted, there would be no room for `b`."""
+    monkeypatch.setattr(cache, "MAX_KEPT_BYTES", 25)
+    answers = AnswerCache()
+    newest = ten_bytes("newest")
 
-    assert (await portal.cached.get("a", {})).body == b"0000000001"
-    assert (await portal.cached.get("a", {})).body == b"0000000002"
+    for reply in (ten_bytes(), ten_bytes(), newest):
+        answers.keep("a", {}, reply)
+    answers.keep("b", {}, ten_bytes())
+
+    assert answers.find("a", {}) is newest
+    assert answers.find("b", {}) is not None
+
+
+def test_an_answer_that_is_too_large_is_not_kept(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cache, "MAX_KEPT_BYTES", 9)
+    answers = AnswerCache()
+
+    answers.keep("a", {}, ten_bytes())
+
+    assert answers.find("a", {}) is None
+
+
+@pytest.mark.anyio
+async def test_a_client_asks_its_portal_once_and_says_what_it_kept() -> None:
+    portal = SayingPortal(datastore_search=said(ROWS))
+    client = CkanClient(TORONTO, portal, AnswerCache())
+    query = RowQuery(TABLE, limit=1)
+
+    first, second = await client.rows(query), await client.rows(query)
+
+    assert len(portal.asked) == 1
+    assert (first.was_kept, second.was_kept) == (False, True)
+    assert first.value == second.value
+    assert second.retrieved_at == RETRIEVED
+    assert first.size == second.size == len(said(ROWS).body)
+
+
+@pytest.mark.anyio
+async def test_a_client_can_ask_past_what_it_kept() -> None:
+    portal = SayingPortal(datastore_search=said(ROWS))
+    client = CkanClient(TORONTO, portal, AnswerCache())
+    query = RowQuery(TABLE, limit=1)
+
+    await client.rows(query)
+    answer = await client.rows(query, fresh=True)
+
+    assert len(portal.asked) == 2
+    assert not answer.was_kept
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "bad",
+    [
+        said(None, 404),
+        said(None, 409),
+        said(None, 500),
+        PortalReply(200, "text/html", b"<html>Down for maintenance</html>", RETRIEVED),
+        said({"fields": []}),
+    ],
+    ids=["not found", "refused", "failed", "a page", "another form"],
+)
+async def test_only_an_answer_that_could_be_read_is_kept(bad: PortalReply) -> None:
+    """A portal's maintenance page, sent as a success, must not outlast the maintenance."""
+    replies = [bad, said(ROWS)]
+    client = CkanClient(
+        TORONTO, SayingPortal(datastore_search=lambda _params: replies.pop(0)), AnswerCache()
+    )
+    query = RowQuery(TABLE, limit=1)
+
+    with pytest.raises((ReaderError, NotAtPortalError)):
+        await client.rows(query)
+
+    assert (await client.rows(query)).value.total == 1

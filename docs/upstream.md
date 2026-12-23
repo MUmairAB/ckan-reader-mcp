@@ -8,11 +8,11 @@ This page says which portals the server reads, what it sends them, and where it 
 |---|---|---|
 | Name in the configuration | `toronto` | `canada` |
 | API | `https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action` | `https://open.canada.ca/data/api/3/action` |
-| CKAN version | 2.11.3 | 2.10.8 |
-| Datasets | 557 | 48,596 |
+| CKAN version on 20 December 2026 | 2.11.3 | 2.10.8 |
+| Datasets on 20 December 2026 | 557 | 48,596 |
 | Open licence | [Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/) | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) |
 
-Both were checked on 20 and 23 December 2026. Neither needs a key.
+Both were asked on 20 and 23 December 2026. Neither needs a key.
 
 A tool can choose between the configured portals by name. No tool takes an address, and no address found in a portal's data is ever contacted. The rules for adding another portal exist (a public host name, HTTPS on the standard port, no user name in the address), but there is no command-line option for it yet.
 
@@ -22,21 +22,24 @@ A result carries the attribution statement of a portal's own open licence only i
 
 The server sends GET requests for four CKAN actions: `package_search`, `package_show`, `resource_show` and `datastore_search`. A request carries the search words, IDs, column names and filter values of the call, and a user agent that says `ckan-reader-mcp`. It keeps no cookies. Nothing is sent anywhere else.
 
-Before each request the host name is resolved, and every address it has must be a public one. The connection then goes to an address that was checked, while the certificate is still verified against the name. A name that is made to point into a private network is therefore refused.
+Before each request the host name is resolved, and every address it has must be a public one. The connection then goes to an address that was checked, while the certificate is still verified against the name. A name that is made to point into a private network is therefore refused. Each portal has connections of its own, which reach no other host.
 
 **Proxies are not supported.** The server ignores `HTTPS_PROXY` and similar settings, because behind a proxy it could not check where a connection ends. On a network that requires a proxy it cannot reach the portals.
 
 ## Limits towards a portal
 
+These hold for each portal by itself.
+
 | | |
 |---|---|
 | Redirects | at most 3, only to the same host over HTTPS; any other is refused |
-| Time | 5 seconds to connect, 20 between two parts of an answer, 45 for a request with everything it leads to |
-| Size of an answer | 20 MiB after decompression, counted while it arrives |
-| Repeats | at most 2, after status 429 or 5xx or a dropped connection, with a growing wait |
-| `Retry-After` | followed up to 10 seconds; a longer wait is reported to the model instead |
+| Time | 5 seconds to connect to an address (at most 3 are tried), 20 between two parts of an answer, 45 for a request with everything it leads to |
+| Size of an answer | 10 MiB after decompression, counted while it arrives; at most 64 MiB for one calculation |
+| Compression | gzip or none; an answer in any other is not read |
+| Repeats | at most 2, after status 429 or 5xx, a failed lookup of the name, or a connection that fails or drops, with a growing wait; an answer that takes too long is not asked for again |
+| `Retry-After` | followed up to 10 seconds; after a longer one the portal is not asked again, and for status 429 the model is told how long to wait |
 | Pace | at most 4 requests at a time, started at least 0.2 seconds apart |
-| Memory | successful answers are reused for 5 minutes, up to 32 MiB |
+| Memory | answers that could be read are reused for 5 minutes, up to 32 MiB |
 
 Canada's `robots.txt` asks crawlers to wait 20 seconds between requests. The server does not keep that delay: it does not crawl, it sends the few requests one tool call needs. The command that records the test data below does keep it.
 
@@ -53,7 +56,7 @@ A result is at most 4,000 characters of JSON. If something was left out, the res
 | Text in a cell | 200 characters, less if no row would fit otherwise |
 | Rows read for a calculation | 100,000, within 60 seconds |
 
-A calculation covers every matching row or is refused. It is never an estimate.
+A calculation covers every matching row or is refused. It is never an estimate. A table longer than one page is read anew for each calculation. If its number of rows changes in between, nothing is calculated; a change that leaves the number the same is not noticed.
 
 ## Known limits
 
@@ -68,7 +71,7 @@ A calculation covers every matching row or is refused. It is never an estimate.
 
 ## How this is tested
 
-The tests need no network. Each boundary above has a test that tries to cross it, mostly in `tests/upstream/test_transport.py`, `tests/upstream/test_connection.py` and `tests/test_config.py`.
+The tests need no network. The limits above have tests that try to cross them, mostly in `tests/upstream/test_transport.py`, `tests/upstream/test_connection.py` and `tests/test_config.py`.
 
 `tests/fixtures/portals/` holds real answers of both portals to a fixed list of calls, recorded on 23 December 2026. `tests/domain/test_recorded_portals.py` runs the server's functions on them. It fails if the server starts to send a request that is not among the recorded ones. The answers were recorded with:
 

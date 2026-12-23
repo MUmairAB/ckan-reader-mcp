@@ -16,6 +16,7 @@ from ckan_reader_mcp.aggregate import MOST_GROUPS, OPERATIONS, aggregate_table
 from ckan_reader_mcp.bounds import RESULT_CHARACTERS, size
 from ckan_reader_mcp.config import TORONTO
 from ckan_reader_mcp.errors import (
+    AnswerTooLargeError,
     ArgumentError,
     PortalTimeoutError,
     TableChangedError,
@@ -23,6 +24,7 @@ from ckan_reader_mcp.errors import (
     UnexpectedAnswerError,
 )
 from ckan_reader_mcp.tables import MISSING_TEXT_NOTE
+from ckan_reader_mcp.upstream.cache import AnswerCache
 from ckan_reader_mcp.upstream.ckan import CkanClient
 from ckan_reader_mcp.upstream.portal import PortalReply
 from eval.harness.questions import load_questions
@@ -244,6 +246,59 @@ async def test_every_page_of_a_long_table_is_read(monkeypatch: pytest.MonkeyPatc
     pages = [params for action, params in portal.asked if action == "datastore_search"][1:]
     assert [params["offset"] for params in pages] == ["0", "10", "20"]
     assert {params["fields"] for params in pages} == {"X"}
+
+
+async def test_all_pages_of_one_figure_come_from_one_reading() -> None:
+    """The first page was kept before the table changed; mixed with new pages it would add up."""
+    offset_added = 0
+
+    def page(params: Mapping[str, str]) -> dict[str, Any]:
+        rows = numbers(params, 9)[:4]
+        return {"records": [{"X": row["X"] + offset_added} for row in rows]}
+
+    portal = paging_portal(9, page)
+    client = CkanClient(TORONTO, portal, AnswerCache())
+    assert (await aggregate_table(client, TABLE, "sum", "X")).value == sum(range(9))
+    offset_added = 100
+
+    result = await aggregate_table(client, TABLE, "sum", "X")
+
+    assert result.value == sum(range(100, 109))
+
+
+async def test_a_table_that_grew_since_its_first_page_was_kept_is_read_anew() -> None:
+    total = 9
+    portal = paging_portal(0, lambda p: {"records": numbers(p, total)[:4], "total": total})
+    client = CkanClient(TORONTO, portal, AnswerCache())
+    await aggregate_table(client, TABLE, "sum", "X")
+    total = 11
+
+    assert (await aggregate_table(client, TABLE, "sum", "X")).value == sum(range(11))
+
+
+async def test_a_figure_from_one_page_is_not_read_twice() -> None:
+    portal = paging_portal(9, lambda params: {"records": numbers(params, 9)})
+    client = CkanClient(TORONTO, portal, AnswerCache())
+
+    await aggregate_table(client, TABLE, "sum", "X")
+    asked = len(portal.asked)
+    await aggregate_table(client, TABLE, "average", "X")
+
+    assert len(portal.asked) == asked
+
+
+async def test_pages_that_are_too_large_together_are_given_up_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    portal = paging_portal(9, lambda params: {"records": numbers(params, 9)[:4]})
+    size_of_page = len((await portal.get("datastore_search", {"limit": "9", "offset": "0"})).body)
+    client = CkanClient(TORONTO, portal)
+
+    monkeypatch.setattr(aggregate, "SCAN_BYTES", size_of_page * 3)
+    assert (await aggregate_table(client, TABLE, "count", "X")).value == 9
+    monkeypatch.setattr(aggregate, "SCAN_BYTES", size_of_page * 2)
+    with pytest.raises(AnswerTooLargeError):
+        await aggregate_table(client, TABLE, "count", "X")
 
 
 async def test_a_figure_is_as_old_as_the_first_page_it_was_read_from() -> None:

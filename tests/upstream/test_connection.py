@@ -25,7 +25,9 @@ PUBLIC = "93.184.216.34"
 NAME = "portal.example"
 
 
-@pytest.mark.parametrize("address", [PUBLIC, "2606:4700::1111", "64:ff9b::5db8:d822"])
+@pytest.mark.parametrize(
+    "address", [PUBLIC, "2606:4700::1111", "2a00:1450::1", "64:ff9b::5db8:d822"]
+)
 def test_a_public_address_is_accepted(address: str) -> None:
     assert is_public(address)
 
@@ -50,6 +52,10 @@ def test_a_public_address_is_accepted(address: str) -> None:
         "::ffff:10.0.0.1",
         "64:ff9b::a00:1",
         "2002:a00:1::",
+        "4000::1",
+        "8000::1",
+        "::93.184.216.34",
+        "fec0::1",
         "not an address",
     ],
 )
@@ -60,14 +66,19 @@ def test_any_other_address_is_not(address: str) -> None:
 class Inner(httpx2.AsyncBaseTransport):
     """Notes each request it is handed and answers, or fails for the addresses it is told to."""
 
-    def __init__(self, unreachable: Sequence[str] = ()) -> None:
+    def __init__(
+        self,
+        unreachable: Sequence[str] = (),
+        failure: type[httpx2.TransportError] = httpx2.ConnectError,
+    ) -> None:
         self.requests: list[httpx2.Request] = []
         self._unreachable = unreachable
+        self._failure = failure
 
     async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         if request.url.host in self._unreachable:
-            raise httpx2.ConnectError("refused")
+            raise self._failure("refused")
         return httpx2.Response(200, content=b"{}")
 
 
@@ -75,7 +86,7 @@ async def ask(inner: Inner, addresses: Sequence[str], url: str = f"https://{NAME
     async def resolver(_host: str) -> Sequence[str]:
         return addresses
 
-    transport = PublicAddressTransport(inner, resolver)
+    transport = PublicAddressTransport(NAME, inner, resolver)
     async with httpx2.AsyncClient(transport=transport) as http:
         return (await http.get(url)).status_code
 
@@ -110,8 +121,52 @@ async def test_a_request_without_tls_is_refused() -> None:
     assert inner.requests == []
 
 
-async def test_the_next_address_is_tried_when_one_cannot_be_reached() -> None:
-    inner = Inner(unreachable=["2606:4700::1111"])
+async def test_a_second_host_is_refused_even_at_a_public_address() -> None:
+    """Connections are kept by address, so one opened for the portal would serve it."""
+    inner = Inner()
+
+    with pytest.raises(ForbiddenAddressError):
+        await ask(inner, [PUBLIC], url="https://other.example/api")
+    assert inner.requests == []
+
+
+async def test_an_international_name_is_looked_up_and_verified_as_it_is_sent() -> None:
+    inner = Inner()
+    looked_up: list[str] = []
+
+    async def resolver(host: str) -> Sequence[str]:
+        looked_up.append(host)
+        return [PUBLIC]
+
+    transport = PublicAddressTransport("xn--bcher-kva.example", inner, resolver)
+    async with httpx2.AsyncClient(transport=transport) as http:
+        await http.get("https://xn--bcher-kva.example/")
+
+    assert looked_up == ["xn--bcher-kva.example"]
+    assert inner.requests[0].extensions["sni_hostname"] == "xn--bcher-kva.example"
+    assert inner.requests[0].headers["host"] == "xn--bcher-kva.example"
+
+
+async def test_every_address_of_a_name_is_returned_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """If one were left out it would not be checked."""
+    asked: list[tuple[object, ...]] = []
+
+    async def getaddrinfo(*arguments: object, **_options: object) -> list[tuple[object, ...]]:
+        asked.append(arguments)
+        found = [("::1", 443, 0, 0), (PUBLIC, 443), (PUBLIC, 443), ("10.0.0.1", 443)]
+        return [(0, 0, 0, "", address) for address in found]
+
+    monkeypatch.setattr(connection.anyio, "getaddrinfo", getaddrinfo)
+
+    assert await connection.resolve(NAME) == ["::1", PUBLIC, "10.0.0.1"]
+    assert asked == [(NAME, 443)]
+
+
+@pytest.mark.parametrize("failure", [httpx2.ConnectError, httpx2.ConnectTimeout])
+async def test_the_next_address_is_tried_when_one_cannot_be_reached(
+    failure: type[httpx2.TransportError],
+) -> None:
+    inner = Inner(unreachable=["2606:4700::1111"], failure=failure)
 
     assert await ask(inner, ["2606:4700::1111", PUBLIC]) == 200
     assert [request.url.host for request in inner.requests] == ["2606:4700::1111", PUBLIC]
@@ -130,7 +185,8 @@ async def test_a_name_that_cannot_be_resolved_is_a_connection_failure() -> None:
     async def resolver(_host: str) -> Sequence[str]:
         raise OSError("unknown name")
 
-    async with httpx2.AsyncClient(transport=PublicAddressTransport(Inner(), resolver)) as http:
+    transport = PublicAddressTransport(NAME, Inner(), resolver)
+    async with httpx2.AsyncClient(transport=transport) as http:
         with pytest.raises(httpx2.ConnectError):
             await http.get(f"https://{NAME}/")
 
@@ -164,11 +220,23 @@ def write_certificate(directory: Path, name: str) -> tuple[Path, Path]:
     return certificate_file, key_file
 
 
-@pytest.mark.parametrize(("certified", "is_accepted"), [(NAME, True), ("other.example", False)])
+@pytest.mark.parametrize(
+    ("certified", "is_trusted", "is_accepted"),
+    [(NAME, True, True), ("other.example", True, False), (NAME, False, False)],
+    ids=["right name", "another name", "unknown issuer"],
+)
 async def test_the_certificate_is_checked_against_the_name_and_not_the_address(
-    certified: str, is_accepted: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    certified: str,
+    is_trusted: bool,
+    is_accepted: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A real TLS exchange on loopback, which is let through for this test only."""
+    """A real TLS exchange on loopback, which is let through for this test only.
+
+    For the unknown issuer the transport makes its own inner one, as the server
+    does, so the test also shows that this one verifies certificates.
+    """
     certificate_file, key_file = write_certificate(tmp_path, certified)
     served = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     served.load_cert_chain(certificate_file, key_file)
@@ -196,7 +264,8 @@ async def test_the_certificate_is_checked_against_the_name_and_not_the_address(
     async def resolver(_host: str) -> Sequence[str]:
         return ["127.0.0.1"]
 
-    transport = PublicAddressTransport(httpx2.AsyncHTTPTransport(verify=trusted), resolver)
+    inner = httpx2.AsyncHTTPTransport(verify=trusted) if is_trusted else None
+    transport = PublicAddressTransport(NAME, inner, resolver)
     async with anyio.create_task_group() as tasks:
         tasks.start_soon(listener.serve, handle)
         async with httpx2.AsyncClient(transport=transport) as http:

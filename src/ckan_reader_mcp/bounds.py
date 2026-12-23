@@ -7,6 +7,8 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from ckan_reader_mcp.errors import ResultTooLargeError
+
 # What a client is sent as the text of one result.
 RESULT_CHARACTERS = 4_000
 CUT_MARK = "…"
@@ -33,13 +35,20 @@ def size(result: BaseModel) -> int:
     return len(result.model_dump_json())
 
 
+def checked[Result: BaseModel](result: Result) -> Result:
+    """Return a result that is within the size allowed; refuse a larger one."""
+    if size(result) > RESULT_CHARACTERS:
+        raise ResultTooLargeError
+    return result
+
+
 def largest_that_fits[Result: BaseModel](
     build: Callable[[int], Result], most: int, least: int = 0
 ) -> tuple[Result, int]:
     """Build a result with as many items as its size allows, from `most` down to `least`.
 
-    `build(n)` makes the result with n items. Returns it and n. The result
-    with `least` items is returned even if it is too large.
+    `build(n)` makes the result with n items. Returns it and n. If the result
+    with `least` items is too large, there is none to return.
     """
     fitting, too_many = least, most + 1
     result = build(least)
@@ -50,7 +59,7 @@ def largest_that_fits[Result: BaseModel](
             result, fitting = candidate, count
         else:
             too_many = count
-    return result, fitting
+    return checked(result), fitting
 
 
 def shown_cell(value: Any, most: int) -> Any:

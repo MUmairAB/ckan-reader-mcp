@@ -20,6 +20,7 @@ PAGE = (PROJECT_ROOT / "docs" / "upstream.md").read_text(encoding="utf-8")
         f"{transport.READ_SECONDS:.0f} between two parts of an answer",
         f"{transport.TOTAL_SECONDS:.0f} for a request with everything it leads to",
         f"{transport.MAX_RESPONSE_BYTES // MIB} MiB after decompression",
+        f"at most {aggregate.SCAN_BYTES // MIB} MiB for one calculation",
         f"at most {transport.MAX_RETRIES}, after status 429 or 5xx",
         f"followed up to {transport.LONGEST_WAIT_SECONDS:.0f} seconds",
         f"at most {transport.CONCURRENT_REQUESTS} requests at a time",

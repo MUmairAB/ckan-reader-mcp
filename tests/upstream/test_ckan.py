@@ -76,7 +76,8 @@ async def test_an_answer_of_another_form_is_not_read(call: Call, body: bytes) ->
         (404, NotAtPortalError),
         (400, PortalRefusalError),
         (409, PortalRefusalError),
-        (403, PortalUnavailableError),
+        (403, PortalRefusalError),
+        (414, PortalRefusalError),
         (500, PortalUnavailableError),
         (204, PortalUnavailableError),
     ],
@@ -98,6 +99,11 @@ async def test_each_status_has_its_own_error(
         {"records": {"A": "x"}},
         {"total": None},
         {"total": "1 or more"},
+        {"total": "1"},
+        {"total": 1.0},
+        {"total": True},
+        {"total": -1},
+        {"fields": [{"id": "A" * 201, "type": "text"}]},
         {"fields": [{"id": "A"}]},
         {"fields": [{"type": "text"}]},
         {"fields": None},
@@ -106,6 +112,47 @@ async def test_each_status_has_its_own_error(
 async def test_rows_of_another_form_are_not_read(change: dict[str, Any]) -> None:
     with pytest.raises(UnexpectedAnswerError):
         await client_of(said(ROWS | change)).rows(RowQuery(TABLE, limit=1))
+
+
+@pytest.mark.parametrize("count", [-1, "1", 1.5, None])
+async def test_a_number_of_datasets_that_is_none_is_not_read(count: Any) -> None:
+    with pytest.raises(UnexpectedAnswerError):
+        await client_of(said({"count": count, "results": []})).find_datasets("x", limit=1, offset=0)
+
+
+async def test_an_answer_that_says_it_failed_is_not_read_even_with_a_result() -> None:
+    body = json.dumps({"success": False, "result": ROWS}).encode()
+
+    with pytest.raises(UnexpectedAnswerError):
+        await client_of(raw(body)).rows(RowQuery(TABLE, limit=1))
+
+
+@pytest.mark.parametrize(
+    ("written", "read"),
+    [
+        (True, True),
+        (False, False),
+        ("true", True),
+        ("True ", True),
+        ("False", False),
+        ("sometimes", None),
+        ("", None),
+        (1, None),
+        (None, None),
+        ([], None),
+    ],
+)
+async def test_a_flag_that_is_neither_yes_nor_no_is_unknown(
+    written: Any, read: bool | None
+) -> None:
+    """One unusual flag must not make a whole search page unreadable."""
+    resource = {"id": "r", "datastore_active": written}
+    record = {"id": "i", "name": "n", "is_retired": written, "resources": [resource]}
+
+    dataset = (await client_of(said(record)).dataset("n")).value
+
+    assert (dataset.is_retired, dataset.resources[0].datastore_active) == (read, read)
+    assert len(dataset.tables) == (read is True)
 
 
 async def test_an_answer_keeps_the_time_it_was_given() -> None:

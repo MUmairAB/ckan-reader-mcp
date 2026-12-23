@@ -7,6 +7,8 @@ A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for
 
 **Status: in development.** There is no release yet, and the tools described above are not implemented yet.
 
+What is in place is described in two pages: [which portals are read, what they are sent and where the server stops](docs/upstream.md), and [the frozen portal the tests run against](docs/frozen-portal.md).
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).

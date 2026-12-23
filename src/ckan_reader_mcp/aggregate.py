@@ -18,6 +18,7 @@ from ckan_reader_mcp import arguments
 from ckan_reader_mcp.bounds import largest_that_fits, shown_cell
 from ckan_reader_mcp.catalog import dataset_source
 from ckan_reader_mcp.errors import (
+    AnswerTooLargeError,
     ArgumentError,
     PortalTimeoutError,
     TableChangedError,
@@ -48,6 +49,7 @@ PAGE_ROWS = 10_000
 WHOLE_ROWS_PAGE = 2_000
 # For all pages of one calculation together.
 SCAN_SECONDS = 60.0
+SCAN_BYTES = 64 * 1024 * 1024
 DEFAULT_GROUPS = 10
 MOST_GROUPS = 50
 GROUP_CHARACTERS = 100
@@ -150,11 +152,15 @@ async def _read_all(client: CkanClient, query: RowQuery) -> tuple[int, list[Row]
     """Read every matching row, or none if there are too many; return their number too.
 
     Without columns only the number is asked for. The time returned is that of
-    the first page, the oldest.
+    the first page, the oldest. Several pages are all asked for now: one kept
+    from an earlier call could be of an older state of the table. A change
+    between two pages is noticed only if it changes the number of rows.
     """
     if not query.columns:
         query = replace(query, limit=0)
     first = await client.rows(query)
+    if query.columns and first.was_kept and len(first.value.records) < first.value.total:
+        first = await client.rows(query, fresh=True)
     total = first.value.total
     if first.value.total_was_estimated:
         raise UnexpectedAnswerError
@@ -163,13 +169,17 @@ async def _read_all(client: CkanClient, query: RowQuery) -> tuple[int, list[Row]
     if total > SCAN_ROWS:
         raise TableTooLargeError(total, SCAN_ROWS)
     rows: list[Row] = list(first.value.records)
+    read = first.size
     while len(rows) < total:
-        page = (await client.rows(replace(query, offset=len(rows)))).value
-        if page.total != total:
+        page = await client.rows(replace(query, offset=len(rows)), fresh=True)
+        read += page.size
+        if read > SCAN_BYTES:
+            raise AnswerTooLargeError
+        if page.value.total != total:
             raise TableChangedError
-        if not page.records:
+        if not page.value.records:
             raise UnexpectedAnswerError
-        rows += page.records
+        rows += page.value.records
     if len(rows) != total:
         raise UnexpectedAnswerError
     return total, rows, first.retrieved_at

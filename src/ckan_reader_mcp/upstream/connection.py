@@ -19,7 +19,10 @@ from ckan_reader_mcp.errors import ForbiddenAddressError
 HTTPS_PORT = 443
 # A host with many addresses is tried at a few of them, not at all.
 MOST_ADDRESSES = 3
-# The prefix under which IPv6-only networks reach IPv4 addresses (RFC 6052).
+# The part of IPv6 that public addresses are given out from. What is outside is
+# reserved or unallocated, except the prefix under which IPv6-only networks
+# reach IPv4 addresses (RFC 6052).
+GLOBAL_UNICAST = ipaddress.ip_network("2000::/3")
 NAT64_PREFIX = ipaddress.ip_network("64:ff9b::/96")
 
 type Address = ipaddress.IPv4Address | ipaddress.IPv6Address
@@ -34,6 +37,8 @@ def is_public(text: str) -> bool:
     try:
         address = ipaddress.ip_address(text)
     except ValueError:
+        return False
+    if address.version == 6 and address not in GLOBAL_UNICAST and address not in NAT64_PREFIX:
         return False
     return all(
         candidate.is_global and not candidate.is_multicast
@@ -51,6 +56,11 @@ def _carried_addresses(address: Address) -> list[ipaddress.IPv4Address]:
     return [inner for inner in carried if inner is not None]
 
 
+def ascii_host(url: httpx2.URL) -> str:
+    """Return the host of an address as it is sent, an international name in its `xn--` form."""
+    return url.raw_host.decode("ascii")
+
+
 async def resolve(host: str) -> Sequence[str]:
     """Return the addresses of a host in the order the system prefers them."""
     found = await anyio.getaddrinfo(host, HTTPS_PORT, type=socket.SOCK_STREAM)
@@ -58,18 +68,27 @@ async def resolve(host: str) -> Sequence[str]:
 
 
 class PublicAddressTransport(httpx2.AsyncBaseTransport):
-    """An HTTPS transport that connects to a host only if all its addresses are public."""
+    """An HTTPS transport to one host, used only if all its addresses are public.
+
+    It serves no second host, because connections are kept by address: one that
+    was opened, and its certificate checked, for one name would be used for
+    another name at the same address.
+    """
 
     def __init__(
-        self, inner: httpx2.AsyncBaseTransport | None = None, resolver: Resolver = resolve
+        self,
+        host: str,
+        inner: httpx2.AsyncBaseTransport | None = None,
+        resolver: Resolver = resolve,
     ) -> None:
+        self._host = host
         self._inner = inner or httpx2.AsyncHTTPTransport(trust_env=False)
         self._resolver = resolver
 
     async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
         """Send a request to an address of its host that was checked."""
-        host = request.url.host
-        if request.url.scheme != "https":
+        host = ascii_host(request.url)
+        if request.url.scheme != "https" or host != self._host:
             raise ForbiddenAddressError
         try:
             addresses = await self._resolver(host)

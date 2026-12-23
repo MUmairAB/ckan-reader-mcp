@@ -4,6 +4,7 @@ import pytest
 from pydantic import BaseModel
 
 from ckan_reader_mcp.bounds import RESULT_CHARACTERS, cut, largest_that_fits, short_text, size
+from ckan_reader_mcp.errors import ResultTooLargeError
 
 
 class Items(BaseModel):
@@ -49,10 +50,9 @@ def test_as_many_items_are_kept_as_fit(length: int, most: int) -> None:
         assert size(build(count + 1)) > RESULT_CHARACTERS
 
 
-def test_the_least_is_returned_even_if_it_is_too_large() -> None:
-    result, count = largest_that_fits(lambda count: Items(items=["x" * 5000] * count), 9, 1)
-
-    assert (len(result.items), count) == (1, 1)
+def test_nothing_is_returned_if_even_the_least_is_too_large() -> None:
+    with pytest.raises(ResultTooLargeError):
+        largest_that_fits(lambda count: Items(items=["x" * 5000] * count), 9, 1)
 
 
 def test_the_size_is_that_of_the_text_a_client_gets() -> None:

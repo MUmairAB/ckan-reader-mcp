@@ -15,7 +15,7 @@ class PortalReply:
     """A portal's answer to one action call: status, declared content type and body.
 
     `retrieved_at` is when the portal itself gave the answer, also if it was
-    recorded or kept since.
+    kept since. A recorded portal gives the end of its recording.
     """
 
     status: int

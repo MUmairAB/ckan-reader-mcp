@@ -6,6 +6,8 @@ such text would then read as the server speaking, nor the value of an
 argument, because messages can end up in logs.
 """
 
+import math
+
 
 class ReaderError(Exception):
     """A call that cannot be answered. Its text is what the model is told."""
@@ -47,8 +49,8 @@ class TableTooLargeError(ReaderError):
     def __init__(self, rows: int, limit: int) -> None:
         super().__init__(
             f"This covers {rows:,} rows and one call reads at most {limit:,}, so nothing was "
-            "calculated. Add filters that select fewer rows. For a single highest or lowest "
-            "value, query_table with sort_by works on a table of any size."
+            "calculated. Add filters that select fewer rows. For the highest or lowest value of a "
+            "number or date column, query_table with sort_by works on a table of any size."
         )
 
 
@@ -70,7 +72,7 @@ class PortalBusyError(PortalError):
     """The portal limits how often it is asked."""
 
     def __init__(self, seconds: float = 0) -> None:
-        wait = f"at least {seconds:.0f} seconds" if seconds else "a minute"
+        wait = f"at least {math.ceil(seconds)} seconds" if seconds else "a minute"
         super().__init__(
             f"The portal is receiving too many requests. Wait {wait} before trying again."
         )
@@ -100,8 +102,17 @@ class AnswerTooLargeError(PortalError):
 
     def __init__(self) -> None:
         super().__init__(
-            "The portal's answer is larger than this server reads. Ask for fewer rows or name "
-            "the columns you need."
+            "The portal's answer is larger than this server reads. Add filters, ask for fewer "
+            "rows or name the columns you need."
+        )
+
+
+class ResultTooLargeError(PortalError):
+    """Not even the smallest useful part of an answer fits into one result."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "What the portal holds here is too long for one result. Name fewer or other columns."
         )
 
 

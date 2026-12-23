@@ -6,6 +6,7 @@ from ckan_reader_mcp.config import (
     BUILT_IN_PORTALS,
     CANADA,
     DEFAULT_PORTAL,
+    LONGEST_HOST_NAME,
     TORONTO,
     PortalConfigurationError,
     PortalSettings,
@@ -64,11 +65,24 @@ def test_an_added_portal_gets_ckans_usual_addresses() -> None:
         "https://data_portal.example.org",
         "https://dåta.example.org",
         "https://data.example.org%2f.example.net",
+        "https://data.example.org/a b",
+        "https://data.exam\tple.org",
+        "https://data.example.org\n",
+        "https://data.example.org/\x7f",
+        "https://data.example.org/d\u00e5ta",
+        f"https://{'a' * 60}.{'b' * 60}.{'c' * 60}.{'d' * 60}.{'e' * 10}",
     ],
 )
 def test_an_address_that_is_not_a_public_https_site_is_refused(address: str) -> None:
     with pytest.raises(PortalConfigurationError):
         added_portal("example", address)
+
+
+def test_a_host_name_may_be_as_long_as_names_can_be() -> None:
+    name = f"{'a' * 60}.{'b' * 60}.{'c' * 60}.{'d' * 60}.{'e' * 9}"
+
+    assert len(name) == LONGEST_HOST_NAME
+    assert added_portal("example", f"https://{name}").host == name
 
 
 @pytest.mark.parametrize("key", ["", "Example", "a b", "-x", "../x", "x" * 31, "é"])
