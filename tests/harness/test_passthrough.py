@@ -7,12 +7,14 @@ from typing import Any
 import pytest
 from mcp import Client
 
-from eval.harness.agent import RESULT_CHARACTERS
+from eval.harness.agent import RESULT_CHARACTERS, WatchedPortal
 from eval.harness.passthrough import DESCRIPTION, TOOL_NAME, build_passthrough_server, query_text
 from tests.support.recorded_answers import toronto_portal, toronto_snapshot
 
 pytestmark = pytest.mark.anyio
 LICENCES_TABLE = "4d985c1d-9c7e-4f74-9864-73214f45eb4a"
+MEETINGS_TABLE = "947a2b82-4062-4f82-a29c-ae55665d95e7"
+PILLARS_TABLE = "2ee41858-5bbd-4073-98bf-7d46430bb1b9"
 ONE_ROW = {"resource_id": LICENCES_TABLE, "limit": 1}
 
 
@@ -99,6 +101,7 @@ async def test_what_the_portal_refuses_is_an_error(
         ("fields", ["Decision Body", "Term"], "Decision Body,Term"),
         ("fields", "Decision Body,Term", "Decision Body,Term"),
         ("sort", ["Term desc", "_id"], "Term desc,_id"),
+        ("fl", ["name", "title"], "name,title"),
     ],
 )
 def test_parameters_are_written_as_the_portal_reads_them(name: str, value: Any, text: str) -> None:
@@ -110,6 +113,89 @@ async def test_parameters_may_come_as_json_text_and_empty_ones_are_left_out() ->
 
     assert await ask("datastore_search", json.dumps(ONE_ROW)) == expected
     assert await ask("datastore_search", {**ONE_ROW, "sort": None}) == expected
+
+
+async def test_an_argument_beside_params_is_refused_by_name() -> None:
+    arguments = {"action": "datastore_search", "resource_id": LICENCES_TABLE, "limit": 1}
+    watched = WatchedPortal(toronto_portal())
+
+    async with Client(build_passthrough_server(watched)) as client:
+        result = await client.call_tool(TOOL_NAME, arguments)
+        in_part = await client.call_tool(
+            TOOL_NAME, {"action": "datastore_search", "params": ONE_ROW, "sort": "_id desc"}
+        )
+
+    (block,) = result.content
+    assert block.type == "text"
+    assert result.is_error
+    assert in_part.is_error
+    assert block.text.startswith("Not run: ")
+    assert block.text.endswith(" resource_id, limit")
+    assert watched.tables_read == []
+
+
+async def result_of(action: str, **params: Any) -> dict[str, Any]:
+    """Return the `result` of a request whose answer is short enough to be whole."""
+    text, is_error = await ask(action, params)
+    assert not is_error
+    return json.loads(text)["result"]
+
+
+async def test_what_the_description_warns_of_is_so() -> None:
+    """The portal's surprises are told to the model, so they have to be real."""
+    as_text = await result_of(
+        "datastore_search", resource_id=MEETINGS_TABLE, q="committee", limit=0
+    )
+    in_column = {"Decision Body": "committees"}
+    by_column = await result_of(
+        "datastore_search", resource_id=MEETINGS_TABLE, q=in_column, limit=0
+    )
+    assert as_text["total"] == 0
+    assert by_column["total"] == 325
+
+    areas = {"resource_id": PILLARS_TABLE, "fields": ["BIA"], "distinct": True}
+    first_page = await result_of("datastore_search", **areas)
+    everything = await result_of("datastore_search", **areas, limit=1000)
+    assert len(first_page["records"]) < len(everything["records"]) == first_page["total"]
+
+    few = await result_of("package_search", q="parks water", rows=0)
+    many = await result_of("package_search", q="parks water zebra", rows=0)
+    none = await result_of("package_search", q="parks zebra", rows=0)
+    assert few["count"] == many["count"] > none["count"] == 0
+
+
+async def test_empty_values_come_first_in_desc_as_the_description_says() -> None:
+    snapshot = toronto_snapshot()
+    table, column = next(
+        (table_id, field["id"])
+        for table_id in snapshot.manifest.tables
+        if (recorded := snapshot.table(table_id)) is not None
+        for place, field in enumerate(recorded.fields)
+        if field["type"] == "numeric" and None in {row[place] for row in recorded.records}
+    )
+    request = {"resource_id": table, "fields": [column], "limit": 1}
+
+    plain = await result_of("datastore_search", **request, sort=f"{column} desc")
+    nulls_last = await result_of("datastore_search", **request, sort=f"{column} desc nulls last")
+
+    assert plain["records"] == [{column: None}]
+    assert nulls_last["records"] != [{column: None}]
+
+
+async def test_table_addresses_are_as_reliable_as_the_description_says() -> None:
+    addressed = {
+        resource["id"]
+        for dataset in toronto_snapshot().datasets
+        for resource in dataset["resources"]
+        if (resource.get("url") or "").endswith(f"/datastore/dump/{resource['id']}")
+    }
+    tables = set(toronto_snapshot().manifest.tables)
+    assert len(tables & addressed) > 0.9 * len(tables)
+    assert addressed - tables
+
+    text, is_error = await ask("datastore_search", {"resource_id": min(addressed - tables)})
+    assert is_error
+    assert "Page not found" in text
 
 
 async def test_every_action_the_description_lists_is_answered() -> None:
