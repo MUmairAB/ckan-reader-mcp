@@ -34,7 +34,8 @@ class Transcript:
     `final_message` is the text of the model's last reply. `asked_past_limit`
     says that this reply asked for another call after the last one allowed, and
     `ran_out_of_room` that the conversation or a reply was longer than the
-    model's context.
+    model's context. Token counts are totals over all replies, or None if the
+    model does not report them.
     """
 
     tools: tuple[str, ...]
@@ -42,3 +43,5 @@ class Transcript:
     final_message: str
     asked_past_limit: bool = False
     ran_out_of_room: bool = False
+    prompt_tokens: int | None = None
+    reply_tokens: int | None = None
