@@ -88,8 +88,8 @@ def buildings_in_the_police_division_of_the_largest(source: Source) -> Reference
     return number_of(where(source.rows, {"POLICE_DIV": largest["POLICE_DIV"]}))
 
 
-def refresh_rate_of_the_transit_community_dataset(source: Source) -> Reference:
-    return field(source, "refresh_rate")
+def section_that_owns_the_transit_community_dataset(source: Source) -> Reference:
+    return field(source, "owner_section")
 
 
 def approved_sites_on_the_ontario_line(source: Source) -> Reference:
@@ -120,7 +120,7 @@ REFERENCES: dict[str, Script] = {
     "res-13": year_a_development_was_built,
     "res-14": development_with_the_tallest_building,
     "res-15": buildings_in_the_police_division_of_the_largest,
-    "res-16": refresh_rate_of_the_transit_community_dataset,
+    "res-16": section_that_owns_the_transit_community_dataset,
     "res-17": approved_sites_on_the_ontario_line,
     "res-18": transit_lines_with_sites,
 }

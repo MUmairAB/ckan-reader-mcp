@@ -18,7 +18,7 @@ There are six categories. Each dataset gets one question in each of three.
 |---|---|---|
 | `catalogue_lookup` | A fact from the dataset's own record: who publishes it, how often it is refreshed, something its description says | Read one field |
 | `row_lookup` | One cell of one row | Exactly one row fits the question |
-| `filtered_count` | How many rows meet one or two conditions | Count the rows whose cells equal the stated values |
+| `filtered_count` | How many rows meet one or two conditions | Count the rows whose cells equal the stated values. A thing entered twice counts twice, and the wording says "entries" where that happens |
 | `extreme` | The row with the largest, smallest, latest or earliest value | Put the rows in order; the first is the answer |
 | `aggregate` | A total, an average, a share, a number of different values, or the most frequent value | Compute over all rows, or over all that meet a condition |
 | `two_step` | Something that can only be asked for once a first answer is known | One query supplies a value the next one uses |
@@ -28,12 +28,14 @@ Aggregate questions favour tools that can compute over a table. They are one cat
 ## What makes a question valid
 
 1. **One source.** The wording points to one dataset of the catalogue without quoting its identifier. Where a dataset has several tables, the question says which one it means (a year, a term), or the answer is the same in each.
-2. **One answer.** A row lookup fits exactly one row. An extreme and a most frequent value have no tie: rows that tie come back in no fixed order.
+2. **One answer.** A row lookup fits exactly one row. An extreme and a most frequent value have no tie: rows that tie come back in no fixed order. Where only the time of day decides, the question says "date and time". Where a table splits a number by several columns, the question names all of them.
 3. **Answerable from what is recorded.** A code that appears in a table is quoted in the question unless the table or the dataset's description makes its meaning plain. Where some cells combine several values, the question says whether only the single value counts.
 4. **Empty is not a value.** Many text columns of this portal hold the word `None` where there is no value, and some hold `null`, `N/A` or `-`. None of these is ever an answer, and a question about the most frequent or largest value leaves them out.
 5. **Not answerable without looking.** The answer should not follow from the question or from general knowledge. The no-tools condition measures how far this holds.
 6. **No personal matters.** No question concerns a private person, a death or a small count of people.
 7. **Neutral towards the tools.** No question mentions a tool, a parameter or the portal's software.
+
+The splits are kept apart by dataset, not by phrasing. Some kinds of question recur in several splits because a catalogue record has few fields: how often a dataset is refreshed (`dev-13`, `held-04`, `held-13`) and who owns or publishes it (`dev-10`, `held-01`, `held-25`, `res-01`, `res-16`). They ask about different datasets, but a tool tuned to show these fields well on the development questions will show them well on the others too.
 
 Questions whose correct answer is "the data does not say" are not part of the set. A question found to be ambiguous is corrected before the split is measured, or removed.
 
@@ -45,7 +47,7 @@ Questions whose correct answer is "the data does not say" are not part of the se
 | `split`, `category`, `dataset` | As above |
 | `question` | The text a model is given, in full |
 | `answer` | The type, the value, other accepted forms, and a tolerance for a `number` |
-| `support` | The table and the rows the answer rests on (their `_id` values, as ranges), and the columns or record fields involved |
+| `support` | The table and the rows the answer rests on (their `_id` values, as ranges), and the columns or record fields involved. `same_answer_in` names other tables of the dataset that give the same answer |
 | `provenance` | `machine_proposed` until the reviewer has accepted the question, then `human_reviewed` |
 | `removed` | The reason, if the question was withdrawn. It stays in the file, and reports list it |
 
@@ -58,7 +60,7 @@ The model is told to end its reply with a line `ANSWER: <value>`. The last such 
 | Type | Accepted if |
 |---|---|
 | `integer` | The line holds exactly one number, however often, and it equals the value. `1,234`, `1234` and `1234.0` are the same number. Words around the number do not matter. A line that is only a number word from zero to twelve counts as that number |
-| `number` | The same, and the difference from the value is at most the question's tolerance |
+| `number` | The same, and the difference from the value is at most the question's tolerance, which is half of the last decimal place asked for, or nothing if the value stands in one cell |
 | `text` | The whole line equals the value or one of the listed forms, ignoring case, punctuation, repeated spaces and a leading "the". `&` and "and" are the same |
 | `date` | The line holds exactly one date and it is the right day. Read are `2024-03-05`, `2024/03/05`, `March 5, 2024` and `5 March 2024`, also with a shortened month (`Mar`) or an ending (`5th`), with a time of day ignored. `03/05/2024` is not accepted, because it can mean two days |
 

@@ -107,7 +107,7 @@
   "split": "reserve",
   "category": "aggregate",
   "dataset": "library-branch-space-rentals",
-  "question": "What is the maximum capacity of all theatres in Toronto's Library Branch Space Rentals dataset added together?",
+  "question": "What is the maximum capacity of all spaces of the type \"Theatres\" in Toronto's Library Branch Space Rentals dataset added together?",
   "answer": {
    "type": "integer",
    "value": 613
@@ -190,7 +190,7 @@
   "split": "reserve",
   "category": "row_lookup",
   "dataset": "red-light-cameras",
-  "question": "On what date was the red light camera at Church St and Carlton St in Toronto activated?",
+  "question": "Which activation date does Toronto's red light cameras dataset record for the camera at Church St and Carlton St?",
   "answer": {
    "type": "date",
    "value": "2022-12-21"
@@ -221,7 +221,12 @@
     "Finch Ave East and Midland Ave",
     "Finch Ave E / Midland Ave",
     "Midland Ave and Finch Ave E",
-    "Midland Avenue and Finch Avenue East"
+    "Midland Avenue and Finch Avenue East",
+    "Midland Ave and Finch Ave East",
+    "Finch Ave E at Midland Ave",
+    "Finch Avenue East at Midland Avenue",
+    "Midland Ave at Finch Ave E",
+    "Midland Avenue at Finch Avenue East"
    ]
   },
   "support": {
@@ -323,19 +328,20 @@
   "split": "reserve",
   "category": "catalogue_lookup",
   "dataset": "transit-oriented-communities",
-  "question": "What refresh rate does Toronto's open data catalogue state for the Transit Oriented Communities dataset?",
+  "question": "Which section and unit are named as the owner of the Transit Oriented Communities dataset in Toronto's open data catalogue?",
   "answer": {
    "type": "text",
-   "value": "As available",
+   "value": "Transportation Planning - Transit Implementation Unit",
    "forms": [
-    "As it becomes available",
-    "When available"
+    "Transportation Planning and Transit Implementation Unit",
+    "Transit Implementation Unit, Transportation Planning",
+    "Transportation Planning section, Transit Implementation Unit"
    ]
   },
   "support": {
    "table": null,
    "fields": [
-    "refresh_rate"
+    "owner_section"
    ]
   },
   "provenance": "machine_proposed"

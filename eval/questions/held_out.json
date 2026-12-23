@@ -112,7 +112,9 @@
    "forms": [
     "Lawrence Avenue East",
     "Lawrence Ave East",
-    "Lawrence Avenue E"
+    "Lawrence Avenue E",
+    "Lawrence Avenue",
+    "Lawrence Ave"
    ]
   },
   "support": {
@@ -157,7 +159,10 @@
     "605 Lawrence Avenue West",
     "605 Lawrence Ave W",
     "605 Lawrence Ave West",
-    "605, 607, 609, 611, 613, 615 and 617 Lawrence Avenue West"
+    "605, 607, 609, 611, 613, 615 and 617 Lawrence Avenue West",
+    "605 Lawrence Avenue W, Toronto",
+    "605 Lawrence Avenue West, Toronto",
+    "605 Lawrence Ave W, Toronto"
    ]
   },
   "support": {
@@ -176,7 +181,7 @@
   "split": "held_out",
   "category": "two_step",
   "dataset": "demolition-and-replacement-of-rental-housing-units",
-  "question": "In Toronto's data on the demolition and replacement of rental housing units, how many projects, that one included, are in the same ward as the project at 871-873 Sheppard Avenue West?",
+  "question": "In Toronto's data on the demolition and replacement of rental housing units, how many entries, that one included, are in the same ward as the entry for 871-873 Sheppard Avenue West?",
   "answer": {
    "type": "integer",
    "value": 8
@@ -218,7 +223,7 @@
   "split": "held_out",
   "category": "extreme",
   "dataset": "licensed-dog-and-cat-names",
-  "question": "Toronto's data on licensed dog and cat names gives a number of animals for each name and year. In which year is the highest number for any one name?",
+  "question": "Toronto's data on licensed dog and cat names gives a number for each kind of animal, name and year. In which year is the highest single number?",
   "answer": {
    "type": "integer",
    "value": 2021
@@ -268,7 +273,8 @@
     "Annual",
     "Yearly",
     "Once a year",
-    "Every year"
+    "Every year",
+    "Once per year"
    ]
   },
   "support": {
@@ -323,14 +329,10 @@
   "split": "held_out",
   "category": "catalogue_lookup",
   "dataset": "outdoor-artificial-ice-rinks",
-  "question": "According to the description of Toronto's dataset of outdoor artificial ice rinks, what does the operational status 2 mean?",
+  "question": "According to the description of Toronto's dataset of outdoor artificial ice rinks, about how many ice pads and skating trails do the City's outdoor rink locations have altogether?",
   "answer": {
-   "type": "text",
-   "value": "service alert",
-   "forms": [
-    "There is a service alert",
-    "Service alert active"
-   ]
+   "type": "integer",
+   "value": 70
   },
   "support": {
    "table": null,
@@ -455,7 +457,9 @@
    "forms": [
     "1480 Bloor St W",
     "1480 Bloor St West",
-    "1480 Bloor Street W"
+    "1480 Bloor Street W",
+    "1480 Bloor Street West, Toronto",
+    "1480 Bloor St W, Toronto"
    ]
   },
   "support": {
@@ -473,7 +477,7 @@
   "split": "held_out",
   "category": "extreme",
   "dataset": "school-safety-zone-watch-your-speed-program-locations",
-  "question": "What is the sign ID of the sign with the latest start date in the locations dataset of Toronto's School Safety Zone Watch Your Speed Program?",
+  "question": "What is the sign ID of the sign with the latest start date and time in the locations dataset of Toronto's School Safety Zone Watch Your Speed Program?",
   "answer": {
    "type": "integer",
    "value": 68468
@@ -517,7 +521,10 @@
   "question": "Which section of Toronto Water is named as the owner of the sewer outfalls dataset?",
   "answer": {
    "type": "text",
-   "value": "Water Infrastructure Management"
+   "value": "Water Infrastructure Management",
+   "forms": [
+    "Water Infrastructure Management section"
+   ]
   },
   "support": {
    "table": null,
@@ -555,7 +562,7 @@
   "answer": {
    "type": "number",
    "value": 93.91,
-   "tolerance": 0.1
+   "tolerance": 0.05
   },
   "support": {
    "table": "d927caeb-acbb-4fa4-80c6-b98a2c69c61c",

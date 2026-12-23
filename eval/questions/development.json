@@ -150,7 +150,9 @@
    "type": "text",
    "value": "106 Wigmore Dr",
    "forms": [
-    "106 Wigmore Drive"
+    "106 Wigmore Drive",
+    "106 Wigmore Dr, Toronto",
+    "106 Wigmore Drive, Toronto"
    ]
   },
   "support": {
@@ -233,7 +235,7 @@
   "split": "development",
   "category": "filtered_count",
   "dataset": "police-annual-statistical-report-personnel-by-command",
-  "question": "How many commands does the Toronto police dataset on personnel by command list for the year 2020?",
+  "question": "How many entries does the Toronto police dataset on personnel by command have for the year 2020?",
   "answer": {
    "type": "integer",
    "value": 8
@@ -285,7 +287,8 @@
     "Two times a year",
     "Every six months",
     "Every 6 months",
-    "Half-yearly"
+    "Half-yearly",
+    "Twice per year"
    ]
   },
   "support": {

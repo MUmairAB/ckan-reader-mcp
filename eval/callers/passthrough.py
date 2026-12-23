@@ -178,8 +178,7 @@ def dev_10() -> Step[Any]:
 def dev_11() -> Step[Any]:
     table = yield from find_table(PERSONNEL)
     yield from look_at(table)
-    rows = yield from read(table, filters={"YEAR": 2020})
-    return len({row["COMMAND"] for row in rows})
+    return (yield from count(table, {"YEAR": 2020}))
 
 
 def dev_12() -> Step[Any]:

@@ -54,7 +54,7 @@ def latest_approval_in_a_ward(source: Source) -> Reference:
     return cell(highest(ward, "City Council Approval Date"), "IBMS Address")
 
 
-def projects_in_the_ward_of_a_project(source: Source) -> Reference:
+def entries_in_the_ward_of_an_entry(source: Source) -> Reference:
     (project,) = [
         row for row in source.rows if row["IBMS Address"].strip() == "871-873 SHEPPARD AVE W"
     ]
@@ -92,8 +92,9 @@ def car_park_with_most_accessible_stalls(source: Source) -> Reference:
     return Reference(car_park, ids(where(source.rows, {"CP_ID_NUM": car_park})))
 
 
-def meaning_of_a_rink_status_code(source: Source) -> Reference:
-    return said_in(source.dataset["notes"], r"\* 2 = (.+)")
+def rinks_and_trails_the_description_counts(source: Source) -> Reference:
+    counted = said_in(source.dataset["notes"], r"approximately (\d+) ice pads and skating trails")
+    return Reference(int(counted.value))
 
 
 def rinks_with_boards_in_an_area(source: Source) -> Reference:
@@ -203,14 +204,14 @@ REFERENCES: dict[str, Script] = {
     "held-06": street_with_most_ambulance_stations,
     "held-07": homes_replaced_by_a_project,
     "held-08": latest_approval_in_a_ward,
-    "held-09": projects_in_the_ward_of_a_project,
+    "held-09": entries_in_the_ward_of_an_entry,
     "held-10": cats_with_a_name_in_a_year,
     "held-11": year_of_the_highest_count_of_a_name,
     "held-12": dogs_with_the_most_popular_cat_name,
     "held-13": refresh_rate_of_the_accessible_stall_dataset,
     "held-14": type_a_stalls_at_a_car_park,
     "held-15": car_park_with_most_accessible_stalls,
-    "held-16": meaning_of_a_rink_status_code,
+    "held-16": rinks_and_trails_the_description_counts,
     "held-17": rinks_with_boards_in_an_area,
     "held-18": ward_with_most_rinks_and_trails,
     "held-19": size_of_an_installation,

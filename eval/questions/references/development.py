@@ -66,7 +66,7 @@ def unit_that_owns_the_personnel_dataset(source: Source) -> Reference:
     return field(source, "owner_unit")
 
 
-def commands_listed_for_a_year(source: Source) -> Reference:
+def entries_for_a_year(source: Source) -> Reference:
     return number_of(where(source.rows, {"YEAR": 2020}))
 
 
@@ -115,7 +115,7 @@ REFERENCES: dict[str, Script] = {
     "dev-08": park_of_the_bottle_filling_station_posted_longest_ago,
     "dev-09": sources_in_the_park_with_the_leaking_fountain,
     "dev-10": unit_that_owns_the_personnel_dataset,
-    "dev-11": commands_listed_for_a_year,
+    "dev-11": entries_for_a_year,
     "dev-12": personnel_across_all_commands_in_a_year,
     "dev-13": refresh_rate_of_the_information_pillar_dataset,
     "dev-14": information_pillars_temporarily_removed,
