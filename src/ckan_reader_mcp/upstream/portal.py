@@ -6,16 +6,22 @@ everything built on top of it runs unchanged against either.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 
 
 @dataclass(frozen=True)
 class PortalReply:
-    """A portal's answer to one action call: status, declared content type and body."""
+    """A portal's answer to one action call: status, declared content type and body.
+
+    `retrieved_at` is when the portal itself gave the answer, also if it was
+    recorded or kept since.
+    """
 
     status: int
     content_type: str
     body: bytes
+    retrieved_at: datetime
 
 
 class Portal(Protocol):

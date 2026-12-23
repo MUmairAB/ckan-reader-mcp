@@ -10,9 +10,7 @@ for this project, with the same status, content type and title.
 
 import json
 from collections.abc import Mapping
-from typing import Any
-
-from ckan_reader_mcp.upstream.portal import PortalReply
+from typing import Any, NamedTuple
 
 JSON_CONTENT_TYPE = "application/json;charset=utf-8"
 HTML_CONTENT_TYPE = "text/html"
@@ -31,6 +29,14 @@ STAND_IN_PAGE = """<!DOCTYPE html>
 </body>
 </html>
 """
+
+
+class WrittenReply(NamedTuple):
+    """An answer as the portal would send it: status, content type and body."""
+
+    status: int
+    content_type: str
+    body: bytes
 
 
 class RequestRefusedError(Exception):
@@ -77,11 +83,11 @@ def _help_address(api_base: str, action: str) -> str:
     return f"{api_base}/help_show?name={action}"
 
 
-def _json_reply(status: int, body: str) -> PortalReply:
-    return PortalReply(status=status, content_type=JSON_CONTENT_TYPE, body=body.encode())
+def _json_reply(status: int, body: str) -> WrittenReply:
+    return WrittenReply(status=status, content_type=JSON_CONTENT_TYPE, body=body.encode())
 
 
-def success(api_base: str, action: str, result_text: str) -> PortalReply:
+def success(api_base: str, action: str, result_text: str) -> WrittenReply:
     """Wrap a result, already written as JSON text, in the portal's envelope.
 
     `api_base` is the address the portal's actions are called at.
@@ -90,7 +96,7 @@ def success(api_base: str, action: str, result_text: str) -> PortalReply:
     return _json_reply(200, f'{{"help": {help_text}, "success": true, "result": {result_text}}}')
 
 
-def refusal(api_base: str, action: str, refused: RequestRefusedError) -> PortalReply:
+def refusal(api_base: str, action: str, refused: RequestRefusedError) -> WrittenReply:
     """Write a refusal as the portal does: the errors, then their kind."""
     envelope = {
         "help": _help_address(api_base, action),
@@ -100,21 +106,21 @@ def refusal(api_base: str, action: str, refused: RequestRefusedError) -> PortalR
     return _json_reply(refused.status, json.dumps(envelope))
 
 
-def unknown_action(action: str) -> PortalReply:
+def unknown_action(action: str) -> WrittenReply:
     """Answer a call to an action the frozen portal does not have."""
     return _json_reply(400, json.dumps(f"Bad request - Action name not known: {action}"))
 
 
-def _page(status: int, title: str, heading: str) -> PortalReply:
+def _page(status: int, title: str, heading: str) -> WrittenReply:
     body = STAND_IN_PAGE.format(title=title, heading=heading)
-    return PortalReply(status=status, content_type=HTML_CONTENT_TYPE, body=body.encode())
+    return WrittenReply(status=status, content_type=HTML_CONTENT_TYPE, body=body.encode())
 
 
-def not_found_page() -> PortalReply:
+def not_found_page() -> WrittenReply:
     """Return the stand-in for the page the portal's proxy sends with status 404."""
     return _page(404, NOT_FOUND_TITLE, "Page not found")
 
 
-def server_error_page() -> PortalReply:
+def server_error_page() -> WrittenReply:
     """Return the stand-in for the page the portal's proxy sends with status 500."""
     return _page(500, SERVER_ERROR_TITLE, "Server error")

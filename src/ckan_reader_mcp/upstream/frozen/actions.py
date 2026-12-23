@@ -35,6 +35,10 @@ class FrozenPortal:
 
     async def get(self, action: str, params: Mapping[str, str]) -> PortalReply:
         """Return what the recorded portal would answer to `action` called with `params`."""
+        written = self._answer(action, params)
+        return PortalReply(*written, retrieved_at=self._snapshot.manifest.recorded_to)
+
+    def _answer(self, action: str, params: Mapping[str, str]) -> replies.WrittenReply:
         if action == BLOCKED_ACTION:
             return replies.not_found_page()
         answer = self._actions.get(action)
