@@ -1,0 +1,757 @@
+[
+ {
+  "id": "held-01",
+  "split": "held_out",
+  "category": "catalogue_lookup",
+  "dataset": "accelerators-incubators-coworking-spaces",
+  "question": "Which division of the City of Toronto publishes the dataset on accelerators, incubators and coworking spaces?",
+  "answer": {
+   "type": "text",
+   "value": "Economic Development & Culture",
+   "forms": [
+    "Economic Development & Culture Division"
+   ]
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "owner_division"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-02",
+  "split": "held_out",
+  "category": "filtered_count",
+  "dataset": "accelerators-incubators-coworking-spaces",
+  "question": "In Toronto's dataset of accelerators, incubators and coworking spaces, how many spaces have \"All\" as their whole clients entry and \"Technology\" as their only industry?",
+  "answer": {
+   "type": "integer",
+   "value": 19
+  },
+  "support": {
+   "table": "2267a78d-f4c5-4161-bf7d-085f4e27f501",
+   "rows": "7, 19, 47, 63, 66, 75-76, 79, 81, 83, 94, 97, 100, 104-105, 110, 114, 120, 125",
+   "fields": [
+    "clients",
+    "industry"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-03",
+  "split": "held_out",
+  "category": "aggregate",
+  "dataset": "accelerators-incubators-coworking-spaces",
+  "question": "In Toronto's dataset of accelerators, incubators and coworking spaces, most spaces have the clients entry \"All\". How many spaces have the next most common clients entry?",
+  "answer": {
+   "type": "integer",
+   "value": 21
+  },
+  "support": {
+   "table": "2267a78d-f4c5-4161-bf7d-085f4e27f501",
+   "rows": "3, 36, 50, 62, 64, 74, 77, 85, 87, 93, 96, 98, 101-102, 111-113, 116-117, 123, 131",
+   "fields": [
+    "clients"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-04",
+  "split": "held_out",
+  "category": "catalogue_lookup",
+  "dataset": "ambulance-station-locations",
+  "question": "What refresh rate does Toronto's open data catalogue state for the dataset of ambulance station locations?",
+  "answer": {
+   "type": "text",
+   "value": "As available",
+   "forms": [
+    "As it becomes available",
+    "When available"
+   ]
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "refresh_rate"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-05",
+  "split": "held_out",
+  "category": "filtered_count",
+  "dataset": "ambulance-station-locations",
+  "question": "How many of the ambulance stations in Toronto's dataset of ambulance station locations are in the municipality of Scarborough?",
+  "answer": {
+   "type": "integer",
+   "value": 11
+  },
+  "support": {
+   "table": "9430cd42-05fd-42ae-8a01-86f9269e8ebd",
+   "rows": "1, 5, 11-13, 15, 30, 32, 34, 40, 43",
+   "fields": [
+    "MUNICIPALITY"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-06",
+  "split": "held_out",
+  "category": "aggregate",
+  "dataset": "ambulance-station-locations",
+  "question": "Which street has the most ambulance stations in Toronto's dataset of ambulance station locations?",
+  "answer": {
+   "type": "text",
+   "value": "Lawrence Ave E",
+   "forms": [
+    "Lawrence Avenue East",
+    "Lawrence Ave East",
+    "Lawrence Avenue E"
+   ]
+  },
+  "support": {
+   "table": "9430cd42-05fd-42ae-8a01-86f9269e8ebd",
+   "rows": "13, 30, 40",
+   "fields": [
+    "LINEAR_NAME_FULL"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-07",
+  "split": "held_out",
+  "category": "row_lookup",
+  "dataset": "demolition-and-replacement-of-rental-housing-units",
+  "question": "How many rental homes in total are replaced by the project at 40 Moccasin Trail, according to Toronto's data on the demolition and replacement of rental housing units?",
+  "answer": {
+   "type": "integer",
+   "value": 67
+  },
+  "support": {
+   "table": "3ad8e86d-f166-4279-85e8-69b752248c16",
+   "rows": "8",
+   "fields": [
+    "IBMS Address",
+    "Total Rental Homes Replaced"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-08",
+  "split": "held_out",
+  "category": "extreme",
+  "dataset": "demolition-and-replacement-of-rental-housing-units",
+  "question": "In Toronto's data on the demolition and replacement of rental housing units, what is the address of the ward 8 project that City Council approved most recently?",
+  "answer": {
+   "type": "text",
+   "value": "605 Lawrence Avenue W",
+   "forms": [
+    "605 Lawrence Avenue West",
+    "605 Lawrence Ave W",
+    "605 Lawrence Ave West",
+    "605, 607, 609, 611, 613, 615 and 617 Lawrence Avenue West"
+   ]
+  },
+  "support": {
+   "table": "3ad8e86d-f166-4279-85e8-69b752248c16",
+   "rows": "165",
+   "fields": [
+    "(Post 2018) Ward",
+    "City Council Approval Date",
+    "IBMS Address"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-09",
+  "split": "held_out",
+  "category": "two_step",
+  "dataset": "demolition-and-replacement-of-rental-housing-units",
+  "question": "In Toronto's data on the demolition and replacement of rental housing units, how many projects, that one included, are in the same ward as the project at 871-873 Sheppard Avenue West?",
+  "answer": {
+   "type": "integer",
+   "value": 8
+  },
+  "support": {
+   "table": "3ad8e86d-f166-4279-85e8-69b752248c16",
+   "rows": "18, 24, 42, 62, 77, 116, 124, 145",
+   "fields": [
+    "IBMS Address",
+    "(Post 2018) Ward"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-10",
+  "split": "held_out",
+  "category": "row_lookup",
+  "dataset": "licensed-dog-and-cat-names",
+  "question": "How many licensed cats in Toronto were named Pepper in 2023?",
+  "answer": {
+   "type": "integer",
+   "value": 57
+  },
+  "support": {
+   "table": "26137a09-1f8f-4dff-9ec0-70f1dfe34677",
+   "rows": "1165",
+   "fields": [
+    "ANIMAL_TYPE",
+    "Year",
+    "ANIMAL_NAME",
+    "AnimalCnt"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-11",
+  "split": "held_out",
+  "category": "extreme",
+  "dataset": "licensed-dog-and-cat-names",
+  "question": "Toronto's data on licensed dog and cat names gives a number of animals for each name and year. In which year is the highest number for any one name?",
+  "answer": {
+   "type": "integer",
+   "value": 2021
+  },
+  "support": {
+   "table": "26137a09-1f8f-4dff-9ec0-70f1dfe34677",
+   "rows": "458",
+   "fields": [
+    "Year",
+    "AnimalCnt"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-12",
+  "split": "held_out",
+  "category": "two_step",
+  "dataset": "licensed-dog-and-cat-names",
+  "question": "Find the most popular name for licensed cats in Toronto in 2020. How many licensed dogs had that same name in 2020?",
+  "answer": {
+   "type": "integer",
+   "value": 553
+  },
+  "support": {
+   "table": "26137a09-1f8f-4dff-9ec0-70f1dfe34677",
+   "rows": "1, 153",
+   "fields": [
+    "ANIMAL_TYPE",
+    "Year",
+    "ANIMAL_NAME",
+    "AnimalCnt"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-13",
+  "split": "held_out",
+  "category": "catalogue_lookup",
+  "dataset": "off-street-parking-surface-lots-accessible-stalls",
+  "question": "How often is the dataset on accessible stalls in Toronto's off-street surface parking lots refreshed?",
+  "answer": {
+   "type": "text",
+   "value": "Annually",
+   "forms": [
+    "Annual",
+    "Yearly",
+    "Once a year",
+    "Every year"
+   ]
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "refresh_rate"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-14",
+  "split": "held_out",
+  "category": "filtered_count",
+  "dataset": "off-street-parking-surface-lots-accessible-stalls",
+  "question": "In Toronto's data on accessible stalls in off-street surface parking lots, how many stalls of AODA type A does car park 853 have?",
+  "answer": {
+   "type": "integer",
+   "value": 25
+  },
+  "support": {
+   "table": "ca8e3fa3-3176-4f3f-96e6-a8077aa2f2d1",
+   "rows": "49-57, 60, 63, 65-78",
+   "fields": [
+    "CP_ID_NUM",
+    "AODA_TYPE"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-15",
+  "split": "held_out",
+  "category": "aggregate",
+  "dataset": "off-street-parking-surface-lots-accessible-stalls",
+  "question": "What is the number of the car park with the most accessible stalls in Toronto's data on accessible stalls in off-street surface parking lots?",
+  "answer": {
+   "type": "integer",
+   "value": 814
+  },
+  "support": {
+   "table": "ca8e3fa3-3176-4f3f-96e6-a8077aa2f2d1",
+   "rows": "103-133",
+   "fields": [
+    "CP_ID_NUM"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-16",
+  "split": "held_out",
+  "category": "catalogue_lookup",
+  "dataset": "outdoor-artificial-ice-rinks",
+  "question": "According to the description of Toronto's dataset of outdoor artificial ice rinks, what does the operational status 2 mean?",
+  "answer": {
+   "type": "text",
+   "value": "service alert",
+   "forms": [
+    "There is a service alert",
+    "Service alert active"
+   ]
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "notes"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-17",
+  "split": "held_out",
+  "category": "filtered_count",
+  "dataset": "outdoor-artificial-ice-rinks",
+  "question": "In Toronto's dataset of outdoor artificial ice rinks, how many rinks in the community council area \"Toronto and East York\" have boards?",
+  "answer": {
+   "type": "integer",
+   "value": 20
+  },
+  "support": {
+   "table": "5c6c1859-fe26-4313-b7f8-59f09403fe23",
+   "rows": "2, 5-7, 10, 12, 15, 18, 20, 26, 28, 34, 43, 45-46, 49, 51, 58, 61, 69",
+   "fields": [
+    "Community Council Area",
+    "Boards (Ice Rink)"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-18",
+  "split": "held_out",
+  "category": "aggregate",
+  "dataset": "outdoor-artificial-ice-rinks",
+  "question": "Which ward has the most entries in Toronto's dataset of outdoor artificial ice rinks? Give the ward number.",
+  "answer": {
+   "type": "integer",
+   "value": 14
+  },
+  "support": {
+   "table": "5c6c1859-fe26-4313-b7f8-59f09403fe23",
+   "rows": "10-11, 18-19, 26, 34, 49-50, 69",
+   "fields": [
+    "Ward"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-19",
+  "split": "held_out",
+  "category": "row_lookup",
+  "dataset": "renewable-energy-installations",
+  "question": "What installed size is recorded for the F.J. Horgan PV System in Toronto's data on renewable energy installations?",
+  "answer": {
+   "type": "number",
+   "value": 86.4
+  },
+  "support": {
+   "table": "05a84a1c-a707-4792-9e89-0d8176f1fd7b",
+   "rows": "98",
+   "fields": [
+    "BUILDING_NAME",
+    "SIZE_INSTALL"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-20",
+  "split": "held_out",
+  "category": "extreme",
+  "dataset": "renewable-energy-installations",
+  "question": "Which building has the smallest installed size in Toronto's data on renewable energy installations?",
+  "answer": {
+   "type": "text",
+   "value": "Firehall 424",
+   "forms": [
+    "Fire Hall 424",
+    "Fire Station 424"
+   ]
+  },
+  "support": {
+   "table": "05a84a1c-a707-4792-9e89-0d8176f1fd7b",
+   "rows": "3",
+   "fields": [
+    "BUILDING_NAME",
+    "SIZE_INSTALL"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-21",
+  "split": "held_out",
+  "category": "two_step",
+  "dataset": "renewable-energy-installations",
+  "question": "In Toronto's data on renewable energy installations, how many installations, that one included, are in the same ward as the one at Finch Yard?",
+  "answer": {
+   "type": "integer",
+   "value": 7
+  },
+  "support": {
+   "table": "05a84a1c-a707-4792-9e89-0d8176f1fd7b",
+   "rows": "7-10, 34-35, 38",
+   "fields": [
+    "BUILDING_NAME",
+    "WARD"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-22",
+  "split": "held_out",
+  "category": "row_lookup",
+  "dataset": "school-safety-zone-watch-your-speed-program-locations",
+  "question": "At what address is the speed display sign with sign ID 552 in Toronto's School Safety Zone Watch Your Speed Program?",
+  "answer": {
+   "type": "text",
+   "value": "1480 Bloor Street West",
+   "forms": [
+    "1480 Bloor St W",
+    "1480 Bloor St West",
+    "1480 Bloor Street W"
+   ]
+  },
+  "support": {
+   "table": "27834c13-0513-4796-9d95-02d6d22d1b25",
+   "rows": "151",
+   "fields": [
+    "sign_id",
+    "address"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-23",
+  "split": "held_out",
+  "category": "extreme",
+  "dataset": "school-safety-zone-watch-your-speed-program-locations",
+  "question": "What is the sign ID of the sign with the latest start date in the locations dataset of Toronto's School Safety Zone Watch Your Speed Program?",
+  "answer": {
+   "type": "integer",
+   "value": 68468
+  },
+  "support": {
+   "table": "27834c13-0513-4796-9d95-02d6d22d1b25",
+   "rows": "631",
+   "fields": [
+    "sign_id",
+    "start_date"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-24",
+  "split": "held_out",
+  "category": "two_step",
+  "dataset": "school-safety-zone-watch-your-speed-program-locations",
+  "question": "In the locations dataset of Toronto's School Safety Zone Watch Your Speed Program, find the ward of the sign with sign ID 268. How many signs in that ward have a speed limit of 30?",
+  "answer": {
+   "type": "integer",
+   "value": 8
+  },
+  "support": {
+   "table": "27834c13-0513-4796-9d95-02d6d22d1b25",
+   "rows": "27, 51-54, 57, 59-60",
+   "fields": [
+    "sign_id",
+    "ward_no",
+    "speed_limit"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-25",
+  "split": "held_out",
+  "category": "catalogue_lookup",
+  "dataset": "sewer-outfalls",
+  "question": "Which section of Toronto Water is named as the owner of the sewer outfalls dataset?",
+  "answer": {
+   "type": "text",
+   "value": "Water Infrastructure Management"
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "owner_section"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-26",
+  "split": "held_out",
+  "category": "filtered_count",
+  "dataset": "sewer-outfalls",
+  "question": "How many outfalls in Toronto's sewer outfalls dataset have the flow type \"SCSO\"?",
+  "answer": {
+   "type": "integer",
+   "value": 92
+  },
+  "support": {
+   "table": "d927caeb-acbb-4fa4-80c6-b98a2c69c61c",
+   "rows": "19, 36, 40, 78, 96, 100, 111, 114, 162, 180, 191, 246, 273, 282, 292, 306, 341, 346, 360, 394, 403, 406, 410, 415, 431, 457, 499, 532, 566, 601, 632-634, 704, 707, 710, 733, 744, 781, 787, 808, 875-876, 912, 945, 989, 1031, 1047, 1098, 1103, 1111, 1148, 1150, 1155, 1161, 1188, 1190, 1212, 1246, 1288-1289, 1306, 1312, 1321-1322, 1353, 1406, 1423, 1462, 1471, 1510, 1543, 1548, 1566, 1582, 1604, 1619, 1630, 1668, 1696-1699, 1701-1704, 1765, 1771, 1777, 1809, 1869",
+   "fields": [
+    "Sewer Outfall Flow Type"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-27",
+  "split": "held_out",
+  "category": "aggregate",
+  "dataset": "sewer-outfalls",
+  "question": "What percentage of all outfalls listed in Toronto's sewer outfalls dataset have the flow type \"Storm\"? Give one decimal.",
+  "answer": {
+   "type": "number",
+   "value": 93.91,
+   "tolerance": 0.1
+  },
+  "support": {
+   "table": "d927caeb-acbb-4fa4-80c6-b98a2c69c61c",
+   "rows": "1-1921",
+   "fields": [
+    "Sewer Outfall Flow Type"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-28",
+  "split": "held_out",
+  "category": "row_lookup",
+  "dataset": "solid-waste-pickup-schedule",
+  "question": "In Toronto's 2022 solid waste collection schedule, what letter code is given for recycling on the calendar \"Friday1\" in the week starting 14 January 2022?",
+  "answer": {
+   "type": "text",
+   "value": "S",
+   "forms": [
+    "S (Saturday)",
+    "Saturday"
+   ]
+  },
+  "support": {
+   "table": "c2cecd44-a9a2-4451-9410-8ac7465b75a0",
+   "rows": "366",
+   "fields": [
+    "Calendar",
+    "WeekStarting",
+    "Recycling"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-29",
+  "split": "held_out",
+  "category": "extreme",
+  "dataset": "solid-waste-pickup-schedule",
+  "question": "In Toronto's 2025 solid waste collection schedule, what is the start date of the last week with a yard waste collection on the calendar \"Friday1\"?",
+  "answer": {
+   "type": "date",
+   "value": "2025-12-05"
+  },
+  "support": {
+   "table": "c801b084-b3c4-43a8-ba25-b94531e75863",
+   "rows": "363",
+   "fields": [
+    "Calendar",
+    "WeekStarting",
+    "YardWaste"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-30",
+  "split": "held_out",
+  "category": "two_step",
+  "dataset": "solid-waste-pickup-schedule",
+  "question": "In Toronto's 2021 solid waste collection schedule, only one entry has garbage collected on a Saturday (code S). On that entry's calendar, what is the start date of the next week with a garbage collection?",
+  "answer": {
+   "type": "date",
+   "value": "2021-01-15"
+  },
+  "support": {
+   "table": "dcfb9064-1b94-4431-bc81-afb908aa2633",
+   "rows": "418, 420",
+   "fields": [
+    "Calendar",
+    "WeekStarting",
+    "Garbage"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-31",
+  "split": "held_out",
+  "category": "catalogue_lookup",
+  "dataset": "traffic-calming-database",
+  "question": "According to its description, on which public map is the spatial version of Toronto's traffic calming database displayed?",
+  "answer": {
+   "type": "text",
+   "value": "Vision Zero mapping tool",
+   "forms": [
+    "Vision Zero map",
+    "Vision Zero mapping"
+   ]
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "notes"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-32",
+  "split": "held_out",
+  "category": "filtered_count",
+  "dataset": "traffic-calming-database",
+  "question": "How many entries in Toronto's traffic calming database are for local roads in the district of Etobicoke?",
+  "answer": {
+   "type": "integer",
+   "value": 38
+  },
+  "support": {
+   "table": "36971a14-e910-47d4-832f-152e69e99ef7",
+   "rows": "45, 101, 103, 113, 141, 146, 164, 181-182, 352-355, 590, 599, 787-788, 791, 941, 950-951, 971, 1051-1057, 1060-1062, 1089, 1146-1147, 1159, 1208, 1215",
+   "fields": [
+    "district",
+    "roadType"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-33",
+  "split": "held_out",
+  "category": "aggregate",
+  "dataset": "traffic-calming-database",
+  "question": "How many speed humps does Toronto's traffic calming database record in total?",
+  "answer": {
+   "type": "integer",
+   "value": 4733
+  },
+  "support": {
+   "table": "36971a14-e910-47d4-832f-152e69e99ef7",
+   "rows": "1-1235",
+   "fields": [
+    "numSpeedHumps"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-34",
+  "split": "held_out",
+  "category": "row_lookup",
+  "dataset": "transportation-innovation-zones-stakeholder-workshops-results",
+  "question": "In the results of Toronto's Transportation Innovation Zones stakeholder workshops, how many raters did the idea \"Dynamic traffic lights for cycling\" have?",
+  "answer": {
+   "type": "integer",
+   "value": 17
+  },
+  "support": {
+   "table": "80d5e73e-4c16-485d-ad09-191127b0bf33",
+   "rows": "75",
+   "fields": [
+    "Title",
+    "# of Raters"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-35",
+  "split": "held_out",
+  "category": "extreme",
+  "dataset": "transportation-innovation-zones-stakeholder-workshops-results",
+  "question": "In the results of Toronto's Transportation Innovation Zones stakeholder workshops, what is the title of the idea with the most comments?",
+  "answer": {
+   "type": "text",
+   "value": "Dynamic Signage"
+  },
+  "support": {
+   "table": "80d5e73e-4c16-485d-ad09-191127b0bf33",
+   "rows": "38",
+   "fields": [
+    "Title",
+    "# of Comments"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "held-36",
+  "split": "held_out",
+  "category": "two_step",
+  "dataset": "transportation-innovation-zones-stakeholder-workshops-results",
+  "question": "In the results of Toronto's Transportation Innovation Zones stakeholder workshops, find the entry with the most raters. How many entries, that one included, came from the same workshop?",
+  "answer": {
+   "type": "integer",
+   "value": 144
+  },
+  "support": {
+   "table": "80d5e73e-4c16-485d-ad09-191127b0bf33",
+   "rows": "61-71, 73-84, 86-108, 110-115, 181-194, 253-271, 294-296, 298, 381-420, 422-435, 437",
+   "fields": [
+    "# of Raters",
+    "Workshop #"
+   ]
+  },
+  "provenance": "machine_proposed"
+ }
+]

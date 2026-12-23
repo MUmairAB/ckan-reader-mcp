@@ -1,0 +1,404 @@
+[
+ {
+  "id": "dev-01",
+  "split": "development",
+  "category": "row_lookup",
+  "dataset": "council-and-standing-committee-meeting-statistics",
+  "question": "How many agenda items did the Executive Committee's meeting of 19 September 2011 have, according to Toronto's Council and Standing Committee Meeting Statistics?",
+  "answer": {
+   "type": "integer",
+   "value": 16
+  },
+  "support": {
+   "table": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "rows": "242",
+   "fields": [
+    "Decision Body",
+    "Meeting Date",
+    "No. of Agenda Items"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-02",
+  "split": "development",
+  "category": "extreme",
+  "dataset": "council-and-standing-committee-meeting-statistics",
+  "question": "In Toronto's Council and Standing Committee Meeting Statistics for the 2014-2018 term, which decision body held the meeting that received the most communications?",
+  "answer": {
+   "type": "text",
+   "value": "Licensing and Standards Committee",
+   "forms": [
+    "Licensing & Standards"
+   ]
+  },
+  "support": {
+   "table": "b63b44b2-5911-41e6-81a3-6ed5aa1efa3f",
+   "rows": "144",
+   "fields": [
+    "Decision Body",
+    "No. of Communications"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-03",
+  "split": "development",
+  "category": "two_step",
+  "dataset": "council-and-standing-committee-meeting-statistics",
+  "question": "In Toronto's Council and Standing Committee Meeting Statistics for the 2010-2014 term, find the meeting with the longest closed session. How many meetings are listed for that same decision body in that term?",
+  "answer": {
+   "type": "integer",
+   "value": 27
+  },
+  "support": {
+   "table": "947a2b82-4062-4f82-a29c-ae55665d95e7",
+   "rows": "106-132",
+   "fields": [
+    "Decision Body",
+    "Total Session Hours (closed)"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-04",
+  "split": "development",
+  "category": "row_lookup",
+  "dataset": "marriage-licence-statistics",
+  "question": "How many marriage licences were issued at Toronto's Scarborough civic centre (SC) in June 2015?",
+  "answer": {
+   "type": "integer",
+   "value": 346
+  },
+  "support": {
+   "table": "4d985c1d-9c7e-4f74-9864-73214f45eb4a",
+   "same_answer_in": [
+    "d7099c91-5268-410c-9664-f3bdcb832f44"
+   ],
+   "rows": "28025",
+   "fields": [
+    "CIVIC_CENTRE",
+    "TIME_PERIOD",
+    "MARRIAGE_LICENSES"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-05",
+  "split": "development",
+  "category": "extreme",
+  "dataset": "marriage-licence-statistics",
+  "question": "Toronto's marriage licence statistics give a number for each civic centre and month. In which month of which year is the highest number for a single civic centre?",
+  "answer": {
+   "type": "text",
+   "value": "2021-09",
+   "forms": [
+    "September 2021",
+    "Sept 2021",
+    "Sep 2021",
+    "2021 September"
+   ]
+  },
+  "support": {
+   "table": "4d985c1d-9c7e-4f74-9864-73214f45eb4a",
+   "same_answer_in": [
+    "d7099c91-5268-410c-9664-f3bdcb832f44"
+   ],
+   "rows": "28291",
+   "fields": [
+    "TIME_PERIOD",
+    "MARRIAGE_LICENSES"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-06",
+  "split": "development",
+  "category": "two_step",
+  "dataset": "marriage-licence-statistics",
+  "question": "In Toronto's marriage licence statistics, find the month in which the North York civic centre (NY) issued the most licences. How many licences did the Scarborough civic centre (SC) issue in that same month?",
+  "answer": {
+   "type": "integer",
+   "value": 375
+  },
+  "support": {
+   "table": "4d985c1d-9c7e-4f74-9864-73214f45eb4a",
+   "same_answer_in": [
+    "d7099c91-5268-410c-9664-f3bdcb832f44"
+   ],
+   "rows": "28286-28287",
+   "fields": [
+    "CIVIC_CENTRE",
+    "TIME_PERIOD",
+    "MARRIAGE_LICENSES"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-07",
+  "split": "development",
+  "category": "row_lookup",
+  "dataset": "parks-drinking-fountains",
+  "question": "What is the address of the Wigmore Park Playground Drinking Fountain in Toronto's list of parks drinking water sources?",
+  "answer": {
+   "type": "text",
+   "value": "106 Wigmore Dr",
+   "forms": [
+    "106 Wigmore Drive"
+   ]
+  },
+  "support": {
+   "table": "446a7745-78fb-4e37-b6c8-71f9967e09eb",
+   "rows": "686",
+   "fields": [
+    "AssetName",
+    "ADDRESS"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-08",
+  "split": "development",
+  "category": "extreme",
+  "dataset": "parks-drinking-fountains",
+  "question": "Toronto's list of parks drinking water sources gives each source a type and a posted date. Among the sources whose type is only \"Bottle Filling Station\", not a combination, in which park is the one with the oldest posted date?",
+  "answer": {
+   "type": "text",
+   "value": "Cherry Beach Sports Fields",
+   "forms": [
+    "Cherry Beach Sports Field"
+   ]
+  },
+  "support": {
+   "table": "446a7745-78fb-4e37-b6c8-71f9967e09eb",
+   "rows": "798",
+   "fields": [
+    "TYPE",
+    "PostedDate",
+    "LOCATION"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-09",
+  "split": "development",
+  "category": "two_step",
+  "dataset": "parks-drinking-fountains",
+  "question": "In Toronto's list of parks drinking water sources, one fountain is shut off because it is leaking. How many drinking water sources, that one included, are listed for the park it is in?",
+  "answer": {
+   "type": "integer",
+   "value": 6
+  },
+  "support": {
+   "table": "446a7745-78fb-4e37-b6c8-71f9967e09eb",
+   "rows": "494-498, 727",
+   "fields": [
+    "Comments",
+    "LOCATION"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-10",
+  "split": "development",
+  "category": "catalogue_lookup",
+  "dataset": "police-annual-statistical-report-personnel-by-command",
+  "question": "Which unit of the Toronto Police Service is named as the owner of the dataset \"Police Annual Statistical Report - Personnel by Command\"?",
+  "answer": {
+   "type": "text",
+   "value": "Analytics & Innovation",
+   "forms": [
+    "Analytics & Innovation unit"
+   ]
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "owner_unit"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-11",
+  "split": "development",
+  "category": "filtered_count",
+  "dataset": "police-annual-statistical-report-personnel-by-command",
+  "question": "How many commands does the Toronto police dataset on personnel by command list for the year 2020?",
+  "answer": {
+   "type": "integer",
+   "value": 8
+  },
+  "support": {
+   "table": "87cb1925-2dda-423c-a047-8989d908841f",
+   "rows": "39-46",
+   "fields": [
+    "YEAR",
+    "COMMAND"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-12",
+  "split": "development",
+  "category": "aggregate",
+  "dataset": "police-annual-statistical-report-personnel-by-command",
+  "question": "According to the Toronto police dataset on personnel by command, how many personnel were there in 2022 across all commands together?",
+  "answer": {
+   "type": "integer",
+   "value": 7613
+  },
+  "support": {
+   "table": "87cb1925-2dda-423c-a047-8989d908841f",
+   "rows": "53-58",
+   "fields": [
+    "YEAR",
+    "COUNT_"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-13",
+  "split": "development",
+  "category": "catalogue_lookup",
+  "dataset": "street-furniture-information-pillar-wayfinding-structure",
+  "question": "How often is Toronto's street furniture dataset on information pillars and wayfinding structures refreshed?",
+  "answer": {
+   "type": "text",
+   "value": "Semi-annually",
+   "forms": [
+    "Semiannually",
+    "Semi-annual",
+    "Semiannual",
+    "Twice a year",
+    "Two times a year",
+    "Every six months",
+    "Every 6 months",
+    "Half-yearly"
+   ]
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "refresh_rate"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-14",
+  "split": "development",
+  "category": "filtered_count",
+  "dataset": "street-furniture-information-pillar-wayfinding-structure",
+  "question": "In Toronto's street furniture data on information pillars and wayfinding structures, how many structures of the type \"Info Pillar\" have the status \"Temporarily Removed\"?",
+  "answer": {
+   "type": "integer",
+   "value": 14
+  },
+  "support": {
+   "table": "2ee41858-5bbd-4073-98bf-7d46430bb1b9",
+   "rows": "26, 56, 58, 216, 222, 225, 233, 265, 296, 298-299, 313, 373, 394",
+   "fields": [
+    "ASSETTYPE",
+    "STATUS"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-15",
+  "split": "development",
+  "category": "aggregate",
+  "dataset": "street-furniture-information-pillar-wayfinding-structure",
+  "question": "In Toronto's street furniture data on information pillars and wayfinding structures, which business improvement area (BIA) has the most structures? Leave out structures without a BIA.",
+  "answer": {
+   "type": "text",
+   "value": "Toronto Downtown West",
+   "forms": [
+    "Toronto Downtown West BIA"
+   ]
+  },
+  "support": {
+   "table": "2ee41858-5bbd-4073-98bf-7d46430bb1b9",
+   "rows": "2-3, 7, 22, 57, 114-121, 124-128, 155, 161, 214, 242-243, 258, 279-282, 300, 318, 324, 329, 337, 366, 369, 376, 391",
+   "fields": [
+    "BIA"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-16",
+  "split": "development",
+  "category": "catalogue_lookup",
+  "dataset": "tcdsb-schools",
+  "question": "The dataset \"TCDSB - Schools\" in Toronto's open data catalogue is retired. Which more complete dataset does its description point to instead?",
+  "answer": {
+   "type": "text",
+   "value": "School Locations",
+   "forms": [
+    "School Locations dataset",
+    "School Locations - All Types",
+    "School Locations All Types dataset"
+   ]
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "notes"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-17",
+  "split": "development",
+  "category": "filtered_count",
+  "dataset": "tcdsb-schools",
+  "question": "How many secondary schools (level S) does the dataset \"TCDSB - Schools\" list in the municipality of North York?",
+  "answer": {
+   "type": "integer",
+   "value": 10
+  },
+  "support": {
+   "table": "199bba5c-242e-4968-ae7f-2e2147eaf235",
+   "rows": "13, 16, 19-20, 38, 42, 44, 76, 94, 144",
+   "fields": [
+    "MUNICIPALITY",
+    "TCDSB_LEVEL"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "dev-18",
+  "split": "development",
+  "category": "aggregate",
+  "dataset": "tcdsb-schools",
+  "question": "In the dataset \"TCDSB - Schools\", which municipality has the most elementary schools (level E)?",
+  "answer": {
+   "type": "text",
+   "value": "Scarborough"
+  },
+  "support": {
+   "table": "199bba5c-242e-4968-ae7f-2e2147eaf235",
+   "rows": "9, 17, 23, 34-35, 37, 61-62, 70-72, 74, 77, 79-80, 89, 91-93, 98-99, 108, 113, 115, 117-118, 121, 126, 129, 131, 136, 138, 148-149, 153, 156-157, 160, 173, 181-182, 187, 190-192, 195, 200",
+   "fields": [
+    "MUNICIPALITY",
+    "TCDSB_LEVEL"
+   ]
+  },
+  "provenance": "machine_proposed"
+ }
+]

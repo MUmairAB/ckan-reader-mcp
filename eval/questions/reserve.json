@@ -1,0 +1,385 @@
+[
+ {
+  "id": "res-01",
+  "split": "reserve",
+  "category": "catalogue_lookup",
+  "dataset": "capital-project-pipeline",
+  "question": "Which division of the City of Toronto publishes the Capital Projects Pipeline dataset?",
+  "answer": {
+   "type": "text",
+   "value": "Purchasing & Materials Management",
+   "forms": [
+    "Purchasing & Materials Management Division"
+   ]
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "owner_division"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-02",
+  "split": "reserve",
+  "category": "filtered_count",
+  "dataset": "capital-project-pipeline",
+  "question": "How many projects in Toronto's Capital Projects Pipeline have the sourcing type \"RFT\" and an estimated range of \"Up to $5M\"?",
+  "answer": {
+   "type": "integer",
+   "value": 7
+  },
+  "support": {
+   "table": "e33e036f-a898-4b90-b626-84abba557bbd",
+   "rows": "2, 9, 24, 26-27, 30-31",
+   "fields": [
+    "Sourcing Type",
+    "Estimated Range"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-03",
+  "split": "reserve",
+  "category": "aggregate",
+  "dataset": "capital-project-pipeline",
+  "question": "What is the average estimated contract term, in months, of the projects over $50M in Toronto's Capital Projects Pipeline? Give one decimal.",
+  "answer": {
+   "type": "number",
+   "value": 38.2,
+   "tolerance": 0.05
+  },
+  "support": {
+   "table": "e33e036f-a898-4b90-b626-84abba557bbd",
+   "rows": "4, 6, 10, 14, 17",
+   "fields": [
+    "Estimated Range",
+    "Estimated Contract Term (Months)"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-04",
+  "split": "reserve",
+  "category": "catalogue_lookup",
+  "dataset": "library-branch-space-rentals",
+  "question": "Toronto's Library Branch Space Rentals dataset identifies branches only by code. According to its description, which dataset has their addresses?",
+  "answer": {
+   "type": "text",
+   "value": "Library Branch General Information",
+   "forms": [
+    "Library Branch General Information dataset"
+   ]
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "notes"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-05",
+  "split": "reserve",
+  "category": "filtered_count",
+  "dataset": "library-branch-space-rentals",
+  "question": "How many study pods or study rooms does Toronto's Library Branch Space Rentals dataset list for the Toronto Reference Library (branch code TRL)?",
+  "answer": {
+   "type": "integer",
+   "value": 19
+  },
+  "support": {
+   "table": "c33e098d-bc51-4d2f-bb92-993db2f834a4",
+   "rows": "136-154",
+   "fields": [
+    "Type",
+    "Branch Code"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-06",
+  "split": "reserve",
+  "category": "aggregate",
+  "dataset": "library-branch-space-rentals",
+  "question": "What is the maximum capacity of all theatres in Toronto's Library Branch Space Rentals dataset added together?",
+  "answer": {
+   "type": "integer",
+   "value": 613
+  },
+  "support": {
+   "table": "c33e098d-bc51-4d2f-bb92-993db2f834a4",
+   "rows": "64, 116, 175",
+   "fields": [
+    "Type",
+    "MaxCapacity"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-07",
+  "split": "reserve",
+  "category": "row_lookup",
+  "dataset": "mbncanada-performance-measures",
+  "question": "What was Toronto's library operating cost per capita in 2020, according to its MBNCanada performance measures?",
+  "answer": {
+   "type": "number",
+   "value": 62.51
+  },
+  "support": {
+   "table": "ffa7f43e-0be2-431c-ad84-fc234ff772f2",
+   "rows": "355",
+   "fields": [
+    "Measure Name",
+    "Result"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-08",
+  "split": "reserve",
+  "category": "extreme",
+  "dataset": "mbncanada-performance-measures",
+  "question": "Among the library measures of the category \"Community Impact\" in Toronto's MBNCanada performance measures for 2020, which measure has the highest result?",
+  "answer": {
+   "type": "text",
+   "value": "Annual Library Uses Per Capita"
+  },
+  "support": {
+   "table": "ffa7f43e-0be2-431c-ad84-fc234ff772f2",
+   "rows": "330",
+   "fields": [
+    "Program Area",
+    "Measure Category",
+    "Measure Name",
+    "Result"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-09",
+  "split": "reserve",
+  "category": "two_step",
+  "dataset": "mbncanada-performance-measures",
+  "question": "In Toronto's MBNCanada performance measures for 2020, find the measure of the category \"Customer Service\" with the highest result. How many measures of any category are listed for its program area?",
+  "answer": {
+   "type": "integer",
+   "value": 17
+  },
+  "support": {
+   "table": "ffa7f43e-0be2-431c-ad84-fc234ff772f2",
+   "rows": "237, 239-244, 246-254, 256",
+   "fields": [
+    "Measure Category",
+    "Result",
+    "Program Area"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-10",
+  "split": "reserve",
+  "category": "row_lookup",
+  "dataset": "red-light-cameras",
+  "question": "On what date was the red light camera at Church St and Carlton St in Toronto activated?",
+  "answer": {
+   "type": "date",
+   "value": "2022-12-21"
+  },
+  "support": {
+   "table": "b57a31a1-5ee6-43e3-bfb9-206ebe93066d",
+   "rows": "180",
+   "fields": [
+    "NAME",
+    "ACTIVATION_DATE"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-11",
+  "split": "reserve",
+  "category": "extreme",
+  "dataset": "red-light-cameras",
+  "question": "At which intersection is the most recently activated camera in Toronto's red light cameras dataset?",
+  "answer": {
+   "type": "text",
+   "value": "Finch Ave E And Midland Ave",
+   "forms": [
+    "Finch Ave E & Midland Ave",
+    "Finch Avenue East and Midland Avenue",
+    "Finch Avenue E and Midland Avenue",
+    "Finch Ave East and Midland Ave",
+    "Finch Ave E / Midland Ave",
+    "Midland Ave and Finch Ave E",
+    "Midland Avenue and Finch Avenue East"
+   ]
+  },
+  "support": {
+   "table": "b57a31a1-5ee6-43e3-bfb9-206ebe93066d",
+   "rows": "278",
+   "fields": [
+    "NAME",
+    "ACTIVATION_DATE"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-12",
+  "split": "reserve",
+  "category": "two_step",
+  "dataset": "red-light-cameras",
+  "question": "In Toronto's red light cameras dataset, how many cameras, that one included, are in the same district as the camera at Black Creek Dr and Trethewey Dr?",
+  "answer": {
+   "type": "integer",
+   "value": 72
+  },
+  "support": {
+   "table": "b57a31a1-5ee6-43e3-bfb9-206ebe93066d",
+   "rows": "5-7, 22, 25, 33, 41, 56, 58, 61-62, 64-65, 72-76, 83, 85, 87-88, 93, 97-98, 101-102, 108, 113-115, 117, 119, 122, 124, 127, 138, 141-142, 144, 167-168, 181, 183, 192-194, 198, 200, 212, 215, 229-230, 233, 242, 247, 249, 251, 253, 255, 262, 268-272, 280-281, 286, 289, 299, 301",
+   "fields": [
+    "NAME",
+    "DISTRICT"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-13",
+  "split": "reserve",
+  "category": "row_lookup",
+  "dataset": "toronto-community-housing-data",
+  "question": "In what year was the development \"River Street (110)\" built, according to the Toronto Community Housing data?",
+  "answer": {
+   "type": "integer",
+   "value": 2019
+  },
+  "support": {
+   "table": "f1bf1cef-7d09-407c-80c2-bb2a8b75abfa",
+   "rows": "2069",
+   "fields": [
+    "DEV_NAME",
+    "YR_BUILT"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-14",
+  "split": "reserve",
+  "category": "extreme",
+  "dataset": "toronto-community-housing-data",
+  "question": "Which development in the Toronto Community Housing data has the building with the most floors above ground?",
+  "answer": {
+   "type": "text",
+   "value": "Dan Leckie Way (150)",
+   "forms": [
+    "150 Dan Leckie Way",
+    "Dan Leckie Way"
+   ]
+  },
+  "support": {
+   "table": "f1bf1cef-7d09-407c-80c2-bb2a8b75abfa",
+   "rows": "2044",
+   "fields": [
+    "DEV_NAME",
+    "FLR_ABV_GR"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-15",
+  "split": "reserve",
+  "category": "two_step",
+  "dataset": "toronto-community-housing-data",
+  "question": "In the Toronto Community Housing data, find the building with the most residential units. How many buildings, that one included, are in the same police division?",
+  "answer": {
+   "type": "integer",
+   "value": 163
+  },
+  "support": {
+   "table": "f1bf1cef-7d09-407c-80c2-bb2a8b75abfa",
+   "rows": "172, 706-708, 720, 793-808, 813-815, 820, 822, 870, 894, 922, 926-927, 935, 940, 998-999, 1149-1150, 1197, 1255, 1506-1509, 1512-1530, 1550-1570, 1572-1576, 1581-1585, 1604, 1606, 1609-1614, 1854, 1871-1872, 1966-1995, 1997-1999, 2009, 2012, 2019-2020, 2029, 2035, 2039-2041, 2053-2069",
+   "fields": [
+    "TTL_RES_UNIT",
+    "POLICE_DIV"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-16",
+  "split": "reserve",
+  "category": "catalogue_lookup",
+  "dataset": "transit-oriented-communities",
+  "question": "What refresh rate does Toronto's open data catalogue state for the Transit Oriented Communities dataset?",
+  "answer": {
+   "type": "text",
+   "value": "As available",
+   "forms": [
+    "As it becomes available",
+    "When available"
+   ]
+  },
+  "support": {
+   "table": null,
+   "fields": [
+    "refresh_rate"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-17",
+  "split": "reserve",
+  "category": "filtered_count",
+  "dataset": "transit-oriented-communities",
+  "question": "In the Stations table of Toronto's Transit Oriented Communities dataset, how many sites on the Ontario Line have the status \"Zoning Approved\"?",
+  "answer": {
+   "type": "integer",
+   "value": 10
+  },
+  "support": {
+   "table": "4a15e6ce-e08f-4af1-b6ef-03808ebbe59c",
+   "rows": "4-12, 14",
+   "fields": [
+    "ACTIVE",
+    "TRANSIT_LINE"
+   ]
+  },
+  "provenance": "machine_proposed"
+ },
+ {
+  "id": "res-18",
+  "split": "reserve",
+  "category": "aggregate",
+  "dataset": "transit-oriented-communities",
+  "question": "How many different transit lines appear in Toronto's Transit Oriented Communities dataset?",
+  "answer": {
+   "type": "integer",
+   "value": 7
+  },
+  "support": {
+   "table": "4a15e6ce-e08f-4af1-b6ef-03808ebbe59c",
+   "same_answer_in": [
+    "0b633153-5a61-4d42-a910-e0a0000f9129"
+   ],
+   "rows": "1-37",
+   "fields": [
+    "TRANSIT_LINE"
+   ]
+  },
+  "provenance": "machine_proposed"
+ }
+]
