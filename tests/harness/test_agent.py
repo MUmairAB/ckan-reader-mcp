@@ -1,21 +1,26 @@
 """The agent loop, driven by scripted models over a small frozen portal, through the scorer."""
 
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 import pytest
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ckan_reader_mcp.upstream.frozen import FrozenPortal
-from ckan_reader_mcp.upstream.portal import Portal
-from ckan_reader_mcp.upstream.snapshot import Snapshot
+from ckan_reader_mcp.upstream.portal import Portal, PortalReply
+from ckan_reader_mcp.upstream.snapshot import Snapshot, SnapshotError
 from eval.harness.agent import (
+    ARGUMENTS_TOO_DEEP,
     CALL_LIMIT,
     LIMIT_REACHED,
+    NESTING_LIMIT,
     RESULT_CHARACTERS,
     Model,
     Reply,
     RequestedCall,
+    ServerCrashError,
     WatchedPortal,
     answer_without_tools,
     attempt_question,
@@ -42,7 +47,7 @@ READ_PLACES = asks("read_rows", {"table": PLACES_TABLE})
 
 
 def reading_server(portal: Portal) -> MCPServer:
-    """Build a server with one tool that reads a table and one that returns too much."""
+    """Build a server with a tool that reads a table, one that says too much and one that fails."""
     server = MCPServer("reading", log_level=None)
 
     @server.tool()
@@ -57,6 +62,11 @@ def reading_server(portal: Portal) -> MCPServer:
     def ramble() -> str:
         """Return a long text."""
         return "word " * RESULT_CHARACTERS
+
+    @server.tool()
+    def crash() -> str:
+        """Fail in a way no tool should."""
+        raise KeyError("a mistake in the server")
 
     return server
 
@@ -107,7 +117,7 @@ async def test_a_model_sees_the_prompt_the_question_the_tools_and_each_result(
         },
         {"role": "tool", "tool_name": "read_rows", "content": transcript.calls[0].result},
     ]
-    assert [tool["function"]["name"] for tool in model.tools] == ["read_rows", "ramble"]
+    assert [tool["function"]["name"] for tool in model.tools] == ["read_rows", "ramble", "crash"]
     assert model.tools[0]["function"]["description"] == "Return a table's rows."
     assert model.tools[0]["function"]["parameters"]["required"] == ["table"]
 
@@ -133,6 +143,38 @@ async def test_arguments_without_names_are_not_sent(frozen: FrozenPortal) -> Non
     (call,) = transcript.calls
     assert (call.is_malformed, call.is_error, call.tables_read) == (True, True, ())
     assert "object of named values" in call.result
+
+
+def nested(levels: int) -> dict[str, Any]:
+    """Build arguments with the given number of levels, the outermost one included."""
+    inner: Any = PLACES_TABLE
+    for _ in range(levels - 1):
+        inner = [inner]
+    return {"table": inner}
+
+
+@pytest.mark.parametrize(
+    ("levels", "is_malformed"),
+    [(1, False), (NESTING_LIMIT, False), (NESTING_LIMIT + 1, True), (300, True)],
+)
+async def test_arguments_nested_too_deep_are_not_sent(
+    levels: int, is_malformed: bool, frozen: FrozenPortal
+) -> None:
+    model = FakeModel(Reply(calls=(RequestedCall("read_rows", nested(levels)),)), says("ANSWER: 1"))
+
+    transcript = await attempt(model, frozen)
+
+    (call,) = transcript.calls
+    assert call.is_malformed is is_malformed
+    assert (call.result == ARGUMENTS_TOO_DEEP) is is_malformed
+
+
+async def test_each_call_keeps_the_tables_it_read_itself(frozen: FrozenPortal) -> None:
+    model = FakeModel(READ_PLACES, asks("ramble"), READ_PLACES, says("ANSWER: 450"))
+
+    transcript = await attempt(model, frozen)
+
+    assert [call.tables_read for call in transcript.calls] == [(PLACES_TABLE,), (), (PLACES_TABLE,)]
 
 
 async def test_a_model_that_never_stops_is_stopped(frozen: FrozenPortal) -> None:
@@ -216,6 +258,26 @@ async def test_a_model_that_fails_raises_instead_of_being_scored(frozen: FrozenP
 
     with pytest.RaisesGroup(ConnectionError, allow_unwrapped=True, flatten_subgroups=True):
         await attempt(Unreachable(), frozen)
+
+
+async def test_a_portal_that_fails_raises_instead_of_being_scored(frozen: FrozenPortal) -> None:
+    class Damaged:
+        async def get(self, action: str, params: Mapping[str, str]) -> PortalReply:
+            raise SnapshotError("a table does not match its hash")
+
+    model = FakeModel(READ_PLACES, says("ANSWER: 450"))
+
+    with pytest.RaisesGroup(SnapshotError, allow_unwrapped=True, flatten_subgroups=True):
+        await attempt(model, Damaged())
+    assert len(model.conversations) == 1
+
+
+async def test_a_server_that_crashes_raises_instead_of_being_scored(frozen: FrozenPortal) -> None:
+    model = FakeModel(asks("crash"), says("ANSWER: 450"))
+
+    with pytest.RaisesGroup(ServerCrashError, allow_unwrapped=True, flatten_subgroups=True):
+        await attempt(model, frozen)
+    assert len(model.conversations) == 1
 
 
 async def test_without_tools_there_is_one_reply_and_nothing_looked_up() -> None:

@@ -13,10 +13,11 @@ class ToolCall:
     """One call a model made and what it got back.
 
     `arguments` are kept as the model wrote them. A call is malformed if it
-    names a tool that was not offered or its arguments are not a set of named
-    values. `tables_read` holds the tables the portal returned rows from while
-    the call ran, seen at the portal and not taken from the arguments, so that
-    it means the same for every set of tools.
+    names a tool that was not offered, or if its arguments are not a set of
+    named values or are nested too deep to send. `tables_read` holds the tables
+    whose rows the portal searched for the call, a mere count included. It is
+    seen at the portal and not taken from the arguments, so that it means the
+    same for every set of tools.
     """
 
     tool: str

@@ -4,8 +4,8 @@ The loop is the same for every condition: the same system prompt, the same
 number of calls, the same room for each result. Only the server differs. It
 gives the model the question's text and nothing else about the question.
 
-A failure of the harness, the server or the model's host raises. Such an
-attempt has no transcript, so it can be repeated but never scored.
+A failure of the harness, the portal, the server or the model's host raises.
+Such an attempt has no transcript, so it can be repeated but never scored.
 """
 
 from collections.abc import Mapping, Sequence
@@ -25,7 +25,11 @@ CALL_LIMIT = 8
 # they cut; the loop enforces it, so that it holds for error messages as well.
 RESULT_CHARACTERS = 4_000
 SYSTEM_PROMPT_FILE = Path(__file__).with_name("system_prompt.md")
+# The deepest arguments that mean anything here have four levels. The SDK fails
+# on its own somewhere between 250 and 300.
+NESTING_LIMIT = 20
 ARGUMENTS_NOT_NAMED = "Not run: the arguments must be an object of named values."
+ARGUMENTS_TOO_DEEP = f"Not run: the arguments are nested more than {NESTING_LIMIT} levels deep."
 LIMIT_REACHED = f"Not run: all {CALL_LIMIT} tool calls are used. Give your answer now."
 
 type Message = dict[str, Any]
@@ -66,16 +70,29 @@ class Model(Protocol):
         ...
 
 
+class ServerCrashError(Exception):
+    """A tool failed in a way its server did not foresee."""
+
+
 @dataclass
 class WatchedPortal:
-    """A portal that notes which tables rows were read from."""
+    """A portal that notes which tables were read, and whether it failed itself.
+
+    A server turns whatever goes wrong inside a tool into a result for the
+    model. The failure is kept here so that the loop can still stop for it.
+    """
 
     portal: Portal
     tables_read: list[str] = field(default_factory=list)
+    failure: Exception | None = None
 
     async def get(self, action: str, params: Mapping[str, str]) -> PortalReply:
-        """Pass a request on, and note the table if rows came back."""
-        reply = await self.portal.get(action, params)
+        """Pass a request on, and note the table if its rows were searched, even only to count."""
+        try:
+            reply = await self.portal.get(action, params)
+        except Exception as error:
+            self.failure = error
+            raise
         if action == "datastore_search" and reply.status == 200:
             self.tables_read.append(params.get("id") or params["resource_id"])
         return reply
@@ -172,23 +189,45 @@ def _as_message(reply: Reply) -> Message:
 async def _run(
     client: Client, watched: WatchedPortal, requested: RequestedCall, names: Sequence[str]
 ) -> ToolCall:
-    """Make one requested call and keep what came back, as the model will see it."""
-    has_named_arguments = isinstance(requested.arguments, dict)
+    """Make one requested call and keep what came back, as the model will see it.
+
+    Raises what the portal raised, or `ServerCrashError`: neither is the model's doing.
+    """
     tables_before = len(watched.tables_read)
-    if has_named_arguments:
+    text = _problem_with(requested.arguments)
+    is_unusable = is_error = text != ""
+    if not is_unusable:
         result = await client.call_tool(requested.tool, requested.arguments)
         text = "\n".join(block.text for block in result.content if isinstance(block, TextContent))
         is_error = bool(result.is_error)
-    else:
-        text, is_error = ARGUMENTS_NOT_NAMED, True
+        if watched.failure is not None:
+            raise watched.failure
+        # The SDK's whole message for a crash. A refusal says more after the name.
+        if is_error and text == f"Error executing tool {requested.tool}":
+            raise ServerCrashError(f"the tool {requested.tool} crashed; its server logged why")
     return ToolCall(
         tool=requested.tool,
         arguments=requested.arguments,
-        is_malformed=not has_named_arguments or requested.tool not in names,
+        is_malformed=is_unusable or requested.tool not in names,
         result=text[:RESULT_CHARACTERS],
         is_error=is_error,
         tables_read=tuple(watched.tables_read[tables_before:]),
     )
+
+
+def _problem_with(arguments: Any) -> str:
+    """Return why a tool cannot be called with these arguments; empty if it can."""
+    if not isinstance(arguments, dict):
+        return ARGUMENTS_NOT_NAMED
+    level: list[Any] = [arguments]
+    for _ in range(NESTING_LIMIT):
+        inside = [value for value in level if isinstance(value, dict | list)]
+        level = [
+            item
+            for value in inside
+            for item in (value.values() if isinstance(value, dict) else value)
+        ]
+    return ARGUMENTS_TOO_DEEP if any(isinstance(value, dict | list) for value in level) else ""
 
 
 def _total(counts: Sequence[int | None]) -> int | None:

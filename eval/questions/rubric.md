@@ -76,18 +76,18 @@ Each run that is not correct gets one label: the first in this list that applies
 
 | Label | Applies if |
 |---|---|
-| `malformed_tool_call` | The last call the model tried was not one: it named a tool that does not exist, its arguments were not a set of named values, or it was written out as text in the final message |
+| `malformed_tool_call` | The last call the model tried was not one: it named a tool that does not exist, its arguments were not a set of named values or were nested more than 20 levels deep, or it was written out as text in the final message |
 | `answered_without_looking` | The model gave an answer although no tool had returned anything but errors, or none was called |
 | `context_overflow` | The conversation, or a reply, was longer than the room the model had |
 | `step_limit` | The model asked for another call in its last reply, after the last call allowed had been answered |
 | `gave_up` | The final message has no answer line, or the line says that there is no answer |
-| `wrong_source` | No successful call read the supporting table; for a catalogue question, no result named the dataset |
+| `wrong_source` | No successful call searched the rows of the supporting table, be it only to count them; for a catalogue question, no result named the dataset |
 | `bad_arguments` | The right source was reached, but the last call before the answer was refused |
 | `wrong_answer` | None of the above: the right source was read and the answer is wrong |
 
 In the no-tools condition nothing can be looked up, so a wrong answer there is `answered_without_looking`.
 
-A run that ends because the harness or the model server failed is not a result. It is repeated, not labelled.
+A run that ends because the harness, the recorded portal, a tool's server or the model server failed is not a result. It is repeated, not labelled.
 
 ## Review
 
