@@ -47,9 +47,11 @@ from eval.harness.screening import (
     CONTACT_FIELDS,
     EMAIL_PLACEHOLDER,
     PRIVATE_RECORD_DATASETS,
+    WITHHELD_COLUMNS,
     holds_email_address,
     mask_email_addresses,
     personal_column,
+    published_fields,
 )
 
 PORTAL_NAME = "City of Toronto Open Data"
@@ -62,6 +64,13 @@ LICENCE = Licence(
     attribution=f"Contains information licensed under the {LICENCE_NAME}.",
 )
 NOTICE_FILE = "NOTICE.md"
+# The requests that read the catalogue and whole tables, by their parameters. No probe has these.
+PAGE_REQUESTS = frozenset(
+    {
+        ("package_search", frozenset({"rows", "sort", "start"})),
+        ("datastore_search", frozenset({"limit", "offset", "resource_id", "sort"})),
+    }
+)
 DEFAULT_ROW_CAP = 5000
 DEFAULT_BYTE_CAP = 500_000
 
@@ -113,10 +122,12 @@ def decide_table(work: Path, table: Table, *, row_cap: int, byte_cap: int) -> Re
     if (directory / FAILED_FILE).exists():
         return "it could not be read as a whole when the snapshot was recorded"
     if not (directory / COMPLETE_FILE).exists():
-        return personal_column_reason(sample["fields"]) or (
+        return personal_column_reason(published_fields(table.dataset_name, sample["fields"])) or (
             over_rows if sample["total"] > row_cap else over_bytes
         )
-    recorded = read_recorded_rows(directory, table.resource_id)
+    recorded = without_withheld_columns(
+        table.dataset_name, read_recorded_rows(directory, table.resource_id)
+    )
     if len(recorded.records) > row_cap:
         return over_rows
     if len(table_content(recorded)) > byte_cap:
@@ -124,6 +135,15 @@ def decide_table(work: Path, table: Table, *, row_cap: int, byte_cap: int) -> Re
     if holds_email_address(recorded.records):
         return "its rows contain e-mail addresses"
     return personal_column_reason(recorded.fields) or recorded
+
+
+def without_withheld_columns(dataset: str, table: RecordedTable) -> RecordedTable:
+    """Return a table without the columns that are not published."""
+    fields = published_fields(dataset, table.fields)
+    kept = [place for place, field in enumerate(table.fields) if field in fields]
+    return RecordedTable(
+        fields=fields, records=[[record[place] for place in kept] for record in table.records]
+    )
 
 
 def personal_column_reason(fields: list[dict[str, Any]]) -> str:
@@ -150,14 +170,25 @@ def write_gzip(path: Path, content: bytes) -> None:
 
 
 def recording_window(work: Path) -> tuple[datetime, datetime]:
-    """Return the times of the first and last request of the recording."""
+    """Return when the first and the last page of the catalogue and the tables were read.
+
+    The log also holds probes, which may be sent days later and are not in the snapshot.
+    """
     lines = (work / REQUEST_LOG_FILE).read_text(encoding="utf-8").splitlines()
-    times = [datetime.fromisoformat(json.loads(line)["at"]) for line in lines]
+    requests = [json.loads(line) for line in lines]
+    times = [
+        datetime.fromisoformat(request["at"])
+        for request in requests
+        if (request["action"], frozenset(request["params"])) in PAGE_REQUESTS
+    ]
     return min(times), max(times)
 
 
 def changes(row_cap: int, byte_cap: int) -> list[str]:
     """List every way the snapshot differs from what the portal served."""
+    withheld = "; ".join(
+        f"{dataset}: {', '.join(columns)}" for dataset, columns in WITHHELD_COLUMNS.items()
+    )
     return [
         f"Only datasets whose licence is {LICENCE.id} are included.",
         f"The fields {', '.join(CONTACT_FIELDS)} are removed from every dataset record.",
@@ -167,6 +198,8 @@ def changes(row_cap: int, byte_cap: int) -> list[str]:
         "whose name suggests contact details or a named person, tables whose rows contain "
         "e-mail addresses, tables whose rows are records about individual people, households "
         "or homes, and tables the portal could not serve.",
+        "Columns that name people, or that would show which single homes are subsidized, are "
+        f"left out of three tables ({withheld}).",
         "A resource is marked datastore_active only if its table is included.",
     ]
 

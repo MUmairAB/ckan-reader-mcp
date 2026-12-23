@@ -13,7 +13,7 @@ It imitates the live portal, including behaviour that looks like a defect. The m
 | `datastore_search_sql` | always 404, as on the live portal |
 | any other action | 400, the live portal's answer to an action it does not know |
 
-The records and tables are in `eval/snapshot/toronto/`, recorded on 20 December 2026. Its `NOTICE.md` gives the licence and what was left out.
+The records and tables are in `eval/snapshot/toronto/`, recorded on 20 December 2026, 3.6 MB compressed. Its `NOTICE.md` gives the licence and what was left out.
 
 ## How closely it agrees
 
@@ -42,6 +42,7 @@ uv run pytest tests/upstream/test_frozen_conformance.py
 - 528 datasets are present where the live portal had 557. The others do not carry the open licence. Counts, facets and search scores are lower or different accordingly.
 - A table the snapshot leaves out answers 404, and its resource is marked `datastore_active: false`.
 - Contact fields are missing from dataset records.
+- Three tables lack columns that name people or that would show which single homes are subsidized. The notice lists them. A request that names one is refused as an unknown column.
 - `datastore_info` gives `null` for the sizes of the table, its indexes and the database, and leaves out empty column labels.
 
 **Order**

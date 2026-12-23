@@ -7,6 +7,7 @@ from eval.harness.screening import (
     holds_email_address,
     mask_email_addresses,
     personal_column,
+    published_fields,
 )
 
 
@@ -60,6 +61,8 @@ def test_an_email_address_in_any_cell_is_found() -> None:
         "consultant_fullname",
         "Councillor",
         "WARD_COUNCILLOR",
+        "WARD_1_COUNSELLOR",
+        "Supplier Name",
         "PUBLIC_HEALTH_INSPECTOR",
         "Buyer Name",
         "Client Name",
@@ -84,7 +87,6 @@ def test_a_column_that_suggests_a_person_or_contact_details_is_named(name: str) 
         "AREA_NAME",
         "Establishment Name",
         "ANIMAL_NAME",
-        "Supplier Name",
         "OPERATOR_NAME",
         "Persons_Rescued",
         "EMPLOYEE_COUNT",
@@ -97,3 +99,12 @@ def test_a_column_that_suggests_a_person_or_contact_details_is_named(name: str) 
 )
 def test_other_columns_pass_the_screen(name: str) -> None:
     assert personal_column([{"id": name, "type": "text"}]) is None
+
+
+def test_withheld_columns_are_left_out_of_their_own_dataset_only() -> None:
+    fields = [{"id": name, "type": "text"} for name in ("_id", "BLD_TYPO", "geometry")]
+
+    published = published_fields("toronto-community-housing-data", fields)
+
+    assert [field["id"] for field in published] == ["_id", "BLD_TYPO"]
+    assert published_fields("street-trees", fields) == fields

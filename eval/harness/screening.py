@@ -3,8 +3,9 @@
 The portal's licence grants no right to personal information. Dataset records
 carry contact fields, which are removed. Some tables list people or their
 contact details, and some hold one row per person, household or home; those
-tables are left out whole. Both screens were written by reading this portal's
-tables, and both err on the side of leaving a table out.
+tables are left out whole. A few tables are useful without the columns that
+point to a person or a household; those columns are left out instead. All three
+screens were written by reading this portal's tables.
 """
 
 import re
@@ -24,8 +25,8 @@ EMAIL_PLACEHOLDER = "[email address removed]"
 # characters turned into one space, so "CONTACT_NAME" reads "contact name".
 PERSONAL_COLUMN = re.compile(
     r"e ?mail|phone|\bfax\b|contact|first ?name|last ?name|surname|full ?name"
-    r"|councillor|inspector|buyer|client name|artist name|owners rep|property owner"
-    r"|personal website|person ?id"
+    r"|councillor|counsellor|supplier|inspector|buyer|client name|artist name|owners rep"
+    r"|property owner|personal website|person ?id"
 )
 SEPARATORS = re.compile(r"[^a-z0-9]+")
 # Datasets whose tables passed the column screen but, on reading their rows,
@@ -45,6 +46,27 @@ PRIVATE_RECORD_DATASETS = frozenset(
         "properties-requiring-a-cultural-heritage-evaluation-report-under-opa-720",
     }
 )
+
+# Columns left out of a table that is otherwise kept, by dataset: suppliers, some
+# of whom are private persons; ward councillors; and what places a subsidized
+# household in one of the many buildings with a single home.
+WITHHELD_COLUMNS = {
+    "tobids-non-competitive-contracts": ("Supplier Name", "Supplier Address"),
+    "toronto-community-housing-data": ("PSTL_CODE", "MRKT_UNIT", "RGI_UNITS", "geometry"),
+    "traffic-control-devices": (
+        "WARD_1_COUNSELLOR",
+        "WARD_2_COUNSELLOR",
+        "WARD_3_COUNSELLOR",
+        "WARD_4_COUNSELLOR",
+        "WARD_COUNSELLORS",
+    ),
+}
+
+
+def published_fields(dataset: str, fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return the columns of a dataset's table that may be published."""
+    withheld = WITHHELD_COLUMNS.get(dataset, ())
+    return [field for field in fields if field.get("id") not in withheld]
 
 
 def mask_email_addresses(value: Any) -> Any:

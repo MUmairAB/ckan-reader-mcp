@@ -19,6 +19,7 @@ from eval.harness.screening import (
     CONTACT_FIELDS,
     EMAIL_ADDRESS,
     PRIVATE_RECORD_DATASETS,
+    WITHHELD_COLUMNS,
     holds_email_address,
     personal_column,
 )
@@ -117,3 +118,17 @@ def test_the_reviewed_list_of_private_record_datasets_names_real_datasets(
     names = {dataset["name"] for dataset in snapshot.datasets}
 
     assert names >= PRIVATE_RECORD_DATASETS
+
+
+def test_withheld_columns_are_gone_and_named_in_the_notice(snapshot: Snapshot) -> None:
+    notice = (SNAPSHOT_DIRECTORY / NOTICE_FILE).read_text(encoding="utf-8")
+    published = {
+        kept.dataset: {field["id"] for field in table.fields}
+        for resource_id, kept in snapshot.manifest.tables.items()
+        if kept.dataset in WITHHELD_COLUMNS and (table := snapshot.table(resource_id))
+    }
+
+    assert set(published) == set(WITHHELD_COLUMNS)
+    for dataset, columns in WITHHELD_COLUMNS.items():
+        assert not published[dataset] & set(columns)
+        assert f"{dataset}: {', '.join(columns)}" in notice

@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from eval.harness.polite_client import PoliteClient, Reply, build_http_client
-from eval.harness.screening import personal_column
+from eval.harness.screening import personal_column, published_fields
 
 OPEN_LICENCE_ID = "open-government-licence-toronto"
 CATALOGUE_PAGE_DATASETS = 100
@@ -203,7 +203,7 @@ def record_rows(client: PoliteClient, work: Path, *, max_rows: int, max_bytes: i
             not settled
             and sample["total"] <= max_rows
             and estimated_bytes(sample) <= max_bytes
-            and personal_column(sample["fields"]) is None
+            and personal_column(published_fields(table.dataset_name, sample["fields"])) is None
         ):
             record_table(client, directory, table.resource_id)
         report_progress("rows", number, len(tables))

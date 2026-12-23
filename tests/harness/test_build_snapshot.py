@@ -9,7 +9,7 @@ import pytest
 from ckan_reader_mcp.upstream.snapshot import Snapshot
 from eval.harness.build_snapshot import LICENCE, BuildError, build_snapshot, main
 from eval.harness.polite_client import TORONTO_API_BASE
-from eval.harness.record import OPEN_LICENCE_ID
+from eval.harness.record import OPEN_LICENCE_ID, REQUEST_LOG_FILE
 from eval.harness.screening import CONTACT_FIELDS, EMAIL_PLACEHOLDER
 from tests.harness.fake_portal import (
     BICYCLE_TABLE,
@@ -207,3 +207,20 @@ def test_the_command_builds_and_reports(
     assert main(["--work", str(recording), "--out", str(out)]) == 0
     assert capsys.readouterr().out == "7 datasets, 2 tables kept, 4 left out\n"
     assert json.loads((out / "manifest.json").read_bytes())["format"] == 1
+
+
+def test_probes_sent_later_do_not_move_the_end_of_the_recording(
+    recording: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    before = build_snapshot(recording, tmp_path_factory.mktemp("before"), **CAPS)
+    probe = {
+        "at": "2030-01-01T00:00:00+00:00",
+        "action": "datastore_search",
+        "params": {"resource_id": BICYCLE_TABLE, "limit": "0"},
+    }
+    with (recording / REQUEST_LOG_FILE).open("a", encoding="utf-8") as log:
+        log.write(json.dumps(probe) + "\n")
+
+    after = build_snapshot(recording, tmp_path_factory.mktemp("after"), **CAPS)
+
+    assert after.recorded_to == before.recorded_to
