@@ -53,14 +53,14 @@ Every answer has a reference script in `references/`, found by the question's `i
 
 ## Which answers are accepted
 
-The model is told to end its reply with a line `ANSWER: <value>`. The last such line is read. Bold, quotation marks and code marks around it are ignored. A reply without that line has no answer.
+The model is told to end its reply with a line `ANSWER: <value>`. The last such line with a value in it is read. Capital letters do not matter, and bold, quotation marks and code marks around it are ignored. A reply without that line has no answer.
 
 | Type | Accepted if |
 |---|---|
-| `integer` | The line holds exactly one number and it equals the value. `1,234`, `1234` and `1234.0` are the same number. Words around the number do not matter. A line that is only a number word from zero to twelve counts as that number |
+| `integer` | The line holds exactly one number, however often, and it equals the value. `1,234`, `1234` and `1234.0` are the same number. Words around the number do not matter. A line that is only a number word from zero to twelve counts as that number |
 | `number` | The same, and the difference from the value is at most the question's tolerance |
 | `text` | The whole line equals the value or one of the listed forms, ignoring case, punctuation, repeated spaces and a leading "the". `&` and "and" are the same |
-| `date` | The line holds exactly one date and it is the right day. Read are `2024-03-05`, `2024/03/05`, `March 5, 2024` and `5 March 2024`, with a time of day ignored. `03/05/2024` is not accepted, because it can mean two days |
+| `date` | The line holds exactly one date and it is the right day. Read are `2024-03-05`, `2024/03/05`, `March 5, 2024` and `5 March 2024`, also with a shortened month (`Mar`) or an ending (`5th`), with a time of day ignored. `03/05/2024` is not accepted, because it can mean two days |
 
 For every type, a line that equals one of the question's listed forms is accepted too. The forms exist for spellings a careful reader would call the same answer ("yearly" for "annually", "Drive" for "Dr"); they are fixed before a split is measured.
 
@@ -77,7 +77,7 @@ Each run that is not correct gets one label: the first in this list that applies
 | `malformed_tool_call` | The last call the model tried was not one: it named a tool that does not exist, its arguments were not a set of named values, or it was written out as text in the final message |
 | `answered_without_looking` | The model gave an answer although no tool had returned anything but errors, or none was called |
 | `context_overflow` | The conversation, or a reply, was longer than the room the model had |
-| `step_limit` | The model asked for another call after the last one allowed |
+| `step_limit` | The model asked for another call in its last reply, after the last call allowed had been answered |
 | `gave_up` | The final message has no answer line, or the line says that there is no answer |
 | `wrong_source` | No successful call read the supporting table; for a catalogue question, no result named the dataset |
 | `bad_arguments` | The right source was reached, but the last call before the answer was refused |
