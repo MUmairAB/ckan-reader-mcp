@@ -9,7 +9,6 @@ returns them in the order its search engine happens to hold them. A search
 option this module does not have is refused by name, never ignored.
 """
 
-import json
 import re
 from collections import Counter
 from collections.abc import Callable, Mapping
@@ -27,6 +26,7 @@ from ckan_reader_mcp.upstream.frozen.catalogue_query import CatalogueSyntaxError
 from ckan_reader_mcp.upstream.frozen.collation import sort_key
 from ckan_reader_mcp.upstream.frozen.parameters import (
     read_integer,
+    read_json,
     read_natural,
     read_row_count,
 )
@@ -105,7 +105,7 @@ def _engine_error(reason: str) -> RequestRefusedError:
 
 def _read_facet_fields(text: str, errors: dict[str, list[str]]) -> tuple[str, ...]:
     try:
-        fields = json.loads(text)
+        fields = read_json(text)
     except (ValueError, RecursionError):
         errors["facet.field"] = ["Could not parse as valid JSON", "Not a list"]
         return ()

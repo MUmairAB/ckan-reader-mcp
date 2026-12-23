@@ -58,7 +58,13 @@ uv run pytest tests/upstream/test_frozen_conformance.py
 - `datastore_search` with `language` set to anything but `english` or `simple`.
 - `package_search` with `defType`, `qf`, `mm`, `df`, `tie`, `bf`, `boost`, `qt`, `fq_list` or `extras`, with `fl=*`, with a facet on a text field, or with a fuzzy word, a loose phrase or a regular expression in the query.
 
-Each of these is refused with a message that names the option.
+Each of these is refused with a message that names the option. So are requests at the edge of what the search can do. How the live portal answers these was not observed:
+
+- a parameter longer than 2,000 characters; the longest one recorded has 210
+- a query of more than about 900 words, or with brackets nested that deep
+- `NaN`, `Infinity` or a number too large for a float inside a JSON parameter
+- a date filter that reaches outside the years 1 to 9999
+- a search weight that takes a score past 10^38
 
 **Simplified**
 

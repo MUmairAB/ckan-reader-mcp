@@ -275,12 +275,21 @@ def _least_optional(count: int) -> int:
     return count - 1 if count <= 5 else count * 80 // 100
 
 
+def _without_last_operators(text: str) -> str:
+    """Drop operators at the end, which have nothing to act on, from the space before them on."""
+    end = len(text)
+    while end and (text[end - 1].isspace() or text[end - 1] in "+-"):
+        end -= 1
+    while end < len(text) and not text[end].isspace():
+        end += 1
+    return text[:end] if len(text) - end > 1 else text
+
+
 def _plain_pieces(text: str) -> Iterator[_Piece]:
     """Split a plain text; quotes count only if every one has its partner."""
     if text.count('"') % 2:
         text = text.replace('"', " ")
-    # An operator at the end has nothing to act on and is dropped.
-    text = re.sub(r"\s+[-+\s]+$", "", text)
+    text = _without_last_operators(text)
     position = 0
     while position < len(text):
         character = text[position]

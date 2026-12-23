@@ -24,17 +24,23 @@ Column types handled are the ones the snapshot holds: text, the number types,
 """
 
 import json
+import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 from urllib.parse import urlencode
 
 from ckan_reader_mcp.upstream.frozen import text_search
 from ckan_reader_mcp.upstream.frozen.collation import sort_key
-from ckan_reader_mcp.upstream.frozen.parameters import is_true, read_integer, read_row_count
+from ckan_reader_mcp.upstream.frozen.parameters import (
+    is_true,
+    read_integer,
+    read_json,
+    read_row_count,
+)
 from ckan_reader_mcp.upstream.frozen.replies import (
     PortalFailureError,
     RequestRefusedError,
@@ -140,7 +146,8 @@ MONTHS = [
     "november",
     "december",
 ]
-SORT_CLAUSE = re.compile(r"(.+?)(?: +(asc|desc))?(?: nulls +(first|last) *)?", re.IGNORECASE)
+# A direction is looked for only where a run of spaces begins, not at each of them.
+SORT_CLAUSE = re.compile(r"(.+?)(?:(?<! ) +(asc|desc))?(?: nulls +(first|last) *)?", re.IGNORECASE)
 WHOLE_NUMBER_TEXT = re.compile(r"\s*[+-]?\d+\s*")
 NUMBER_TEXT = re.compile(r"\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*")
 CLOCK = r"(?:[T ]\s*(\d{1,2}):(\d{2})(?::(\d{2})(\.\d+)?)?)?\s*(?:Z|[+-]\d{2}(?::?\d{2})?)?"
@@ -293,7 +300,7 @@ def read_request(params: Mapping[str, str]) -> RowRequest:
         optional["offset"] = read_integer(params, "offset", errors)
     if "filters" in params:
         try:
-            optional["filters"] = json.loads(params["filters"])
+            optional["filters"] = read_json(params["filters"])
         except (ValueError, RecursionError):
             errors["filters"] = ["Cannot parse JSON"]
     if "q" in params:
@@ -317,7 +324,7 @@ def read_request(params: Mapping[str, str]) -> RowRequest:
 def _read_search_text(text: str) -> str | dict[str, Any]:
     """Return `q` as the portal reads it: per column if it is a JSON object, else as text."""
     try:
-        parsed = json.loads(text)
+        parsed = read_json(text)
     except (ValueError, RecursionError):
         return text
     return parsed if isinstance(parsed, dict) else text
@@ -439,7 +446,12 @@ def _number_test(column_type: str, value: Any) -> CellTest:
         raise query_refusal(f"operator does not exist: {NATIVE_TYPES[column_type]} = boolean")
     number = _read_number_text(column_type, value) if isinstance(value, str) else value
     if column_type in FLOAT_TYPES:
-        wanted = float(number)
+        try:
+            wanted = float(number)
+        except OverflowError:
+            wanted = math.inf
+        if math.isinf(wanted):
+            raise query_refusal(f'"{value}" is out of range for type {NATIVE_TYPES[column_type]}')
         return lambda cell: cell is not None and float(cell) == wanted
     exact = Decimal(str(number))
     return lambda cell: cell is not None and Decimal(str(cell)) == exact
@@ -459,7 +471,12 @@ def _read_number_text(column_type: str, text: str) -> int | float | Decimal:
         return float("nan")
     if not NUMBER_TEXT.fullmatch(text):
         raise query_refusal(f'invalid input syntax for type {native}: "{text}"')
-    return float(text) if column_type in FLOAT_TYPES else Decimal(text.strip())
+    if column_type in FLOAT_TYPES:
+        return float(text)
+    try:
+        return Decimal(text.strip())
+    except InvalidOperation:
+        raise query_refusal("value overflows numeric format") from None
 
 
 def _read_moment_text(column_type: str, text: str) -> str:

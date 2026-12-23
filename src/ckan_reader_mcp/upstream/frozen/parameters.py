@@ -1,10 +1,52 @@
 """Read query-string parameters the way the portal reads them, with its messages."""
 
+import json
+import math
 from collections.abc import Mapping
+from typing import Any, NoReturn
+
+from ckan_reader_mcp.upstream.frozen.replies import RequestRefusedError
 
 TRUE_WORDS = frozenset({"true", "yes", "t", "y", "1"})
 NOT_AN_INTEGER = "Invalid integer"
 NOT_NATURAL = "Must be a natural number"
+# The time some searches take grows with the square of a text's length. The
+# longest parameter among the recorded requests has 210 characters.
+MOST_CHARACTERS = 2_000
+TOO_LONG = f"The frozen portal reads at most {MOST_CHARACTERS:,} characters of a parameter"
+NOT_TEXT = "Not text that can be sent in a request"
+
+
+def check_texts(params: Mapping[str, str]) -> None:
+    """Refuse a parameter that is very long, or that no request could carry."""
+    errors: dict[str, list[str]] = {}
+    for name, value in params.items():
+        if max(len(name), len(value)) > MOST_CHARACTERS:
+            errors[name[:MOST_CHARACTERS]] = [TOO_LONG]
+            continue
+        try:
+            f"{name}{value}".encode()
+        except UnicodeEncodeError:
+            errors[name] = [NOT_TEXT]
+    if errors:
+        raise RequestRefusedError(errors)
+
+
+def read_json(text: str) -> Any:
+    """Read a parameter written as JSON; raise `ValueError` if it is not.
+
+    `NaN`, `Infinity` and a number too large for a float are not JSON values.
+    Python reads them all the same, and would write them back into the answer.
+    """
+
+    def refuse(constant: str) -> NoReturn:
+        raise ValueError(f"{constant} is not JSON")
+
+    def read_float(digits: str) -> float:
+        number = float(digits)
+        return number if math.isfinite(number) else refuse(digits)
+
+    return json.loads(text, parse_constant=refuse, parse_float=read_float)
 
 
 def is_true(text: str) -> bool:

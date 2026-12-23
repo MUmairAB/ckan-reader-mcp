@@ -6,11 +6,13 @@ from urllib.parse import urlsplit
 
 from ckan_reader_mcp.upstream.frozen import replies, rows
 from ckan_reader_mcp.upstream.frozen.catalogue import Catalogue
+from ckan_reader_mcp.upstream.frozen.parameters import check_texts
 from ckan_reader_mcp.upstream.portal import PortalReply
 from ckan_reader_mcp.upstream.snapshot import Snapshot
 
 # The recorded portal answers calls to this action with its "not found" page.
 BLOCKED_ACTION = "datastore_search_sql"
+TOO_DEEP = "The frozen portal cannot read a query with this many words or brackets"
 
 
 class FrozenPortal:
@@ -39,6 +41,7 @@ class FrozenPortal:
         if answer is None:
             return replies.unknown_action(action)
         try:
+            check_texts(params)
             return replies.success(self._api_base, action, answer(params))
         except replies.RequestRefusedError as refused:
             return replies.refusal(self._api_base, action, refused)
@@ -46,6 +49,10 @@ class FrozenPortal:
             return replies.not_found_page()
         except replies.PortalFailureError:
             return replies.server_error_page()
+        except RecursionError:
+            # Queries are read and searched one level at a time, about a thousand deep.
+            refused = replies.RequestRefusedError({"query": [TOO_DEEP]})
+            return replies.refusal(self._api_base, action, refused)
 
     def _table(self, resource_id: str) -> rows.Table:
         if resource_id not in self._tables:

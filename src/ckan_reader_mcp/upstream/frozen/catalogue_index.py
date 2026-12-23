@@ -12,15 +12,16 @@ is BM25 with the engine's defaults, on field lengths rounded the way the
 engine stores them.
 """
 
+import calendar
 import json
 import math
 import re
 import struct
 import unicodedata
 from collections import defaultdict
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import MAXYEAR, MINYEAR, datetime, timedelta
 from functools import cached_property, lru_cache
 from typing import Any
 
@@ -44,6 +45,8 @@ LENGTH_WEIGHT = 0.75
 TIE_SHARE = 0.1
 VALUE_GAP = 100
 MOST_TERMS_KEPT = 100_000
+# Scores are written in single precision, which ends a little above this.
+HIGHEST_SCORE = 1e38
 
 # Dataset fields of CKAN itself; every other field is one the portal added.
 CORE_FIELDS = frozenset(
@@ -76,6 +79,7 @@ CORE_FIELDS = frozenset(
 DATE_FIELDS = ("metadata_created", "metadata_modified")
 
 type Scores = dict[int, float]
+type TextTest = Callable[[str], bool]
 
 
 @lru_cache(maxsize=MOST_TERMS_KEPT)
@@ -195,12 +199,9 @@ class _TextField:
                 found[dataset] = count
         return self._score(found, sum(self._weight(term) for term in terms))
 
-    def find_pattern(self, pattern: re.Pattern[str]) -> set[int]:
+    def find_all(self, is_wanted: TextTest) -> set[int]:
         return {
-            dataset
-            for term, places in self.places.items()
-            if pattern.fullmatch(term)
-            for dataset in places
+            dataset for term, places in self.places.items() if is_wanted(term) for dataset in places
         }
 
 
@@ -220,11 +221,11 @@ class _ExactField:
         holders = self.holders.get(value, set())
         return dict.fromkeys(holders, _rarity(self.filled, len(holders))) if holders else {}
 
-    def find_pattern(self, pattern: re.Pattern[str]) -> set[int]:
+    def find_all(self, is_wanted: TextTest) -> set[int]:
         return {
             dataset
             for value, holders in self.holders.items()
-            if pattern.fullmatch(value)
+            if is_wanted(value)
             for dataset in holders
         }
 
@@ -258,8 +259,11 @@ class _Moment:
             raise CatalogueSyntaxError(f"Invalid Date Math String:'{text}'")
         moment = self.now
         for step in steps:
-            moment = _round_down(moment, step[1:]) if step[0] == "/" else _moved(moment, step)
-        return moment.strftime("%Y-%m-%dT%H:%M:%S.%f")
+            try:
+                moment = _round_down(moment, step[1:]) if step[0] == "/" else _moved(moment, step)
+            except OverflowError:
+                raise CatalogueSyntaxError(f"Date out of range:'{text}'") from None
+        return moment.isoformat(timespec="microseconds")
 
 
 def _round_down(moment: datetime, unit: str) -> datetime:
@@ -272,6 +276,7 @@ def _round_down(moment: datetime, unit: str) -> datetime:
 
 
 def _moved(moment: datetime, step: str) -> datetime:
+    """Move a time by a step such as `-3MONTHS`; raise `OverflowError` if no year is that far."""
     count = int(re.sub(r"[A-Z]+", "", step))
     if "DAY" in step:
         return moment + timedelta(days=count)
@@ -279,13 +284,53 @@ def _moved(moment: datetime, step: str) -> datetime:
         return moment + timedelta(hours=count)
     months = moment.year * 12 + moment.month - 1 + count * (12 if "YEAR" in step else 1)
     year, month = divmod(months, 12)
-    day = moment.day
-    while True:
-        try:
-            return moment.replace(year=year, month=month + 1, day=day)
-        except ValueError:
-            # The month is shorter; its last day is meant.
-            day -= 1
+    if not MINYEAR <= year <= MAXYEAR:
+        raise OverflowError
+    # In a shorter month its last day is meant.
+    last_day = calendar.monthrange(year, month + 1)[1]
+    return moment.replace(year=year, month=month + 1, day=min(moment.day, last_day))
+
+
+def _wildcard_test(pattern: str) -> TextTest:
+    """Build the test for a pattern in which `*` is any text and `?` any one character.
+
+    The parts between the stars are looked for one after the other, each at its
+    first place after the part before it. Nothing is tried twice, so a pattern
+    of many stars takes no longer than one of few.
+    """
+    parts: list[list[str]] = [[]]
+    for piece in re.findall(r"\\.|.", pattern, re.DOTALL):
+        if piece == "*":
+            parts.append([])
+        else:
+            parts[-1].append("." if piece == "?" else re.escape(piece[-1]))
+    if len(parts) == 1:
+        whole = re.compile("".join(parts[0]), re.DOTALL)
+        return lambda text: whole.fullmatch(text) is not None
+    head, *middle, tail = parts
+    start = re.compile("".join(head), re.DOTALL)
+    end = re.compile("".join(tail), re.DOTALL)
+    searches: list[tuple[int, re.Pattern[str]]] = []
+    for part in filter(None, middle):
+        # Any characters a part begins with only move the place to look from.
+        exact = next((place for place, piece in enumerate(part) if piece != "."), len(part))
+        searches.append((exact, re.compile("".join(part[exact:]), re.DOTALL)))
+
+    def is_wanted(text: str) -> bool:
+        found = start.match(text)
+        if found is None:
+            return False
+        position = found.end()
+        for skipped, search in searches:
+            position += skipped
+            found = search.search(text, position) if position <= len(text) else None
+            if found is None:
+                return False
+            position = found.end()
+        last = len(text) - len(tail)
+        return last >= position and end.match(text, last) is not None
+
+    return is_wanted
 
 
 class CatalogueIndex:
@@ -367,7 +412,10 @@ class CatalogueIndex:
 
     def search(self, query: Query) -> Scores:
         """Return the datasets a query finds, by their place in the catalogue, with scores."""
-        return self._find(query) or {}
+        scores = self._find(query) or {}
+        if not all(score < HIGHEST_SCORE for score in scores.values()):
+            raise CatalogueSyntaxError("The frozen portal does not support weights this large")
+        return scores
 
     def _find(self, query: Query) -> Scores | None:
         """Search; None means the query looks for nothing at all and is left out of its group."""
@@ -415,12 +463,8 @@ class CatalogueIndex:
     def _find_pattern(self, query: Wildcard) -> Scores:
         text_field = self.text_field(query.field)
         pattern = query.pattern if text_field is None else query.pattern.lower()
-        pieces = re.findall(r"\\.|.", pattern, re.DOTALL)
-        wild = {"*": ".*", "?": "."}
-        expression = "".join(wild.get(piece) or re.escape(piece[-1]) for piece in pieces)
         field = text_field or self.exact_field(query.field)
-        found = field.find_pattern(re.compile(expression, re.DOTALL))
-        return dict.fromkeys(found, 1.0)
+        return dict.fromkeys(field.find_all(_wildcard_test(pattern)), 1.0)
 
     def _find_between(self, query: Between) -> Scores:
         low, high = query.low, query.high
