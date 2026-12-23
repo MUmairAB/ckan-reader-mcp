@@ -45,15 +45,21 @@ def find_dataset(words: str) -> Step[str]:
     return json.loads(text)["result"]["results"][0]["name"]
 
 
-def find_table(words: str, table_name: str = "") -> Step[str]:
-    """Search for a dataset and return the ID of its first table, or of the one named."""
+def covers(name: str, year: int) -> bool:
+    """Say whether a table's name gives a span of years with this one in it."""
+    years = [int(digits) for digits in re.findall(r"[0-9]{4}", name)]
+    return bool(years) and min(years) <= year <= max(years)
+
+
+def find_table(words: str, year: int | None = None) -> Step[str]:
+    """Search for a dataset and return the ID of its first table, or of the one for a year."""
     text = yield call("package_search", q=words, fl="title,res_name,res_url", rows=1)
     # The two lists run in parallel. A cut result can end inside the second.
     resources = zip(list_in(text, "res_name"), list_in(text, "res_url"), strict=False)
     tables = [
         address.group(1)
         for name, url in resources
-        if table_name in name and (address := TABLE_ADDRESS.search(url))
+        if (year is None or covers(name, year)) and (address := TABLE_ADDRESS.search(url))
     ]
     return tables[0]
 
@@ -96,7 +102,7 @@ def read_column(table: str, column: str, rows_a_page: int, **params: Any) -> Ste
 
 
 def dev_01() -> Step[Any]:
-    table = yield from find_table(COUNCIL, "2010-2014")
+    table = yield from find_table(COUNCIL, year=2011)
     yield from look_at(table)
     meeting = {"Decision Body": "Executive Committee", "Meeting Date": "2011-09-19T00:00:00"}
     (row,) = yield from read(table, filters=meeting)
@@ -104,14 +110,14 @@ def dev_01() -> Step[Any]:
 
 
 def dev_02() -> Step[Any]:
-    table = yield from find_table(COUNCIL, "2014-2018")
+    table = yield from find_table(COUNCIL, year=2018)
     yield from look_at(table)
     rows = yield from read(table, sort="No. of Communications desc", limit=2)
     return rows[0]["Decision Body"]
 
 
 def dev_03() -> Step[Any]:
-    table = yield from find_table(COUNCIL, "2010-2014")
+    table = yield from find_table(COUNCIL, year=2010)
     yield from look_at(table)
     rows = yield from read(table, sort="Total Session Hours (closed) desc", limit=2)
     return (yield from count(table, {"Decision Body": rows[0]["Decision Body"]}))
@@ -206,7 +212,7 @@ def dev_15() -> Step[Any]:
 
 
 def dev_16() -> Step[Any]:
-    return (yield from read_record(SCHOOLS, r"more complete \[(.+?)\]"))
+    return (yield from read_record(SCHOOLS, r"more complete \[(.+?) dataset\]"))
 
 
 def dev_17() -> Step[Any]:

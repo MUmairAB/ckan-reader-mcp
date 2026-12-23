@@ -43,13 +43,29 @@ async def test_the_server_has_one_read_only_tool() -> None:
     assert set(tool.input_schema["properties"]) == {"action", "params"}
 
 
-async def test_a_short_answer_is_the_portals_own_text() -> None:
-    text, is_error = await ask("datastore_search", ONE_ROW)
+@pytest.mark.parametrize(
+    ("action", "params"),
+    [
+        ("datastore_search", {"resource_id": LICENCES_TABLE, "limit": "1"}),
+        ("datastore_info", {"id": LICENCES_TABLE}),
+        ("resource_show", {"id": LICENCES_TABLE}),
+        ("package_search", {"q": "bicycle", "rows": "3", "fl": "name"}),
+        ("package_list", {"limit": "3"}),
+        ("datastore_search", {"resource_id": LICENCES_TABLE, "sort": "MONTH"}),
+        ("package_show", {"id": "no-such-dataset"}),
+        ("package_delete", {}),
+    ],
+)
+async def test_the_portals_own_words_are_passed_on_and_no_others(
+    action: str, params: dict[str, str]
+) -> None:
+    reply = await toronto_portal().get(action, params)
+    status = "" if reply.status == 200 else f"HTTP {reply.status}\n"
 
-    assert not is_error
-    assert text == await portal_says(
-        "datastore_search", {"resource_id": LICENCES_TABLE, "limit": "1"}
-    )
+    text, is_error = await ask(action, params)
+
+    assert text == status + reply.body.decode()
+    assert is_error is (reply.status != 200)
 
 
 async def test_a_long_answer_is_cut_to_the_size_allowed_and_says_so() -> None:
@@ -218,9 +234,14 @@ async def test_every_action_the_description_lists_is_answered() -> None:
         assert not is_error, text
 
 
-async def test_the_total_is_given_without_any_row() -> None:
-    text, _ = await ask("datastore_search", {"resource_id": LICENCES_TABLE, "limit": 0})
+async def test_a_count_without_any_row_is_given_and_is_a_reading_of_the_table() -> None:
+    request = {"resource_id": LICENCES_TABLE, "limit": 0}
+    watched = WatchedPortal(toronto_portal())
 
-    result = json.loads(text)["result"]
+    async with Client(build_passthrough_server(watched)) as client:
+        await client.call_tool(TOOL_NAME, {"action": "datastore_search", "params": request})
+    result = await result_of("datastore_search", **request)
+
     assert result["records"] == []
     assert result["total"] == 588
+    assert watched.tables_read == [LICENCES_TABLE]

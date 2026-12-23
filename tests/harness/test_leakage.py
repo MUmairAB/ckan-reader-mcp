@@ -2,8 +2,9 @@
 
 What a model can read is the system prompt, the tools' names, descriptions and
 parameters, the question, and the results of its calls. The first three are
-collected here as a model gets them. Results come from the snapshot and from
-the servers' own messages.
+collected here as a model gets them. Results come from the snapshot, which the
+baseline passes on as it is (`test_passthrough.py`), and from the messages of
+the loop, the servers and the frozen portal, which are provoked here.
 """
 
 import ast
@@ -15,15 +16,21 @@ from mcp.server import MCPServer
 
 from ckan_reader_mcp.upstream.portal import Portal
 from eval.harness.agent import (
+    ARGUMENTS_NOT_NAMED,
+    ARGUMENTS_TOO_DEEP,
     CALL_LIMIT,
+    LIMIT_REACHED,
+    NESTING_LIMIT,
     RESULT_CHARACTERS,
+    Reply,
+    RequestedCall,
     WatchedPortal,
     answer_without_tools,
     attempt_question,
 )
-from eval.harness.passthrough import TOOL_NAME, build_passthrough_server
+from eval.harness.passthrough import MISPLACED, TOOL_NAME, build_passthrough_server
 from eval.harness.questions import SPLITS, Question, load_questions
-from eval.harness.scoring import is_mentioned, numbers_in
+from eval.harness.scoring import NUMBER_WORDS, is_mentioned, numbers_in, plain_text
 from tests.harness.fake_models import FakeModel, asks, says
 from tests.support.recorded_answers import PROJECT_ROOT, toronto_portal, toronto_snapshot
 
@@ -33,6 +40,9 @@ QUESTIONS = [question for split in SPLITS for question in load_questions(split)]
 SERVERS: dict[str, Callable[[Portal], MCPServer]] = {"passthrough": build_passthrough_server}
 # The numbers the standing text may hold: limits, page sizes and offsets.
 STATED_LIMITS = {0, CALL_LIMIT, 100, RESULT_CHARACTERS}
+# Beside those, messages may hold the statuses of refusals, the depth allowed, a
+# count of one wrong argument, and the 3 in the addresses of the portal's API.
+MESSAGE_NUMBERS = STATED_LIMITS | {NESTING_LIMIT, 400, 403, 404, 409, 1, 3}
 QUESTION_MARK = "<the question>"
 each_server = pytest.mark.parametrize("build_server", SERVERS.values(), ids=SERVERS)
 
@@ -109,6 +119,44 @@ async def test_the_only_numbers_given_are_limits(
     standing = given.replace(json.dumps(question.question, ensure_ascii=False), QUESTION_MARK)
 
     assert {int(number) for number in numbers_in(standing)} <= STATED_LIMITS
+    assert NUMBER_WORDS.keys() & set(plain_text(standing).split()) <= {"one"}
+
+
+async def test_no_message_about_a_failed_call_says_more_than_what_failed() -> None:
+    nested: dict[str, object] = {}
+    for _ in range(NESTING_LIMIT):
+        nested = {"params": nested}
+    table = QUESTIONS[0].support.table
+    failing: list[tuple[str, object, str]] = [
+        (TOOL_NAME, ["package_list"], ARGUMENTS_NOT_NAMED),
+        (TOOL_NAME, nested, ARGUMENTS_TOO_DEEP),
+        ("open_table", {}, "Unknown tool: open_table"),
+        (TOOL_NAME, {"action": "package_list", "limit": 100}, f"{MISPLACED} limit"),
+        (TOOL_NAME, {"params": {}}, "Field required"),
+        (TOOL_NAME, {"action": "package_delete"}, "Action name not known"),
+        (TOOL_NAME, {"action": "datastore_search"}, "Missing value"),
+        (
+            TOOL_NAME,
+            {"action": "datastore_search", "params": {"resource_id": table, "sort": "x"}},
+            "invalid value",
+        ),
+        (TOOL_NAME, {"action": "package_list"}, LIMIT_REACHED),
+    ]
+    assert len(failing) == CALL_LIMIT + 1
+    calls = Reply(calls=tuple(RequestedCall(tool, arguments) for tool, arguments, _ in failing))
+    model = FakeModel(calls, says("ANSWER: 0"))
+    watched = WatchedPortal(toronto_portal())
+
+    await attempt_question(model, "Where?", build_passthrough_server(watched), watched)
+
+    messages = [message["content"] for message in model.conversations[-1][-len(failing) :]]
+    for message, (_, _, says_so) in zip(messages, failing, strict=True):
+        assert says_so in message
+        # The address of the validation library's page has its version in it.
+        own_words = message.partition("    For further information")[0]
+        assert evaluator_material(own_words) == []
+        assert {int(number) for number in numbers_in(own_words)} <= MESSAGE_NUMBERS
+        assert NUMBER_WORDS.keys() & set(plain_text(own_words).split()) == set()
 
 
 def test_the_snapshot_holds_no_question() -> None:

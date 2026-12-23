@@ -1,7 +1,9 @@
 """The scripted callers answer the development questions, using only what they were shown."""
 
 import ast
+import inspect
 import json
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -21,6 +23,7 @@ pytestmark = pytest.mark.anyio
 RESULT_FILE = PROJECT_ROOT / "eval" / "results" / "passthrough-ceiling-development.json"
 DEVELOPMENT = load_questions("development")
 each_question = pytest.mark.parametrize("question", DEVELOPMENT, ids=lambda question: question.id)
+PAGE_SIZES = {"150", "200"}
 # Values a caller writes in the table's own form, which its first look showed.
 REWRITTEN = {"2011-09-19T00:00:00": "19 September 2011", "2015-06": "June 2015"}
 
@@ -75,6 +78,18 @@ def test_no_answer_is_written_down_in_a_caller() -> None:
     for question in DEVELOPMENT:
         spellings = (str(question.answer.value), *question.answer.forms)
         assert not written & {plain_text(spelling) for spelling in spellings}
+
+
+@each_question
+def test_a_caller_starts_only_from_what_the_question_says(question: Question) -> None:
+    """The years, dates and codes written into a caller stand in its question."""
+    source = ast.parse(inspect.getsource(passthrough.CALLERS[question.id]))
+    constants = [node.value for node in ast.walk(source) if isinstance(node, ast.Constant)]
+    years = {str(value) for value in constants if isinstance(value, int) and value > CALL_LIMIT}
+    values = {value for value in constants if isinstance(value, str) and re.search("[0-9]", value)}
+
+    for value in (years - PAGE_SIZES) | values:
+        assert REWRITTEN.get(value, value) in question.question
 
 
 async def test_a_caller_that_reads_the_wrong_place_is_marked_wrong() -> None:
