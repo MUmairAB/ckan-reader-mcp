@@ -1,3 +1,4 @@
-# Snapshot files are published exactly as built: no line-ending conversion.
+# Recorded files are published exactly as built: no line-ending conversion.
 eval/snapshot/** -text
+tests/fixtures/toronto/** -text
 *.gz binary
