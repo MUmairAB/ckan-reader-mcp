@@ -54,9 +54,11 @@ A result is at most 4,000 characters of JSON. If something was left out, the res
 | Columns listed per call | 50 |
 | Rows per call | 0 to 50, fewer if they do not fit |
 | Text in a cell | 200 characters, less if no row would fit otherwise |
+| Groups per calculation | 1 to 50, fewer if they do not fit |
+| Name of a group | 400 characters, less if no group would fit otherwise |
 | Rows read for a calculation | 100,000, within 60 seconds |
 
-A calculation covers every matching row or is refused. It is never an estimate. A table longer than one page is read anew for each calculation. If its number of rows changes in between, nothing is calculated; a change that leaves the number the same is not noticed.
+A calculation reads every matching row or is refused. It is never an estimate. Rows without a value, and rows whose value is no plain number, are left out, and the result says how many of each there are. A table longer than one page is read anew for each calculation. If its number of rows changes in between, nothing is calculated; a change that leaves the number the same is not noticed.
 
 ## Known limits
 
@@ -66,8 +68,8 @@ A calculation covers every matching row or is refused. It is never an estimate. 
 - A filter compares whole values, upper and lower case included. It can look for an empty text but not for null.
 - In a column of dates with times, a filter with a date alone matches midnight of that day only. If no row matches, or the table's first rows show other times of day, the result says so.
 - A column whose name contains a comma or a quotation mark cannot be sorted by, because the portals offer no way to name it. It can be read and calculated with.
-- Many tables hold numbers and dates as text. Numbers in a text column sort as text, and the result says so if it has seen one. A calculation reads them as numbers if at least half of the column's values are numbers, and reports how many it left out.
-- Many Toronto tables hold the word `None` where a value is missing. It is shown as it is, with a note, and calculations leave it out.
+- Many tables hold numbers and dates as text. Numbers in a text column sort as text, and the result says so if it has seen one. A calculation reads them as numbers if at least half of the column's values are plain numbers. Values such as `$5` or `<5` are not read, so a sum or a maximum does not cover them.
+- Many Toronto tables hold the word `None` where a value is missing. It is shown as it is, with a note, and calculations leave it out. Used as a group, it is one of the groups that are counted.
 - Files that a portal does not offer as a table, such as PDF documents or maps, cannot be read. Canada's catalogue had 6,491 tables for its 48,596 datasets on 20 December 2026, and a search cannot be limited to datasets that have one.
 - Canadian titles and descriptions are the ones the portal gives by default. Some of its names and columns are in English and French together.
 

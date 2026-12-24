@@ -1,12 +1,14 @@
 """Calculate one figure from all matching rows of a table.
 
 The portals offer no way to add up or average a column. So the rows are read,
-only the columns needed, and the figure is worked out here. It is exact or it
-is not given: a table with more rows than one call may read is refused.
+only the columns needed, and the figure is worked out here. It is never an
+estimate: a table with more rows than one call may read is refused. Rows
+without a value, and rows whose value is no plain number, are left out, and
+the result says how many of each there are.
 """
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal, localcontext
@@ -15,7 +17,7 @@ from typing import Any
 import anyio
 
 from ckan_reader_mcp import arguments
-from ckan_reader_mcp.bounds import largest_that_fits, shown_cell
+from ckan_reader_mcp.bounds import cell_text, checked, is_cut, largest_that_fits, shown_cell
 from ckan_reader_mcp.catalog import dataset_source
 from ckan_reader_mcp.errors import (
     AnswerTooLargeError,
@@ -31,14 +33,14 @@ from ckan_reader_mcp.tables import (
     DATE,
     INTEGER,
     MISSING_TEXT,
-    MISSING_TEXT_NOTE,
     NUMBER,
-    NUMBER_TEXT,
     TEXT,
     TIMESTAMP,
     OpenTable,
     Row,
     check_filters,
+    is_number_text,
+    notes_on_dates,
     open_table,
 )
 from ckan_reader_mcp.upstream.ckan import CkanClient, RowQuery, can_be_listed
@@ -52,7 +54,10 @@ SCAN_SECONDS = 60.0
 SCAN_BYTES = 64 * 1024 * 1024
 DEFAULT_GROUPS = 10
 MOST_GROUPS = 50
-GROUP_CHARACTERS = 100
+# How long a group's name may be, tried in turn until at least one group fits. A
+# whole name can be used as a filter, so it comes before a larger number of groups.
+GROUP_CHARACTERS = (400, 100)
+CUT_GROUPS_NOTE = "Group names that end with … were cut and cannot be used as a filter."
 COUNT = "count"
 SUM = "sum"
 AVERAGE = "average"
@@ -66,6 +71,7 @@ AVERAGE_DIGITS = 12
 # Months and dates written so that their order as text is their order in time.
 DATE_TEXT = re.compile(r"\d{4}-\d{2}(?:-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?)?", re.ASCII)
 
+# Reads a cell that holds something; None if a figure cannot be worked out with it.
 type Reader = Callable[[Any], Any]
 
 
@@ -85,10 +91,15 @@ async def aggregate_table(
     group_by: Any = None,
     filters: Any = None,
     top: Any = DEFAULT_GROUPS,
+    offset: Any = 0,
 ) -> Aggregate:
-    """Count, add up, average, or find the lowest or highest value, for all rows or per group."""
+    """Count, add up, average, or find the lowest or highest value, for all rows or per group.
+
+    Groups come with the highest figure first, `top` of them from the one at `offset`.
+    """
     operation = arguments.one_of("operation", operation, OPERATIONS)
     top = arguments.whole_number("top", top, 1, MOST_GROUPS)
+    offset = arguments.offset(offset)
     if operation != COUNT and column in (None, ""):
         raise ArgumentError("column", f"is needed for {operation}: name the column to use.")
     table = await open_table(client, table_id)
@@ -107,13 +118,19 @@ async def aggregate_table(
 
     read = _value_reader(table, operation, measured, rows)
     tallies: dict[Any, _Tally] = {}
+    missing = unreadable = 0
     for row in rows:
         tally = tallies.setdefault(_group_key(row, grouping), _Tally())
         tally.rows += 1
-        value = read(row.get(measured)) if measured is not None else row
-        if value is not None:
+        cell = _present(row.get(measured)) if measured is not None else row
+        if cell is None:
+            missing += 1
+            continue
+        value = read(cell)
+        if value is None:
+            unreadable += 1
+        else:
             tally.values.append(value)
-    used = sum(len(tally.values) for tally in tallies.values()) if needed else total
 
     notes = []
     if total == 0:
@@ -121,11 +138,16 @@ async def aggregate_table(
             "No row matches the filters. A filter matches a whole value, upper and lower case "
             "included."
         )
-    elif used < total:
-        kind = "value" if operation == COUNT else "usable value"
+    notes += notes_on_dates(table, wanted, total)
+    if missing:
+        notes.append(f"{missing:,} of {total:,} rows have no value in column and are left out.")
+    if unreadable:
         notes.append(
-            f"{total - used:,} of {total:,} rows have no {kind} in column and are left out."
+            f"{unreadable:,} of {total:,} rows hold something other than a plain number in column, "
+            "such as $5 or <5. They are left out, so the true figure may differ."
         )
+    if offset and grouping is None:
+        notes.append("offset has no effect without group_by.")
     source = dataset_source(client.settings, table.dataset, retrieved_at)
     result = Aggregate(
         operation=operation,
@@ -134,18 +156,17 @@ async def aggregate_table(
         value=None,
         groups=[],
         group_count=0,
+        next_offset=None,
         rows=total,
-        rows_used=used,
+        rows_used=total - missing - unreadable,
         notes=notes,
         source=source,
     )
-    if grouping is None:
-        if not needed:
-            return result.model_copy(update={"value": total})
-        whole = tallies.get(None, _Tally())
-        return result.model_copy(update={"value": _figure(operation, whole.values)})
-    groups = _ranked(operation, tallies)
-    return _fitted_groups(result, groups, min(top, len(groups)))
+    if grouping is not None:
+        return _fitted_groups(result, _ranked(operation, tallies), top, offset)
+    whole = tallies.get(None, _Tally())
+    figure = _figure(operation, whole.values) if needed else total
+    return checked(result.model_copy(update={"value": figure}))
 
 
 async def _read_all(client: CkanClient, query: RowQuery) -> tuple[int, list[Row], datetime]:
@@ -186,11 +207,11 @@ async def _read_all(client: CkanClient, query: RowQuery) -> tuple[int, list[Row]
 
 
 def _group_key(row: Row, grouping: str | None) -> Any:
-    """Return the value a row is grouped under. A value that is no scalar is taken as text."""
+    """Return the value a row is grouped under; one that is no scalar is taken as text."""
     if grouping is None:
         return None
     value = row.get(grouping)
-    return value if value is None or isinstance(value, str | int | float) else str(value)
+    return value if value is None or isinstance(value, str | int | float) else cell_text(value)
 
 
 def _value_reader(
@@ -198,13 +219,13 @@ def _value_reader(
 ) -> Reader:
     """Choose how a column's cells are read; refuse a column the operation cannot use."""
     if measured is None or operation == COUNT:
-        return _present
+        return _as_it_is
     kind = table.type_of(measured)
     if kind in (INTEGER, NUMBER):
         return _number
     is_range = operation in (MINIMUM, MAXIMUM)
     if kind in (DATE, TIMESTAMP) and is_range:
-        return _present
+        return _as_it_is
     if kind == TEXT:
         # Figures are often stored as text. A column counts as one of numbers if
         # at least half of its values are; the others are reported as left out.
@@ -213,7 +234,7 @@ def _value_reader(
         if numbers >= len(present) / 2:
             return _number
         if is_range and all(DATE_TEXT.fullmatch(str(value)) for value in present):
-            return _present
+            return _as_it_is
     if kind == BOOLEAN or not is_range:
         raise ArgumentError("column", f"{operation} needs a column that holds numbers.")
     raise ArgumentError("column", f"{operation} needs a column that holds numbers or dates.")
@@ -224,12 +245,16 @@ def _present(cell: Any) -> Any:
     return None if cell in (None, "", MISSING_TEXT) else cell
 
 
+def _as_it_is(cell: Any) -> Any:
+    return cell
+
+
 def _number(cell: Any) -> Decimal | None:
     """Read a cell as an exact number; None if it is not one."""
     if isinstance(cell, int | float) and not isinstance(cell, bool):
         number = Decimal(str(cell))
         return number if number.is_finite() else None
-    if isinstance(cell, str) and NUMBER_TEXT.fullmatch(cell):
+    if is_number_text(cell):
         return Decimal(cell.strip().replace(",", ""))
     return None
 
@@ -258,38 +283,76 @@ def _plain(value: Any) -> Any:
     return int(value) if value == value.to_integral_value() else float(value)
 
 
-def _ranked(operation: str, tallies: dict[Any, _Tally]) -> list[Group]:
-    """Return the groups by their figure, highest first; those without one come last."""
+def _ranked(operation: str, tallies: Mapping[Any, _Tally]) -> list[Group]:
+    """Return the groups, by their whole names, with the highest figure first.
+
+    Those without a figure come last. Groups with the same figure come by name.
+    """
     groups = [
-        Group(
-            group=shown_cell(key, GROUP_CHARACTERS),
-            value=_figure(operation, tally.values),
-            rows=tally.rows,
-        )
+        Group(group=key, value=_figure(operation, tally.values), rows=tally.rows)
         for key, tally in tallies.items()
     ]
+    groups.sort(key=lambda group: str(group.group))
     with_figure = [group for group in groups if group.value is not None]
-    without = [group for group in groups if group.value is None]
-    with_figure.sort(key=lambda group: str(group.group))
     with_figure.sort(key=lambda group: group.value, reverse=True)
-    return with_figure + without
+    return with_figure + [group for group in groups if group.value is None]
 
 
-def _fitted_groups(result: Aggregate, groups: Sequence[Group], most: int) -> Aggregate:
-    """Put as many of the first groups into the result as were asked for and fit."""
+def _fitted_groups(result: Aggregate, groups: Sequence[Group], top: int, offset: int) -> Aggregate:
+    """Put as many of the groups asked for into the result as fit."""
+    asked = groups[offset : offset + top]
+    without_name = sum(_present(group.group) is None for group in groups)
 
-    def build(shown: int) -> Aggregate:
+    def build(shown: int, characters: int) -> Aggregate:
+        listed = [
+            group.model_copy(update={"group": shown_cell(group.group, characters)})
+            for group in asked[:shown]
+        ]
+        end = offset + shown
         notes = list(result.notes)
-        if any(group.group == MISSING_TEXT for group in groups[:shown]):
-            notes.append(MISSING_TEXT_NOTE)
-        if shown < len(groups):
-            notes.append(f"The {shown} highest of {len(groups):,} groups are shown.")
-            if shown and groups[shown].value == groups[shown - 1].value:
+        if without_name:
+            notes.append(_no_name_note(without_name))
+        pairs = zip(asked[:shown], listed, strict=True)
+        if any(is_cut(whole.group, group.group) for whole, group in pairs):
+            notes.append(CUT_GROUPS_NOTE)
+        if offset >= len(groups) > 0:
+            notes.append(f"offset is past the last group. There are {len(groups):,}.")
+        elif end < len(groups):
+            notes.append(_more_groups_note(offset, shown, len(asked), len(groups)))
+            last = listed[-1].value if listed else None
+            if last is not None and groups[end].value == last:
                 notes.append("The next group has the same value as the last one shown.")
-        if shown < most:
-            notes.append("No more groups fit. Use filters to see others.")
         return result.model_copy(
-            update={"groups": list(groups[:shown]), "group_count": len(groups), "notes": notes}
+            update={
+                "groups": listed,
+                "group_count": len(groups),
+                "next_offset": end if shown and end < len(groups) else None,
+                "notes": notes,
+            }
         )
 
-    return largest_that_fits(build, most, min(1, most))[0]
+    longest, shortest = GROUP_CHARACTERS
+    fitted, shown = largest_that_fits(lambda count: build(count, longest), len(asked))
+    if shown or not asked:
+        return fitted
+    return largest_that_fits(lambda count: build(count, shortest), len(asked), 1)[0]
+
+
+def _no_name_note(count: int) -> str:
+    """Say that some groups are of rows without a value to group by."""
+    rows = f'have no value in group_by: null, an empty text or the text "{MISSING_TEXT}"'
+    if count == 1:
+        return f"One group is of rows that {rows}. group_count includes it."
+    return f"{count} groups are of rows that {rows}. group_count includes them."
+
+
+def _more_groups_note(offset: int, shown: int, asked: int, total: int) -> str:
+    """Say which groups are shown and how to see the ones after them."""
+    end = offset + shown
+    said = f"Groups {offset + 1:,} to {end:,} of {total:,} are shown, highest first"
+    if shown < asked:
+        said += f"; the {asked} asked for do not fit"
+    said += f". For the next ones, call again with offset {end}"
+    if offset == 0 and shown == asked < MOST_GROUPS:
+        said += f", or with a higher top, up to {MOST_GROUPS}"
+    return f"{said}."

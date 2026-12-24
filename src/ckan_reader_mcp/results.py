@@ -118,7 +118,8 @@ class Aggregate(_Result):
     """A figure calculated from every matching row, for all of them together or per group.
 
     `rows` is how many rows matched the filters and `rows_used` how many of
-    them had a value to calculate with.
+    them had a value to calculate with. `group_count` counts all groups, also
+    those of rows without a value in the grouping column.
     """
 
     operation: str
@@ -127,6 +128,7 @@ class Aggregate(_Result):
     value: Any
     groups: list[Group]
     group_count: int
+    next_offset: int | None
     rows: int
     rows_used: int
     notes: list[str]

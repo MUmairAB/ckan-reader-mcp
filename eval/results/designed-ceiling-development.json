@@ -115,7 +115,7 @@
    "label": null,
    "tool_calls": 4,
    "tool_errors": 0,
-   "result_characters": 4253
+   "result_characters": 4272
   },
   {
    "question": "dev-13",
@@ -142,7 +142,7 @@
    "label": null,
    "tool_calls": 4,
    "tool_errors": 0,
-   "result_characters": 5912
+   "result_characters": 6056
   },
   {
    "question": "dev-16",
@@ -169,7 +169,7 @@
    "label": null,
    "tool_calls": 4,
    "tool_errors": 0,
-   "result_characters": 4739
+   "result_characters": 4758
   }
  ]
 }

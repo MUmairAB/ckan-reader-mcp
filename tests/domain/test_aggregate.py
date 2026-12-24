@@ -12,18 +12,26 @@ import anyio
 import pytest
 
 from ckan_reader_mcp import aggregate
-from ckan_reader_mcp.aggregate import MOST_GROUPS, OPERATIONS, aggregate_table
+from ckan_reader_mcp.aggregate import (
+    CUT_GROUPS_NOTE,
+    GROUP_CHARACTERS,
+    MOST_GROUPS,
+    OPERATIONS,
+    aggregate_table,
+)
 from ckan_reader_mcp.bounds import RESULT_CHARACTERS, size
 from ckan_reader_mcp.config import TORONTO
 from ckan_reader_mcp.errors import (
     AnswerTooLargeError,
     ArgumentError,
     PortalTimeoutError,
+    ResultTooLargeError,
     TableChangedError,
     TableTooLargeError,
     UnexpectedAnswerError,
 )
-from ckan_reader_mcp.tables import MISSING_TEXT_NOTE
+from ckan_reader_mcp.results import Aggregate
+from ckan_reader_mcp.tables import MIDNIGHT_NOTE, query_table
 from ckan_reader_mcp.upstream.cache import AnswerCache
 from ckan_reader_mcp.upstream.ckan import CkanClient
 from ckan_reader_mcp.upstream.portal import PortalReply
@@ -37,6 +45,11 @@ pytestmark = pytest.mark.anyio
 PERSONNEL = "87cb1925-2dda-423c-a047-8989d908841f"
 PILLARS = "2ee41858-5bbd-4073-98bf-7d46430bb1b9"
 SCHOOLS = "199bba5c-242e-4968-ae7f-2e2147eaf235"
+FOUNTAINS = "446a7745-78fb-4e37-b6c8-71f9967e09eb"
+NO_NAME_NOTE = (
+    "One group is of rows that have no value in group_by: null, an empty text or the text "
+    '"None". group_count includes it.'
+)
 KINDS = {"KIND": "text", "SIZE": "numeric", "FIGURE": "text", "DAY": "date", "MONTH": "text"}
 THINGS = [
     ["a", 0.1, "1,200", "2020-05-01", "2020-05"],
@@ -83,7 +96,7 @@ async def test_the_largest_groups_equal_the_reference_scripts(client: CkanClient
 
     assert areas.groups[0].group == "None"
     assert areas.groups[1].group == reference("dev-15")
-    assert MISSING_TEXT_NOTE in areas.notes
+    assert NO_NAME_NOTE in areas.notes
     assert places.groups[0].group == reference("dev-18")
 
 
@@ -125,10 +138,94 @@ async def test_each_operation_on_each_kind_of_column(
 
     assert (result.value, result.rows, result.rows_used) == (value, 5, used)
     assert result.groups == []
-    left_out = 5 - used
-    assert bool(result.notes) == bool(left_out)
-    if left_out:
-        assert result.notes[0].startswith(f"{left_out} of 5 rows have no ")
+    no_number = 1 if column == "FIGURE" else 0
+    missing = 5 - used - no_number
+    said = []
+    if missing:
+        said.append(f"{missing} of 5 rows have no value in column and are left out.")
+    if no_number:
+        said.append(
+            "1 of 5 rows hold something other than a plain number in column, such as $5 or <5. "
+            "They are left out, so the true figure may differ."
+        )
+    assert result.notes == said
+
+
+@pytest.mark.parametrize(
+    ("operation", "value", "used"),
+    [("count", 6, 6), ("sum", 1196, 3), ("maximum", 1200, 3), ("minimum", -7, 3)],
+)
+async def test_missing_values_and_those_that_are_no_number_are_told_apart(
+    tmp_path: Path, operation: str, value: int, used: int
+) -> None:
+    cells = ["3", "$9,000.00", None, "", "None", "< 5", " 1,200 ", "-7", "12,00"]
+    client = small_client(tmp_path, {"A": "text"}, [[cell] for cell in cells])
+
+    result = await aggregate_table(client, TABLE, operation, "A")
+
+    assert (result.value, result.rows, result.rows_used) == (value, 9, used)
+    said = ["3 of 9 rows have no value", "3 of 9 rows hold something other than a plain number"]
+    assert len(result.notes) == (1 if operation == "count" else 2)
+    for note, start in zip(result.notes, said, strict=False):
+        assert note.startswith(start)
+
+
+@pytest.mark.parametrize(
+    ("cells", "highest"),
+    [
+        (["5", "x"], 5),
+        (["5", "x", "None", "", None], 5),
+        (["5", "x", "y"], None),
+        (["5", "9" * 41], 5),
+        (["5", "9" * 5000], 5),
+        (["9" * 40], int("9" * 40)),
+    ],
+)
+async def test_a_text_column_counts_as_numbers_if_half_of_its_values_are(
+    tmp_path: Path, cells: list[Any], highest: int | None
+) -> None:
+    client = small_client(tmp_path, {"A": "text"}, [[cell] for cell in cells])
+
+    if highest is None:
+        with pytest.raises(ArgumentError, match="maximum needs a column that holds numbers or"):
+            await aggregate_table(client, TABLE, "maximum", "A")
+    else:
+        assert (await aggregate_table(client, TABLE, "maximum", "A")).value == highest
+
+
+async def test_a_yes_or_no_column_is_counted_and_grouped_but_not_calculated_with() -> None:
+    cells: list[dict[str, Any]] = [{"OPEN": True}, {"OPEN": False}, {"OPEN": True}, {"OPEN": None}]
+    client = one_page_client("bool", cells)
+
+    groups = await aggregate_table(client, TABLE, "count", group_by="OPEN")
+
+    assert [(group.group, group.value) for group in groups.groups] == [
+        (True, 2),
+        (False, 1),
+        (None, 1),
+    ]
+    assert (await aggregate_table(client, TABLE, "count", "OPEN")).value == 3
+    for operation in ("sum", "average", "minimum", "maximum"):
+        with pytest.raises(ArgumentError, match=f"^column: {operation} needs a column that holds"):
+            await aggregate_table(client, TABLE, operation, "OPEN")
+
+
+async def test_a_figure_too_long_for_a_result_is_refused() -> None:
+    client = one_page_client("numeric", [{"OPEN": 10**4000}])
+
+    with pytest.raises(ResultTooLargeError):
+        await aggregate_table(client, TABLE, "maximum", "OPEN")
+
+
+def one_page_client(kind: str, rows: list[dict[str, Any]]) -> CkanClient:
+    """Return a client for a portal whose one table has the column OPEN and these rows."""
+    page = {"fields": [{"id": "OPEN", "type": kind}], "records": rows, "total": len(rows)}
+    portal = SayingPortal(
+        resource_show=said({"id": TABLE, "package_id": "x1"}),
+        package_show=said({"id": "x1", "name": "x1"}),
+        datastore_search=said(page),
+    )
+    return CkanClient(TORONTO, portal)
 
 
 async def test_decimals_add_up_without_rounding(tmp_path: Path) -> None:
@@ -157,22 +254,185 @@ async def test_groups_left_out_are_announced_with_a_tie(tmp_path: Path) -> None:
     result = await aggregate_table(client, TABLE, "count", group_by="KIND", top=2)
 
     assert [group.group for group in result.groups] == ["a", "b"]
-    assert result.group_count == 4
+    assert (result.group_count, result.next_offset) == (4, 2)
     assert result.notes == [
-        "The 2 highest of 4 groups are shown.",
+        "Groups 1 to 2 of 4 are shown, highest first. For the next ones, call again with offset 2, "
+        "or with a higher top, up to 50.",
         "The next group has the same value as the last one shown.",
     ]
 
 
-async def test_long_groups_are_cut_to_fit(tmp_path: Path) -> None:
-    rows = [[f"{number:03d}" + "x" * 200] for number in range(60)]
+async def test_pages_of_groups_join_and_the_last_one_ends(tmp_path: Path) -> None:
+    rows = [[name] for name in "aaabbcde"]
     client = small_client(tmp_path, {"KIND": "text"}, rows)
+
+    async def page(offset: int) -> Aggregate:
+        return await aggregate_table(client, TABLE, "count", group_by="KIND", top=2, offset=offset)
+
+    first, second, last, past = [await page(offset) for offset in (0, 2, 4, 5)]
+
+    names = [group.group for shown in (first, second, last) for group in shown.groups]
+    assert names == ["a", "b", "c", "d", "e"]
+    assert [each.next_offset for each in (first, second, last, past)] == [2, 4, None, None]
+    assert {each.group_count for each in (first, second, last, past)} == {5}
+    assert second.notes == [
+        "Groups 3 to 4 of 5 are shown, highest first. For the next ones, call again with offset 4.",
+        "The next group has the same value as the last one shown.",
+    ]
+    assert (last.notes, past.groups) == ([], [])
+    assert past.notes == ["offset is past the last group. There are 5."]
+
+
+async def test_groups_without_a_figure_come_last_and_are_no_tie(tmp_path: Path) -> None:
+    rows = [["z", None], ["y", "x"], ["b", 1], ["a", 2], ["c", None]]
+    client = small_client(
+        tmp_path, {"KIND": "text", "N": "text"}, [[kind, str(n)] for kind, n in rows]
+    )
+
+    result = await aggregate_table(client, TABLE, "sum", "N", "KIND", top=3)
+
+    assert [(group.group, group.value) for group in result.groups] == [
+        ("a", 2),
+        ("b", 1),
+        ("c", None),
+    ]
+    assert result.notes[-1].startswith("Groups 1 to 3 of 5 are shown")
+
+
+async def test_rows_without_a_group_are_counted_as_groups_and_said_to_be(tmp_path: Path) -> None:
+    rows = [[None], [""], ["None"], ["a"], ["a"]]
+    client = small_client(tmp_path, {"KIND": "text"}, rows)
+
+    result = await aggregate_table(client, TABLE, "count", group_by="KIND")
+
+    assert [(group.group, group.value) for group in result.groups] == [
+        ("a", 2),
+        ("", 1),
+        (None, 1),
+        ("None", 1),
+    ]
+    assert result.group_count == 4
+    assert result.notes == [
+        "3 groups are of rows that have no value in group_by: null, an empty text or the text "
+        '"None". group_count includes them.'
+    ]
+    only_first = await aggregate_table(client, TABLE, "count", group_by="KIND", top=1)
+    assert only_first.notes[0] == result.notes[0]
+
+
+async def test_an_offset_without_groups_is_pointed_out(things: CkanClient) -> None:
+    result = await aggregate_table(things, TABLE, "count", offset=3)
+
+    assert (result.value, result.next_offset) == (5, None)
+    assert result.notes == ["offset has no effect without group_by."]
+
+
+async def test_every_group_of_a_recorded_column_can_be_reached_and_filtered_by(
+    client: CkanClient,
+) -> None:
+    """The drinking water sources by address; the longest names are kept whole."""
+    table = toronto_snapshot().table(FOUNTAINS)
+    assert table is not None
+    place = [field["id"] for field in table.fields].index("LOCATION")
+    counted = Counter(record[place] for record in table.records)
+
+    seen: list[Any] = []
+    offset: int | None = 0
+    while offset is not None:
+        page = await aggregate_table(
+            client, FOUNTAINS, "count", group_by="LOCATION", top=MOST_GROUPS, offset=offset
+        )
+        assert size(page) <= RESULT_CHARACTERS
+        assert page.group_count == len(counted) > 2 * MOST_GROUPS
+        seen += [(group.group, group.value) for group in page.groups]
+        offset = page.next_offset
+
+    assert len(seen) == len(counted)
+    assert dict(seen) == counted
+    assert [value for _, value in seen] == sorted(counted.values(), reverse=True)
+
+
+async def test_long_group_names_stay_whole_and_fewer_of_them_are_shown(tmp_path: Path) -> None:
+    """They differ only at the end, and each can be used as a filter."""
+    names = ["https://example.org/" + "x" * 374 + f"{number:06d}" for number in range(60)]
+    client = small_client(tmp_path, {"KIND": "text"}, [[name] for name in names])
 
     result = await aggregate_table(client, TABLE, "count", group_by="KIND", top=50)
 
+    shown = len(result.groups)
     assert size(result) <= RESULT_CHARACTERS
-    assert 0 < len(result.groups) < 50
-    assert "No more groups fit. Use filters to see others." in result.notes
+    assert [group.group for group in result.groups] == names[:shown]
+    assert len(names[0]) == GROUP_CHARACTERS[0]
+    assert 0 < shown < 50
+    assert result.next_offset == shown
+    assert result.notes[0] == (
+        f"Groups 1 to {shown} of 60 are shown, highest first; the 50 asked for do not fit. For the "
+        f"next ones, call again with offset {shown}."
+    )
+    assert (await query_table(client, TABLE, filters={"KIND": names[1]}, limit=0)).total == 1
+
+
+async def test_a_group_name_that_was_cut_is_pointed_out_and_ordered_as_a_whole(
+    tmp_path: Path,
+) -> None:
+    long = "x" * 450
+    rows = [[f"{long}b"], [f"{long}b"], [f"{long}a"]]
+    client = small_client(tmp_path, {"KIND": "text", "N": "int4"}, [[*row, 1] for row in rows])
+
+    result = await aggregate_table(client, TABLE, "maximum", "N", "KIND")
+
+    assert [group.group for group in result.groups] == ["x" * 399 + "…"] * 2
+    assert [group.rows for group in result.groups] == [1, 2]
+    assert result.notes == [CUT_GROUPS_NOTE]
+
+
+async def test_group_names_are_cut_shorter_if_not_even_one_fits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(aggregate, "GROUP_CHARACTERS", (RESULT_CHARACTERS, GROUP_CHARACTERS[1]))
+    client = small_client(tmp_path, {"KIND": "text"}, [["x" * RESULT_CHARACTERS], ["y"]])
+
+    result = await aggregate_table(client, TABLE, "count", group_by="KIND")
+
+    assert [group.group for group in result.groups] == ["x" * 99 + "…", "y"]
+    assert result.notes == [CUT_GROUPS_NOTE]
+
+
+async def test_values_that_are_no_scalars_are_grouped_as_they_are_shown() -> None:
+    cells = [{"OPEN": {"b": [1, None]}}, {"OPEN": {"b": [1, None]}}, {"OPEN": [2]}]
+
+    result = await aggregate_table(one_page_client("json", cells), TABLE, "count", group_by="OPEN")
+
+    assert [(group.group, group.value) for group in result.groups] == [
+        ('{"b": [1, null]}', 2),
+        ("[2]", 1),
+    ]
+    assert result.notes == []
+
+
+async def test_a_date_alone_that_misses_the_rows_of_its_day_is_explained(
+    client: CkanClient,
+) -> None:
+    """The column holds times of day, and no source was posted at midnight."""
+    day = {"PostedDate": "2026-12-18"}
+
+    result = await aggregate_table(client, FOUNTAINS, "count", filters=day)
+
+    assert result.value == 0
+    assert result.notes[1:] == [MIDNIGHT_NOTE]
+
+
+async def test_a_date_alone_that_finds_rows_is_explained_if_the_column_holds_times(
+    tmp_path: Path,
+) -> None:
+    rows = [["2020-01-31T10:00:00"], ["2021-02-01T00:00:00"], ["2021-02-01T08:00:00"]]
+    client = small_client(tmp_path, {"SEEN": "timestamp"}, rows)
+
+    alone = await aggregate_table(client, TABLE, "count", filters={"SEEN": "2021-02-01"})
+    whole = await aggregate_table(client, TABLE, "count", filters={"SEEN": rows[1][0]})
+
+    assert (alone.value, alone.notes) == (1, [MIDNIGHT_NOTE])
+    assert (whole.value, whole.notes) == (1, [])
 
 
 async def test_no_matching_row_gives_no_figure(things: CkanClient) -> None:
@@ -198,6 +458,7 @@ async def test_no_matching_row_gives_no_figure(things: CkanClient) -> None:
         ({"operation": "maximum", "column": "KIND"}, "column", "maximum needs a column that holds"),
         ({"operation": "count", "top": 0}, "top", "must be a whole number from 1 to 50"),
         ({"operation": "count", "top": 51}, "top", "must be a whole number from 1 to 50"),
+        ({"operation": "count", "offset": -1}, "offset", "must be a whole number from 0 to"),
         ({"operation": "count", "filters": {"COLOUR": 1}}, "filters", "filter 1: this table has"),
     ],
 )

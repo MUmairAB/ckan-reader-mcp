@@ -6,6 +6,7 @@ tested here, is to keep such text bounded, in named data fields, and out of
 every sentence it writes itself.
 """
 
+import inspect
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -102,6 +103,8 @@ async def results(client: CkanClient) -> list[BaseModel]:
         await query_table(client, TABLE, filters={COLUMN: "nothing"}, search="override"),
         await aggregate_table(client, TABLE, "count", COLUMN, COLUMN),
         await aggregate_table(client, TABLE, "maximum", "N", COLUMN, top=1),
+        await aggregate_table(client, TABLE, "maximum", "N", COLUMN, offset=1),
+        await aggregate_table(client, TABLE, "count", filters={COLUMN: "nothing"}),
     ]
 
 
@@ -160,3 +163,53 @@ async def test_an_error_repeats_neither_the_portal_nor_the_argument(
     said = str(refused.value)
     assert MARK not in said
     assert "attacker" not in said
+
+
+# Every argument of every tool, with what the call needs besides it.
+ARGUMENTS = [
+    (search_datasets, {"query": "things"}, ("query", "limit", "offset")),
+    (get_dataset, {"dataset_id": "things"}, ("dataset_id", "offset")),
+    (describe_table, {"table_id": TABLE}, ("table_id", "offset")),
+    (
+        query_table,
+        {"table_id": TABLE},
+        (
+            "table_id",
+            "filters",
+            "search",
+            "columns",
+            "sort_by",
+            "descending",
+            "limit",
+            "offset",
+        ),
+    ),
+    (
+        aggregate_table,
+        {"table_id": TABLE, "operation": "count"},
+        ("table_id", "operation", "column", "group_by", "filters", "top", "offset"),
+    ),
+]
+UNUSABLE = [ATTACK * 9, [ATTACK], {ATTACK: ATTACK}, {COLUMN: {ATTACK: 1}}, {"N": [1, ATTACK]}]
+
+
+@pytest.mark.parametrize(
+    ("tool", "needed", "name"),
+    [(tool, needed, name) for tool, needed, names in ARGUMENTS for name in names],
+    ids=lambda value: getattr(value, "__name__", value if isinstance(value, str) else ""),
+)
+async def test_no_argument_is_repeated_when_it_is_refused(
+    client: CkanClient, tool: Any, needed: dict[str, Any], name: str
+) -> None:
+    for value in UNUSABLE:
+        with pytest.raises(ReaderError) as refused:
+            await tool(client, **needed | {name: value})
+        said = str(refused.value)
+        assert said.startswith(f"{name}: ")
+        assert MARK not in said
+        assert "attacker" not in said
+
+
+def test_the_list_of_arguments_is_complete() -> None:
+    for tool, _, names in ARGUMENTS:
+        assert list(inspect.signature(tool).parameters) == ["client", *names]

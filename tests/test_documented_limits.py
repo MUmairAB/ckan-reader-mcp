@@ -32,6 +32,8 @@ PAGE = (PROJECT_ROOT / "docs" / "upstream.md").read_text(encoding="utf-8")
         f"| Columns listed per call | {tables.COLUMNS_LISTED} |",
         f"| 0 to {tables.MOST_ROWS}, fewer if they do not fit |",
         f"| {tables.CELL_CHARACTERS[0]} characters, less if no row would fit otherwise |",
+        f"| 1 to {aggregate.MOST_GROUPS}, fewer if they do not fit |",
+        f"| {aggregate.GROUP_CHARACTERS[0]} characters, less if no group would fit otherwise |",
         f"| {aggregate.SCAN_ROWS:,}, within {aggregate.SCAN_SECONDS:.0f} seconds |",
         *(f"`{portal.api_base}`" for portal in BUILT_IN_PORTALS),
         *(f"`{action}`" for action in sorted(transport.READ_ACTIONS)),
