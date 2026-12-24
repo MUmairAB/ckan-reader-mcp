@@ -283,6 +283,29 @@ async def test_pages_of_groups_join_and_the_last_one_ends(tmp_path: Path) -> Non
     assert past.notes == ["offset is past the last group. There are 5."]
 
 
+async def test_a_higher_top_is_not_offered_past_the_limit(tmp_path: Path) -> None:
+    client = small_client(tmp_path, {"N": "int4"}, [[number] for number in range(MOST_GROUPS + 1)])
+
+    result = await aggregate_table(client, TABLE, "maximum", "N", "N", top=MOST_GROUPS)
+
+    assert result.notes == [
+        "Groups 1 to 50 of 51 are shown, highest first. For the next ones, call again with "
+        "offset 50."
+    ]
+
+
+async def test_an_offset_is_past_the_end_only_if_there_are_groups(things: CkanClient) -> None:
+    kinds = {"KIND": "z"}
+    none = await aggregate_table(things, TABLE, "count", group_by="KIND", filters=kinds)
+    one = await aggregate_table(
+        things, TABLE, "count", group_by="KIND", filters={"KIND": "a"}, offset=1
+    )
+
+    assert (none.groups, none.group_count, len(none.notes)) == ([], 0, 1)
+    assert none.notes[0].startswith("No row matches the filters.")
+    assert one.notes == ["offset is past the last group. There are 1."]
+
+
 async def test_groups_without_a_figure_come_last_and_are_no_tie(tmp_path: Path) -> None:
     rows = [["z", None], ["y", "x"], ["b", 1], ["a", 2], ["c", None]]
     client = small_client(

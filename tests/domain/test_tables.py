@@ -160,6 +160,18 @@ async def test_a_remark_that_was_cut_is_pointed_out(
     assert table.notes == ([CUT_REMARKS_NOTE] if is_cut else [])
 
 
+async def test_a_cut_remark_is_pointed_out_on_its_own_page_only(tmp_path: Path) -> None:
+    names = [f"C{number}" for number in range(COLUMNS_LISTED + 2)]
+    remarks = dict.fromkeys(names, "short") | {names[0]: "y" * 300}
+    client = small_client(tmp_path, dict.fromkeys(names, "int4"), [], remarks=remarks)
+
+    first = await describe_table(client, TABLE)
+    then = await describe_table(client, TABLE, offset=COLUMNS_LISTED)
+
+    assert CUT_REMARKS_NOTE in first.notes
+    assert (len(then.columns), then.notes) == (2, [])
+
+
 @pytest.mark.parametrize(("columns", "characters"), [(15, 200), (30, 80), (70, 30)])
 async def test_long_cells_are_cut_further_before_a_column_is_left_out(
     tmp_path: Path, columns: int, characters: int
