@@ -9,12 +9,11 @@ the loop, the servers and the frozen portal, which are provoked here.
 
 import ast
 import json
-from collections.abc import Callable
+from collections.abc import Sequence
+from itertools import batched
 
 import pytest
-from mcp.server import MCPServer
 
-from ckan_reader_mcp.upstream.portal import Portal
 from eval.harness.agent import (
     ARGUMENTS_NOT_NAMED,
     ARGUMENTS_TOO_DEEP,
@@ -28,23 +27,77 @@ from eval.harness.agent import (
     answer_without_tools,
     attempt_question,
 )
-from eval.harness.passthrough import MISPLACED, TOOL_NAME, build_passthrough_server
+from eval.harness.conditions import SERVERS
+from eval.harness.passthrough import MISPLACED, TOOL_NAME
 from eval.harness.questions import SPLITS, Question, load_questions
 from eval.harness.scoring import NUMBER_WORDS, is_mentioned, numbers_in, plain_text
-from tests.harness.fake_models import FakeModel, asks, says
+from eval.harness.transcript import ToolCall
+from tests.harness.fake_models import FakeModel, says
 from tests.support.recorded_answers import PROJECT_ROOT, toronto_portal, toronto_snapshot
 
 pytestmark = pytest.mark.anyio
 QUESTIONS = [question for split in SPLITS for question in load_questions(split)]
-# Every condition with tools. A new one is added here before a model meets it.
-SERVERS: dict[str, Callable[[Portal], MCPServer]] = {"passthrough": build_passthrough_server}
-# The numbers the standing text may hold: limits, page sizes and offsets.
-STATED_LIMITS = {0, CALL_LIMIT, 100, RESULT_CHARACTERS}
-# Beside those, messages may hold the statuses of refusals, the depth allowed, a
-# count of one wrong argument, and the 3 in the addresses of the portal's API.
-MESSAGE_NUMBERS = STATED_LIMITS | {NESTING_LIMIT, 400, 403, 404, 409, 1, 3}
+TABLE = QUESTIONS[0].support.tables[0]
 QUESTION_MARK = "<the question>"
-each_server = pytest.mark.parametrize("build_server", SERVERS.values(), ids=SERVERS)
+# The numbers the standing text of any condition may hold.
+LOOP_LIMITS = {0, CALL_LIMIT, RESULT_CHARACTERS}
+# Those of each condition's tools: page sizes, defaults and bounds.
+STATED_LIMITS = {
+    "designed": LOOP_LIMITS | {1, 5, 10, 50, 100_000},
+    "passthrough": LOOP_LIMITS | {100},
+}
+# Beside those, messages may hold the depth allowed, and for the designed tools
+# the longest text, the length of a table's ID and the highest offset; for the
+# baseline the statuses of refusals, a count of one wrong argument, and the 3 in
+# the addresses of the portal's API.
+MESSAGE_NUMBERS = {
+    "designed": STATED_LIMITS["designed"] | {NESTING_LIMIT, 200, 36, 10_000_000},
+    "passthrough": STATED_LIMITS["passthrough"] | {NESTING_LIMIT, 400, 403, 404, 409, 1, 3},
+}
+# Calls that fail, each with a part of the message about it.
+FAILING_CALLS: dict[str, list[tuple[str, object, str]]] = {
+    "designed": [
+        ("search_datasets", ["schools"], ARGUMENTS_NOT_NAMED),
+        ("search_table", {}, "Unknown tool: search_table"),
+        ("search_datasets", {}, "query: is needed"),
+        ("search_datasets", {"query": "schools", "rows": 5}, "rows: this tool has no argument"),
+        ("search_datasets", {"query": "schools", "limit": 11}, "from 1 to 10"),
+        ("search_datasets", {"query": "schools", "offset": -1}, "from 0 to 10,000,000"),
+        ("search_datasets", {"query": "schools", "portal": "ottawa"}, "must be one of: toronto"),
+        ("search_datasets", {"query": "schools " * 100}, "at most 200 characters"),
+        ("get_dataset", {"dataset_id": "Schools of the city"}, "not a title"),
+        ("get_dataset", {"dataset_id": "no-such-dataset"}, "no dataset with this ID"),
+        ("describe_table", {"table_id": "Schools"}, "36 characters long"),
+        ("describe_table", {"table_id": "0" * 8 + TABLE[8:]}, "no queryable table with this ID"),
+        ("query_table", {"table_id": TABLE, "limit": 51}, "from 0 to 50"),
+        ("query_table", {"table_id": TABLE, "columns": ["x"]}, "no column with that name"),
+        ("query_table", {"table_id": TABLE, "sort_by": "x"}, "no column with that name"),
+        ("query_table", {"table_id": TABLE, "filters": {"x": 1}}, "no column with that name"),
+        ("query_table", {"table_id": TABLE, "filters": "x"}, "at most 10 columns"),
+        ("query_table", {"table_id": TABLE, "descending": "perhaps"}, "must be true or false"),
+        ("aggregate_table", {"table_id": TABLE, "operation": "median"}, "must be one of: count"),
+        ("aggregate_table", {"table_id": TABLE, "operation": "sum"}, "is needed for sum"),
+        (
+            "aggregate_table",
+            {"table_id": TABLE, "operation": "count", "group_by": "x"},
+            "no column with that name",
+        ),
+    ],
+    "passthrough": [
+        (TOOL_NAME, ["package_list"], ARGUMENTS_NOT_NAMED),
+        ("open_table", {}, "Unknown tool: open_table"),
+        (TOOL_NAME, {"action": "package_list", "limit": 100}, f"{MISPLACED} limit"),
+        (TOOL_NAME, {"params": {}}, "Field required"),
+        (TOOL_NAME, {"action": "package_delete"}, "Action name not known"),
+        (TOOL_NAME, {"action": "datastore_search"}, "Missing value"),
+        (
+            TOOL_NAME,
+            {"action": "datastore_search", "params": {"resource_id": TABLE, "sort": "x"}},
+            "invalid value",
+        ),
+    ],
+}
+each_condition = pytest.mark.parametrize("condition", SERVERS)
 
 
 def evaluator_material(text: str) -> list[str]:
@@ -62,11 +115,11 @@ def evaluator_material(text: str) -> list[str]:
     return sorted(found)
 
 
-async def given_to_a_model(question: Question, build_server: Callable[[Portal], MCPServer]) -> str:
+async def given_to_a_model(question: Question, condition: str) -> str:
     """Return all a model is given before its first reply, as one text."""
     model = FakeModel(says("ANSWER: 0"))
     watched = WatchedPortal(toronto_portal())
-    await attempt_question(model, question.question, build_server(watched), watched)
+    await attempt_question(model, question.question, SERVERS[condition](watched), watched)
     return json.dumps([model.conversations[0], model.tools], ensure_ascii=False)
 
 
@@ -82,13 +135,11 @@ def test_an_answer_is_noticed_however_it_is_written() -> None:
     assert evaluator_material("such as TORONTO DOWNTOWN WEST.") == ["Toronto Downtown West"]
 
 
-@each_server
-async def test_all_questions_are_put_in_the_same_words(
-    build_server: Callable[[Portal], MCPServer],
-) -> None:
+@each_condition
+async def test_all_questions_are_put_in_the_same_words(condition: str) -> None:
     standing = set()
     for question in QUESTIONS:
-        given = await given_to_a_model(question, build_server)
+        given = await given_to_a_model(question, condition)
         as_written = json.dumps(question.question, ensure_ascii=False)
         assert given.count(as_written) == 1
         standing.add(given.replace(as_written, QUESTION_MARK))
@@ -109,54 +160,66 @@ async def test_the_same_holds_without_tools() -> None:
     assert asked == [[{"role": "user", "content": item.question}] for item in QUESTIONS]
 
 
-@each_server
-async def test_the_only_numbers_given_are_limits(
-    build_server: Callable[[Portal], MCPServer],
-) -> None:
+@each_condition
+async def test_the_only_numbers_given_are_limits(condition: str) -> None:
     question = QUESTIONS[0]
-    given = await given_to_a_model(question, build_server)
+    given = await given_to_a_model(question, condition)
 
     standing = given.replace(json.dumps(question.question, ensure_ascii=False), QUESTION_MARK)
 
-    assert {int(number) for number in numbers_in(standing)} <= STATED_LIMITS
+    assert {int(number) for number in numbers_in(standing)} <= STATED_LIMITS[condition]
     assert NUMBER_WORDS.keys() & set(plain_text(standing).split()) <= {"one"}
 
 
-async def test_no_message_about_a_failed_call_says_more_than_what_failed() -> None:
+async def results_of(condition: str, calls: Sequence[tuple[str, object]]) -> list[ToolCall]:
+    """Make calls through the loop, as many at a time as a model may make."""
+    made: list[ToolCall] = []
+    for some in batched(calls, CALL_LIMIT):
+        asked = Reply(calls=tuple(RequestedCall(tool, arguments) for tool, arguments in some))
+        watched = WatchedPortal(toronto_portal())
+        model = FakeModel(asked, says("ANSWER: 0"))
+        transcript = await attempt_question(model, "Where?", SERVERS[condition](watched), watched)
+        made.extend(transcript.calls)
+    return made
+
+
+def nothing_but_what_failed(condition: str, message: str) -> None:
+    """Fail if a message holds evaluator's material or a number that is no limit."""
+    # The address of the validation library's page has its version in it.
+    own_words = message.partition("    For further information")[0]
+    assert evaluator_material(own_words) == []
+    assert {int(number) for number in numbers_in(own_words)} <= MESSAGE_NUMBERS[condition]
+    assert NUMBER_WORDS.keys() & set(plain_text(own_words).split()) <= {"one"}
+
+
+@each_condition
+async def test_no_message_about_a_failed_call_says_more_than_what_failed(condition: str) -> None:
     nested: dict[str, object] = {}
     for _ in range(NESTING_LIMIT):
         nested = {"params": nested}
-    table = QUESTIONS[0].support.table
-    failing: list[tuple[str, object, str]] = [
-        (TOOL_NAME, ["package_list"], ARGUMENTS_NOT_NAMED),
-        (TOOL_NAME, nested, ARGUMENTS_TOO_DEEP),
-        ("open_table", {}, "Unknown tool: open_table"),
-        (TOOL_NAME, {"action": "package_list", "limit": 100}, f"{MISPLACED} limit"),
-        (TOOL_NAME, {"params": {}}, "Field required"),
-        (TOOL_NAME, {"action": "package_delete"}, "Action name not known"),
-        (TOOL_NAME, {"action": "datastore_search"}, "Missing value"),
-        (
-            TOOL_NAME,
-            {"action": "datastore_search", "params": {"resource_id": table, "sort": "x"}},
-            "invalid value",
-        ),
-        (TOOL_NAME, {"action": "package_list"}, LIMIT_REACHED),
-    ]
-    assert len(failing) == CALL_LIMIT + 1
-    calls = Reply(calls=tuple(RequestedCall(tool, arguments) for tool, arguments, _ in failing))
+    tool = FAILING_CALLS[condition][0][0]
+    failing = [*FAILING_CALLS[condition], (tool, nested, ARGUMENTS_TOO_DEEP)]
+
+    results = await results_of(condition, [(tool, given) for tool, given, _ in failing])
+
+    for call, (_, _, says_so) in zip(results, failing, strict=True):
+        assert call.is_error
+        assert says_so in call.result
+        nothing_but_what_failed(condition, call.result)
+
+
+@each_condition
+async def test_the_message_after_the_last_call_says_only_that(condition: str) -> None:
+    tool = FAILING_CALLS[condition][0][0]
+    calls = Reply(calls=(RequestedCall(tool, {}),) * (CALL_LIMIT + 1))
     model = FakeModel(calls, says("ANSWER: 0"))
     watched = WatchedPortal(toronto_portal())
 
-    await attempt_question(model, "Where?", build_passthrough_server(watched), watched)
+    await attempt_question(model, "Where?", SERVERS[condition](watched), watched)
 
-    messages = [message["content"] for message in model.conversations[-1][-len(failing) :]]
-    for message, (_, _, says_so) in zip(messages, failing, strict=True):
-        assert says_so in message
-        # The address of the validation library's page has its version in it.
-        own_words = message.partition("    For further information")[0]
-        assert evaluator_material(own_words) == []
-        assert {int(number) for number in numbers_in(own_words)} <= MESSAGE_NUMBERS
-        assert NUMBER_WORDS.keys() & set(plain_text(own_words).split()) == set()
+    message = model.conversations[-1][-1]["content"]
+    assert LIMIT_REACHED in message
+    nothing_but_what_failed(condition, message)
 
 
 def test_the_snapshot_holds_no_question() -> None:
@@ -182,6 +245,7 @@ def test_the_snapshot_holds_no_question() -> None:
     assert not cells(snapshot.datasets) & identifiers
 
 
+@each_condition
 @pytest.mark.parametrize(
     "path",
     [
@@ -193,26 +257,55 @@ def test_the_snapshot_holds_no_question() -> None:
         "manifest.json",
     ],
 )
-async def test_arguments_shaped_like_paths_get_refusals_only(path: str) -> None:
-    calls = [
-        asks(TOOL_NAME, {"action": action, "params": params})
-        for action, params in [
+async def test_arguments_shaped_like_paths_get_refusals_only(path: str, condition: str) -> None:
+    calls: dict[str, list[tuple[str, object]]] = {
+        "designed": [
             (path, {}),
-            ("package_show", {"id": path}),
-            ("resource_show", {"id": path}),
-            ("datastore_info", {"id": path}),
-            ("datastore_search", {"resource_id": path}),
-        ]
-    ]
-    watched = WatchedPortal(toronto_portal())
-    model = FakeModel(*calls, says("ANSWER: 0"))
+            ("search_datasets", {"query": "schools", "portal": path}),
+            ("get_dataset", {"dataset_id": path}),
+            ("describe_table", {"table_id": path}),
+            ("query_table", {"table_id": path}),
+            ("query_table", {"table_id": TABLE, "filters": {path: path}}),
+            ("query_table", {"table_id": TABLE, "columns": [path]}),
+            ("query_table", {"table_id": TABLE, "sort_by": path}),
+            ("aggregate_table", {"table_id": path, "operation": "count"}),
+            ("aggregate_table", {"table_id": TABLE, "operation": path}),
+            ("aggregate_table", {"table_id": TABLE, "operation": "sum", "column": path}),
+        ],
+        "passthrough": [
+            (TOOL_NAME, {"action": action, "params": params})
+            for action, params in [
+                (path, {}),
+                ("package_show", {"id": path}),
+                ("resource_show", {"id": path}),
+                ("datastore_info", {"id": path}),
+                ("datastore_search", {"resource_id": path}),
+            ]
+        ],
+    }
 
-    transcript = await attempt_question(model, "Where?", build_passthrough_server(watched), watched)
+    results = await results_of(condition, calls[condition])
 
-    assert len(transcript.calls) == len(calls)
-    assert all(call.is_error for call in transcript.calls)
-    results = "\n".join(call.result for call in transcript.calls).replace(path, "")
-    assert evaluator_material(results) == []
+    assert len(results) == len(calls[condition])
+    assert all(call.is_error for call in results)
+    answered = "\n".join(call.result for call in results).replace(path, "")
+    assert evaluator_material(answered) == []
+
+
+@pytest.mark.parametrize("path", ["../questions/held_out.json", "eval/questions/reserve.json"])
+async def test_a_path_in_a_search_is_a_text_like_any_other(path: str) -> None:
+    """Its words may be found in the catalogue, but no file is opened."""
+    results = await results_of(
+        "designed",
+        [
+            ("search_datasets", {"query": path}),
+            ("query_table", {"table_id": TABLE, "search": path}),
+        ],
+    )
+
+    assert not any(call.is_error for call in results)
+    answered = "\n".join(call.result for call in results)
+    assert not [item.id for item in QUESTIONS if item.id in answered or item.question in answered]
 
 
 def test_the_package_does_not_import_the_evaluation() -> None:

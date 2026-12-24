@@ -10,21 +10,14 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from pydantic import BaseModel
 
 from eval.callers import designed, passthrough
-from eval.harness import scripted
-from eval.harness.agent import CALL_LIMIT, RESULT_CHARACTERS, RequestedCall
+from eval.harness.agent import CALL_LIMIT, RequestedCall
+from eval.harness.conditions import SERVERS, build_designed_server
 from eval.harness.passthrough import build_passthrough_server
 from eval.harness.questions import Question, load_questions
 from eval.harness.scoring import plain_text, score
-from eval.harness.scripted import (
-    CONDITIONS,
-    Script,
-    follow,
-    follow_through_functions,
-    result_file,
-)
+from eval.harness.scripted import CALLERS, Script, follow, follow_condition, result_file
 from eval.harness.transcript import Transcript
 from tests.support.recorded_answers import PROJECT_ROOT, SNAPSHOT_DIRECTORY, toronto_portal
 
@@ -32,7 +25,7 @@ pytestmark = pytest.mark.anyio
 RESULTS = PROJECT_ROOT / "eval" / "results"
 DEVELOPMENT = load_questions("development")
 each_question = pytest.mark.parametrize("question", DEVELOPMENT, ids=lambda question: question.id)
-each_condition = pytest.mark.parametrize("condition", CONDITIONS)
+each_condition = pytest.mark.parametrize("condition", CALLERS)
 PAGE_SIZES = {"150", "200"}
 # Values a caller writes in the table's own form, which its first look showed.
 REWRITTEN = {
@@ -43,13 +36,12 @@ REWRITTEN = {
 
 
 async def followed(condition: str, question: Question) -> Transcript:
-    measured = CONDITIONS[condition]
-    return await measured.attempt(measured.callers[question.id], question, toronto_portal())
+    return await follow_condition(condition, question, toronto_portal())
 
 
 @each_condition
 def test_only_development_questions_have_a_caller(condition: str) -> None:
-    assert set(CONDITIONS[condition].callers) == {question.id for question in DEVELOPMENT}
+    assert set(CALLERS[condition]) == {question.id for question in DEVELOPMENT}
 
 
 @each_condition
@@ -132,7 +124,7 @@ def test_a_caller_starts_only_from_what_the_question_says(
     question: Question, condition: str
 ) -> None:
     """The years, dates and codes written into a caller stand in its question."""
-    source = ast.parse(inspect.getsource(CONDITIONS[condition].callers[question.id]))
+    source = ast.parse(inspect.getsource(CALLERS[condition][question.id]))
     constants = [node.value for node in ast.walk(source) if isinstance(node, ast.Constant)]
     years = {str(value) for value in constants if isinstance(value, int) and value > CALL_LIMIT}
     values = {value for value in constants if isinstance(value, str) and re.search("[0-9]", value)}
@@ -160,41 +152,32 @@ async def test_a_caller_that_reads_the_wrong_place_is_marked_wrong() -> None:
     assert score(question, transcript, "").label == "wrong_source"
 
 
-async def test_a_refused_call_of_a_function_is_passed_on_as_an_error() -> None:
+async def test_a_refused_call_of_a_designed_tool_is_passed_on_as_an_error() -> None:
     def names_no_table() -> Script:
         problem = yield RequestedCall("query_table", {"table_id": "Schools"})
-        return problem.partition(":")[0]
+        return problem.split(": ")[1]
 
-    transcript = await follow_through_functions(names_no_table, DEVELOPMENT[0], toronto_portal())
+    transcript = await follow(
+        names_no_table, DEVELOPMENT[0], build_designed_server, toronto_portal()
+    )
 
     assert [(call.is_error, call.tables_read) for call in transcript.calls] == [(True, ())]
     assert transcript.final_message == "ANSWER: table_id"
 
 
-async def test_a_function_gets_no_more_room_than_the_baseline(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The functions keep to the limit themselves; the harness does not rely on it."""
+@each_condition
+async def test_a_caller_may_not_call_more_often_than_a_model(condition: str) -> None:
+    tool = "search_datasets" if condition == "designed" else "ckan_api"
 
-    class Long(BaseModel):
-        text: str = "x" * (2 * RESULT_CHARACTERS)
-
-    async def says_too_much(_client: Any) -> Long:
-        return Long()
-
-    def calls_it() -> Script:
-        return len((yield RequestedCall("query_table", {})))
-
-    monkeypatch.setattr(scripted, "FUNCTIONS", {"query_table": says_too_much})
-    transcript = await follow_through_functions(calls_it, DEVELOPMENT[0], toronto_portal())
-
-    assert transcript.final_message == f"ANSWER: {RESULT_CHARACTERS}"
-
-
-async def test_a_caller_may_not_call_more_often_than_a_model() -> None:
     def calls_on_and_on() -> Script:
         while True:
-            yield RequestedCall("search_datasets", {"query": "parks"})
+            yield RequestedCall(tool, {})
 
-    with pytest.raises(RuntimeError, match="more calls than a model may"):
-        await follow_through_functions(calls_on_and_on, DEVELOPMENT[0], toronto_portal())
+    transcript = await follow(calls_on_and_on, DEVELOPMENT[0], SERVERS[condition], toronto_portal())
+
+    assert len(transcript.calls) == CALL_LIMIT
+    assert transcript.asked_past_limit
+
+
+def test_every_condition_has_callers() -> None:
+    assert CALLERS.keys() == SERVERS.keys()
