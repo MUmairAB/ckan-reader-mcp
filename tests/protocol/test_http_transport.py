@@ -12,11 +12,11 @@ from ckan_reader_mcp.server import (
     SERVER_NAME,
     NonLoopbackHostError,
     build_http_app,
-    build_server,
     http_transport_options,
 )
 from tests.support.loopback import serve_on_loopback
 from tests.support.raw_requests import ACCEPT_HEADERS, OPENING_REQUESTS, server_name_in
+from tests.support.recorded_answers import toronto_server
 
 pytestmark = pytest.mark.anyio
 GENERATIONS = list(OPENING_REQUESTS)
@@ -25,7 +25,7 @@ GENERATIONS = list(OPENING_REQUESTS)
 @asynccontextmanager
 async def served_endpoint() -> AsyncGenerator[str]:
     """Serve the real server on loopback and yield the address of its endpoint."""
-    async with serve_on_loopback(build_http_app(build_server(), "127.0.0.1")) as base_address:
+    async with serve_on_loopback(build_http_app(toronto_server(), "127.0.0.1")) as base_address:
         yield f"{base_address}{HTTP_PATH}"
 
 
@@ -103,7 +103,7 @@ def test_bind_address_outside_the_loopback_list_is_refused(host: str) -> None:
     with pytest.raises(NonLoopbackHostError):
         http_transport_options(host)
     with pytest.raises(NonLoopbackHostError):
-        build_http_app(build_server(), host)
+        build_http_app(toronto_server(), host)
 
 
 @pytest.mark.parametrize("host", LOOPBACK_HOSTS)

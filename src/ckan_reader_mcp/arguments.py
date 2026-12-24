@@ -14,6 +14,7 @@ from ckan_reader_mcp.errors import ArgumentError
 DATASET_ID = re.compile(r"[a-z0-9_-]{2,100}")
 TABLE_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 WHOLE_NUMBER = re.compile(r"[0-9]{1,9}")
+TRUTH_VALUES = {"true": True, "false": False}
 LONGEST_TEXT = 200
 MOST_OFFSET = 10_000_000
 
@@ -57,7 +58,9 @@ def offset(value: Any) -> int:
 
 
 def yes_or_no(name: str, value: Any) -> bool:
-    """Read a truth value."""
+    """Read a truth value; the words true and false in a text are accepted."""
+    if isinstance(value, str):
+        value = TRUTH_VALUES.get(value.strip().lower())
     if not isinstance(value, bool):
         raise ArgumentError(name, "must be true or false.")
     return value

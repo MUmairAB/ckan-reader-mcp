@@ -29,12 +29,13 @@ async def connect(
     connection: str,
     build_server: Callable[[], MCPServer],
     stdio_module: str,
+    *stdio_arguments: str,
 ) -> AsyncGenerator[Client]:
     """Yield a connected client.
 
     `build_server` supplies the server for in-process and HTTP connections;
     `stdio_module` is the module that, run as a script, serves the same server
-    over stdio. It is started under the offline guard.
+    over stdio with these arguments. It is started under the offline guard.
     """
     mode = "legacy" if connection.endswith("handshake") else "auto"
     transport = connection.split()[0]
@@ -42,7 +43,7 @@ async def connect(
         async with Client(build_server(), mode=mode) as client:
             yield client
     elif transport == "stdio":
-        command, *arguments = child_command(stdio_module)
+        command, *arguments = child_command(stdio_module, *stdio_arguments)
         parameters = StdioServerParameters(
             command=command, args=arguments, cwd=str(REPOSITORY_ROOT)
         )

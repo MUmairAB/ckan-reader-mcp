@@ -1,12 +1,15 @@
 """The limits a reader is told are the ones the code has."""
 
+import re
+
+import anyio
 import pytest
 
-from ckan_reader_mcp import aggregate, bounds, catalog, tables
+from ckan_reader_mcp import aggregate, bounds, catalog, tables, tools
 from ckan_reader_mcp.config import BUILT_IN_PORTALS
 from ckan_reader_mcp.upstream import cache, connection, transport
 from eval.harness import agent
-from tests.support.recorded_answers import PROJECT_ROOT
+from tests.support.recorded_answers import PROJECT_ROOT, toronto_server
 
 MIB = 1024 * 1024
 PAGE = (PROJECT_ROOT / "docs" / "upstream.md").read_text(encoding="utf-8")
@@ -37,12 +40,22 @@ PAGE = (PROJECT_ROOT / "docs" / "upstream.md").read_text(encoding="utf-8")
         f"| 1 to {aggregate.MOST_GROUPS}, fewer if they do not fit |",
         f"| {aggregate.GROUP_CHARACTERS[0]} characters, less if no group would fit otherwise |",
         f"| {aggregate.SCAN_ROWS:,}, within {aggregate.SCAN_SECONDS:.0f} seconds |",
+        f"not answered within {tools.CALL_SECONDS:.0f} seconds",
         *(f"`{portal.api_base}`" for portal in BUILT_IN_PORTALS),
         *(f"`{action}`" for action in sorted(transport.READ_ACTIONS)),
     ],
 )
 def test_a_limit_is_stated_as_it_is(stated: str) -> None:
     assert stated in PAGE
+
+
+def test_the_readme_names_every_tool_and_the_room_for_a_result() -> None:
+    readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
+
+    listed = re.findall(r"^\| `(\w+)` \|", readme, re.MULTILINE)
+
+    assert listed == [tool.name for tool in anyio.run(toronto_server().list_tools)]
+    assert f"at most {bounds.RESULT_CHARACTERS:,} characters" in readme
 
 
 def test_the_designed_tools_get_no_more_room_than_the_baseline() -> None:

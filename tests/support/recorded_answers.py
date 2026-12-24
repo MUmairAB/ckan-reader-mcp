@@ -7,6 +7,11 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from mcp.server import MCPServer
+
+from ckan_reader_mcp.config import TORONTO
+from ckan_reader_mcp.server import build_server
+from ckan_reader_mcp.upstream.ckan import CkanClient
 from ckan_reader_mcp.upstream.frozen import FrozenPortal
 from ckan_reader_mcp.upstream.snapshot import Snapshot
 
@@ -48,3 +53,8 @@ def toronto_snapshot() -> Snapshot:
 def toronto_portal() -> FrozenPortal:
     """Return the frozen portal over the committed snapshot."""
     return FrozenPortal(toronto_snapshot())
+
+
+def toronto_server() -> MCPServer:
+    """Return the real server over the recorded portal, as `--snapshot` starts it."""
+    return build_server({TORONTO.key: CkanClient(TORONTO, toronto_portal())})

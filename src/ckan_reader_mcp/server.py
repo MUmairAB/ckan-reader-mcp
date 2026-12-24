@@ -3,10 +3,15 @@
 from typing import Any
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp.types import CallToolResult, InputRequiredResult
 from starlette.applications import Starlette
 
 from ckan_reader_mcp import __version__
+from ckan_reader_mcp.portals import Clients
+from ckan_reader_mcp.tools import add_tools, usable_arguments
 
 SERVER_NAME = "ckan-reader-mcp"
 SERVER_TITLE = "CKAN Reader"
@@ -26,14 +31,33 @@ class NonLoopbackHostError(ValueError):
     """The HTTP transport was asked to bind somewhere other than loopback."""
 
 
-def build_server() -> MCPServer:
-    """Create the server.
+class _ReaderServer(MCPServer):
+    """A server that looks at a call's arguments before the SDK does."""
+
+    async def call_tool(
+        self, name: str, arguments: dict[str, Any], context: Context[Any, Any] | None = None
+    ) -> CallToolResult | InputRequiredResult:
+        """Call a tool with its arguments as `usable_arguments` leaves them."""
+        for tool in await self.list_tools():
+            if tool.name == name:
+                try:
+                    arguments = usable_arguments(tool.input_schema, arguments)
+                except ToolError as error:
+                    # The way the SDK begins what a tool says about a failed call.
+                    raise ToolError(f"Error executing tool {name}: {error}") from None
+        return await super().call_tool(name, arguments, context)
+
+
+def build_server(clients: Clients) -> MCPServer:
+    """Create the server over its portals, the first of which is the default.
 
     Logging is left to the caller (`log_level=None`), so the command-line entry
     point decides where log lines go and standard output stays free for the
     stdio transport.
     """
-    return MCPServer(SERVER_NAME, title=SERVER_TITLE, version=__version__, log_level=None)
+    server = _ReaderServer(SERVER_NAME, title=SERVER_TITLE, version=__version__, log_level=None)
+    add_tools(server, clients)
+    return server
 
 
 def http_transport_options(host: str) -> dict[str, Any]:

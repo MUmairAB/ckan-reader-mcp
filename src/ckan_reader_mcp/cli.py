@@ -1,21 +1,35 @@
-"""Command-line entry point: choose a transport and run the server."""
+"""Command-line entry point: choose the portals and a transport, and run the server."""
 
 import argparse
 import logging
 import sys
 from collections.abc import Sequence
+from contextlib import AbstractAsyncContextManager, nullcontext
+from pathlib import Path
 
+import anyio
 import uvicorn
 from starlette.applications import Starlette
 
 from ckan_reader_mcp import __version__
+from ckan_reader_mcp.config import (
+    BUILT_IN_PORTALS,
+    DEFAULT_PORTAL,
+    PortalConfigurationError,
+    PortalSettings,
+    portal_from_text,
+    with_added,
+)
+from ckan_reader_mcp.portals import Clients, live_clients, snapshot_clients
 from ckan_reader_mcp.server import (
     HTTP_PATH,
     LOOPBACK_HOSTS,
     NonLoopbackHostError,
     build_http_app,
     build_server,
+    http_transport_options,
 )
+from ckan_reader_mcp.upstream.snapshot import SnapshotError
 
 DEFAULT_HTTP_HOST = "127.0.0.1"
 DEFAULT_HTTP_PORT = 8000
@@ -37,6 +51,23 @@ def parse_port(text: str) -> int:
     return port
 
 
+def parse_host(text: str) -> str:
+    """Read the address to bind to, which must be one of this machine only."""
+    try:
+        http_transport_options(text)
+    except NonLoopbackHostError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
+    return text
+
+
+def parse_portal(text: str) -> PortalSettings:
+    """Read a portal to add, written as NAME=ADDRESS."""
+    try:
+        return portal_from_text(text)
+    except PortalConfigurationError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Describe the command line."""
     parser = argparse.ArgumentParser(
@@ -44,6 +75,23 @@ def build_parser() -> argparse.ArgumentParser:
         description="Read-only MCP server for CKAN open-data portals.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--portal",
+        action="append",
+        default=[],
+        type=parse_portal,
+        metavar="NAME=ADDRESS",
+        help="add a CKAN portal by the HTTPS address of its site; can be given more than once. "
+        f"Built in: {', '.join(portal.key for portal in BUILT_IN_PORTALS)} "
+        f"(default: {DEFAULT_PORTAL})",
+    )
+    source.add_argument(
+        "--snapshot",
+        type=Path,
+        metavar="DIRECTORY",
+        help="serve a recorded copy of a portal from this directory and contact none",
+    )
     parser.add_argument(
         "--transport",
         choices=("stdio", "http"),
@@ -52,6 +100,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--host",
+        type=parse_host,
         help=f"HTTP bind address: {', '.join(LOOPBACK_HOSTS)} (default: {DEFAULT_HTTP_HOST})",
     )
     parser.add_argument(
@@ -82,7 +131,7 @@ def http_address(host: str, port: int) -> str:
     return f"http://{authority}:{port}{HTTP_PATH}"
 
 
-def serve_http(app: Starlette, host: str, port: int) -> None:
+async def serve_http(app: Starlette, host: str, port: int) -> None:
     """Serve `app` until the process stops, announcing the address once it takes connections."""
     # Without `log_config=None` uvicorn installs its own log handlers, one of
     # which writes to standard output.
@@ -95,29 +144,40 @@ def serve_http(app: Starlette, host: str, port: int) -> None:
     listener.listen(config.backlog)
     address = http_address(host, listener.getsockname()[1])
     print(f"ckan-reader-mcp: serving on {address}", file=sys.stderr, flush=True)
-    uvicorn.Server(config).run(sockets=[listener])
+    await uvicorn.Server(config).serve(sockets=[listener])
+
+
+async def serve(
+    opening: AbstractAsyncContextManager[Clients], transport: str, host: str, port: int
+) -> None:
+    """Open the portals, serve them over a transport, and close them at the end."""
+    async with opening as clients:
+        server = build_server(clients)
+        if transport == "stdio":
+            await server.run_stdio_async()
+        else:
+            await serve_http(build_http_app(server, host), host, port)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the server until the client disconnects or the process is stopped."""
     parser = build_parser()
     arguments = parser.parse_args(argv)
-    configure_logging(arguments.log_level)
-    server = build_server()
+    if arguments.transport == "stdio" and (arguments.host, arguments.port) != (None, None):
+        parser.error("--host and --port apply only with --transport http")
+    host = DEFAULT_HTTP_HOST if arguments.host is None else arguments.host
+    port = DEFAULT_HTTP_PORT if arguments.port is None else arguments.port
     try:
-        if arguments.transport == "stdio":
-            if arguments.host is not None or arguments.port is not None:
-                parser.error("--host and --port apply only with --transport http")
-            server.run("stdio")
-            return 0
-        host = DEFAULT_HTTP_HOST if arguments.host is None else arguments.host
-        port = DEFAULT_HTTP_PORT if arguments.port is None else arguments.port
-        try:
-            app = build_http_app(server, host)
-        except NonLoopbackHostError as error:
-            print(f"ckan-reader-mcp: {error}", file=sys.stderr)
-            return EXIT_USAGE
-        serve_http(app, host, port)
+        opening = (
+            nullcontext(snapshot_clients(arguments.snapshot))
+            if arguments.snapshot is not None
+            else live_clients(with_added(arguments.portal))
+        )
+    except (PortalConfigurationError, SnapshotError) as error:
+        parser.error(str(error))
+    configure_logging(arguments.log_level)
+    try:
+        anyio.run(serve, opening, arguments.transport, host, port)
     except KeyboardInterrupt:
         return EXIT_INTERRUPTED
     return 0

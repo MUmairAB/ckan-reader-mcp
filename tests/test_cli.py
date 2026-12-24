@@ -3,6 +3,7 @@
 import socket
 from typing import Any
 
+import anyio
 import pytest
 import uvicorn
 from mcp.server import MCPServer
@@ -17,6 +18,10 @@ from ckan_reader_mcp.cli import (
     main,
     serve_http,
 )
+from ckan_reader_mcp.portals import Clients
+from ckan_reader_mcp.upstream.frozen import FrozenPortal
+from ckan_reader_mcp.upstream.transport import LivePortal
+from tests.support.recorded_answers import SNAPSHOT_DIRECTORY
 
 CONNECT_TIMEOUT_SECONDS = 10
 
@@ -26,20 +31,20 @@ def recorded_runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
     """Replace the two blocking ways of serving with recorders."""
     runs: list[tuple[Any, ...]] = []
 
-    def record_stdio(_server: MCPServer, transport: str = "stdio", **options: Any) -> None:
-        runs.append((transport, options))
+    async def record_stdio(_server: MCPServer) -> None:
+        runs.append(("stdio",))
 
-    def record_http(_app: Any, host: str, port: int) -> None:
+    async def record_http(_app: Any, host: str, port: int) -> None:
         runs.append(("http", host, port))
 
-    monkeypatch.setattr(MCPServer, "run", record_stdio)
+    monkeypatch.setattr(MCPServer, "run_stdio_async", record_stdio)
     monkeypatch.setattr(cli, "serve_http", record_http)
     return runs
 
 
 def test_stdio_is_the_default_transport(recorded_runs: list[tuple[Any, ...]]) -> None:
     assert main([]) == 0
-    assert recorded_runs == [("stdio", {})]
+    assert recorded_runs == [("stdio",)]
 
 
 def test_http_serves_on_loopback_by_default(recorded_runs: list[tuple[Any, ...]]) -> None:
@@ -66,7 +71,9 @@ def test_host_and_port_reach_the_http_server(
 def test_non_loopback_host_is_refused_before_anything_is_served(
     recorded_runs: list[tuple[Any, ...]], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main(["--transport", "http", "--host", "0.0.0.0"]) == EXIT_USAGE
+    with pytest.raises(SystemExit) as stopped:
+        main(["--transport", "http", "--host", "0.0.0.0"])
+    assert stopped.value.code == EXIT_USAGE
     assert recorded_runs == []
     captured = capsys.readouterr()
     assert "loopback only" in captured.err
@@ -100,10 +107,10 @@ def test_http_settings_without_the_http_transport_are_a_usage_error(
 def test_interrupt_ends_the_command_without_a_traceback(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], arguments: list[str]
 ) -> None:
-    def interrupt(*_args: Any, **_options: Any) -> None:
+    async def interrupt(*_args: Any, **_options: Any) -> None:
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(MCPServer, "run", interrupt)
+    monkeypatch.setattr(MCPServer, "run_stdio_async", interrupt)
     monkeypatch.setattr(cli, "serve_http", interrupt)
 
     assert main(arguments) == EXIT_INTERRUPTED
@@ -127,7 +134,9 @@ def test_the_announced_address_already_accepts_connections(
 ) -> None:
     connected_to: list[int] = []
 
-    def connect_instead_of_serving(_server: uvicorn.Server, sockets: list[socket.socket]) -> None:
+    async def connect_instead_of_serving(
+        _server: uvicorn.Server, sockets: list[socket.socket]
+    ) -> None:
         # Nothing has been accepted yet: the connection succeeds only if the
         # socket was already listening when the address was announced.
         with sockets[0] as listener, socket.socket(listener.family) as client:
@@ -135,9 +144,9 @@ def test_the_announced_address_already_accepts_connections(
             client.connect(listener.getsockname())
             connected_to.append(client.getpeername()[1])
 
-    monkeypatch.setattr(uvicorn.Server, "run", connect_instead_of_serving)
+    monkeypatch.setattr(uvicorn.Server, "serve", connect_instead_of_serving)
 
-    serve_http(Starlette(), "127.0.0.1", 0)
+    anyio.run(serve_http, Starlette(), "127.0.0.1", 0)
 
     assert len(connected_to) == 1
     assert capsys.readouterr().err == (
@@ -157,3 +166,74 @@ def test_unknown_transport_is_a_usage_error(recorded_runs: list[tuple[Any, ...]]
         main(["--transport", "websocket"])
     assert stopped.value.code == EXIT_USAGE
     assert recorded_runs == []
+
+
+@pytest.fixture
+def served(monkeypatch: pytest.MonkeyPatch) -> list[Clients]:
+    """Replace the server with one that only notes which portals it was given."""
+    given: list[Clients] = []
+
+    class NotingServer:
+        async def run_stdio_async(self) -> None:
+            pass
+
+    def note(clients: Clients) -> NotingServer:
+        given.append(clients)
+        return NotingServer()
+
+    monkeypatch.setattr(cli, "build_server", note)
+    return given
+
+
+def test_the_built_in_portals_are_served_with_toronto_first(served: list[Clients]) -> None:
+    assert main([]) == 0
+
+    (clients,) = served
+    assert list(clients) == ["toronto", "canada"]
+    assert all(isinstance(client._portal, LivePortal) for client in clients.values())
+
+
+def test_added_portals_come_after_the_built_in_ones(served: list[Clients]) -> None:
+    added = ["--portal", "one=https://one.example.org", "--portal", "two=https://two.example.org/x"]
+
+    assert main(added) == 0
+
+    (clients,) = served
+    assert list(clients) == ["toronto", "canada", "one", "two"]
+    assert clients["two"].settings.api_base == "https://two.example.org/x/api/3/action"
+
+
+def test_a_snapshot_is_served_alone_and_from_disk(served: list[Clients]) -> None:
+    assert main(["--snapshot", str(SNAPSHOT_DIRECTORY)]) == 0
+
+    (clients,) = served
+    assert list(clients) == ["toronto"]
+    assert isinstance(clients["toronto"]._portal, FrozenPortal)
+
+
+@pytest.mark.parametrize(
+    ("arguments", "reason"),
+    [
+        (["--portal", "toronto=https://data.example.org"], "same name"),
+        (["--portal", "a=https://a.example.org", "--portal", "a=https://b.example.org"], "same"),
+        (["--portal", "My Portal=https://data.example.org"], "lower-case letters"),
+        (["--portal", "data.example.org"], "NAME=ADDRESS"),
+        (["--portal", "a=http://data.example.org"], "over HTTPS"),
+        (["--portal", "a=https://127.0.0.1"], "public host name"),
+        (["--portal", "a=https://user:secret@data.example.org"], "user name"),
+        (["--snapshot", "no-such-directory"], "no snapshot found"),
+        (["--snapshot", "x", "--portal", "a=https://data.example.org"], "not allowed with"),
+    ],
+)
+def test_portals_that_cannot_be_served_are_a_usage_error(
+    served: list[Clients],
+    capsys: pytest.CaptureFixture[str],
+    arguments: list[str],
+    reason: str,
+) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        main(arguments)
+
+    assert stopped.value.code == EXIT_USAGE
+    assert served == []
+    assert reason in capsys.readouterr().err

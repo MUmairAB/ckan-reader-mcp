@@ -9,7 +9,7 @@ December 2026: the API base, the form of a dataset's page and the licence.
 """
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from urllib.parse import quote, urlsplit
 
@@ -112,6 +112,22 @@ def added_portal(key: str, address: str) -> PortalSettings:
         home_page=f"{site}/dataset",
         dataset_page=site.replace("{", "%7B").replace("}", "%7D") + "/dataset/{dataset}",
     )
+
+
+def portal_from_text(text: str) -> PortalSettings:
+    """Read a portal an operator adds, written as NAME=ADDRESS."""
+    key, separator, address = text.partition("=")
+    if not separator:
+        raise PortalConfigurationError("a portal is added as NAME=ADDRESS")
+    return added_portal(key, address)
+
+
+def with_added(added: Sequence[PortalSettings]) -> tuple[PortalSettings, ...]:
+    """Return the built-in portals and the added ones; each needs a name of its own."""
+    portals = (*BUILT_IN_PORTALS, *added)
+    if len({portal.key for portal in portals}) < len(portals):
+        raise PortalConfigurationError("two portals have the same name")
+    return portals
 
 
 TORONTO = PortalSettings(

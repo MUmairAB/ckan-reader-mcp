@@ -1,6 +1,6 @@
 # Portals and limits
 
-This page says which portals the server reads, what it sends them, and where it stops. The code it describes is in place and tested; the MCP tools on top of it are still being built.
+This page says which portals the server reads, what it sends them, and where it stops.
 
 ## The portals
 
@@ -14,7 +14,9 @@ This page says which portals the server reads, what it sends them, and where it 
 
 Both were asked on 20 and 23 December 2026. Neither needs a key.
 
-A tool can choose between the configured portals by name. No tool takes an address, and no address found in a portal's data is ever contacted. The rules for adding another portal exist (a public host name, HTTPS on the standard port, no user name in the address), but there is no command-line option for it yet.
+A tool can choose between the configured portals by name. No tool takes an address, and no address found in a portal's data is ever contacted. Whoever starts the server can add another portal with `--portal NAME=ADDRESS`. Its address must be a public host name, reached over HTTPS on the standard port, with no user name in it.
+
+With `--snapshot DIRECTORY` the server answers from a recorded copy of a portal and contacts none.
 
 A result carries the attribution statement of a portal's own open licence only if the dataset is under that licence. Canada's catalogue also lists provincial datasets under other licences; for those the result gives the licence's name as the portal states it and no statement.
 
@@ -46,7 +48,7 @@ Canada's `robots.txt` asks crawlers to wait 20 seconds between requests. The ser
 
 ## Limits of a result
 
-A result is at most 4,000 characters of JSON. If something was left out, the result says so and says how to get the rest.
+A result is at most 4,000 characters of JSON. If something was left out, the result says so and says how to get the rest. A call that is not answered within 90 seconds, with all the requests it leads to, ends with an error.
 
 | | |
 |---|---|
