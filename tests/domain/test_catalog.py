@@ -54,6 +54,22 @@ async def test_pages_of_a_search_join_without_gap_or_overlap(client: CkanClient)
     assert page.notes == []
 
 
+async def test_a_page_that_does_not_fit_says_where_the_next_one_starts() -> None:
+    long = {"title": "T" * 150, "notes": "n" * 200}
+    records = [{"id": f"id{number}", "name": f"{number}" * 100} | long for number in range(8)]
+    portal = SayingPortal(package_search=said({"count": 40, "results": records}))
+
+    found = await search_datasets(CkanClient(TORONTO, portal), "things", limit=8, offset=20)
+
+    shown = len(found.datasets)
+    assert 0 < shown < 8
+    assert found.next_offset == 20 + shown
+    assert found.notes == [
+        f"{shown} of 40 matches shown. For more, call again with offset {20 + shown}, or use more "
+        "specific words."
+    ]
+
+
 async def test_a_search_that_finds_nothing_says_so(client: CkanClient) -> None:
     found = await search_datasets(client, "zzzzqqq")
 

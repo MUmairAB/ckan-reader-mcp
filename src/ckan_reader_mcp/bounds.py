@@ -15,14 +15,19 @@ CUT_MARK = "…"
 WHITE_SPACE = frozenset("\t\n\v\f\r")
 
 
-def short_text(text: str | None, most: int) -> str:
-    """Put a portal's text on one line without invisible characters, at most `most` long."""
+def one_line(text: str | None) -> str:
+    """Put a portal's text on one line, without invisible characters."""
     visible = "".join(
         " " if character in WHITE_SPACE else character
         for character in text or ""
         if character in WHITE_SPACE or unicodedata.category(character) not in ("Cc", "Cf", "Cs")
     )
-    return cut(" ".join(visible.split()), most)
+    return " ".join(visible.split())
+
+
+def short_text(text: str | None, most: int) -> str:
+    """Put a portal's text on one line, at most `most` characters long."""
+    return cut(one_line(text), most)
 
 
 def cut(text: str, most: int) -> str:
@@ -69,5 +74,14 @@ def shown_cell(value: Any, most: int) -> Any:
     """
     if value is None or isinstance(value, bool | int | float):
         return value
-    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-    return cut(text, most)
+    return cut(cell_text(value), most)
+
+
+def is_cut(whole: Any, shown: Any) -> bool:
+    """Return whether `shown` is only a part of the value it stands for."""
+    return isinstance(shown, str) and shown != cell_text(whole)
+
+
+def cell_text(value: Any) -> str:
+    """Return a cell as text; one that is no scalar is written as JSON."""
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)

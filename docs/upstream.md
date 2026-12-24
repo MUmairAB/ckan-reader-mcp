@@ -62,9 +62,11 @@ A calculation covers every matching row or is refused. It is never an estimate. 
 
 - **Text from a portal is not trustworthy.** A title, a remark or a cell can be written to read like an instruction to a model. The server keeps such text short, in fields named for data, and out of its own messages. It cannot make it harmless.
 - A row search finds whole words, and a row must hold all of them. On Toronto's portal a word is found only as it is written: `committee` does not find `committees`. On Canada's portal words are compared by their English stem: `food` also finds `foods`.
-- A filter compares whole values, upper and lower case included.
+- Words joined by a slash count as one word. A search for `victim` does not find a row that holds only `Victim/Suspect`.
+- A filter compares whole values, upper and lower case included. It can look for an empty text but not for null.
+- In a column of dates with times, a filter with a date alone matches midnight of that day only. If no row matches, or the table's first rows show other times of day, the result says so.
 - A column whose name contains a comma or a quotation mark cannot be sorted by, because the portals offer no way to name it. It can be read and calculated with.
-- Many tables hold numbers and dates as text. Numbers in a text column sort as text, and the result says so. A calculation reads them as numbers if at least half of the column's values are numbers, and reports how many it left out.
+- Many tables hold numbers and dates as text. Numbers in a text column sort as text, and the result says so if it has seen one. A calculation reads them as numbers if at least half of the column's values are numbers, and reports how many it left out.
 - Many Toronto tables hold the word `None` where a value is missing. It is shown as it is, with a note, and calculations leave it out.
 - Files that a portal does not offer as a table, such as PDF documents or maps, cannot be read. Canada's catalogue had 6,491 tables for its 48,596 datasets on 20 December 2026, and a search cannot be limited to datasets that have one.
 - Canadian titles and descriptions are the ones the portal gives by default. Some of its names and columns are in English and French together.

@@ -10,8 +10,12 @@ from ckan_reader_mcp.bounds import RESULT_CHARACTERS, size
 from ckan_reader_mcp.config import TORONTO
 from ckan_reader_mcp.errors import ArgumentError, UnexpectedAnswerError, UnknownTableError
 from ckan_reader_mcp.tables import (
+    CELL_CHARACTERS,
+    COLUMN_NOTE_CHARACTERS,
     COLUMNS_LISTED,
     CUT_CELLS_NOTE,
+    CUT_REMARKS_NOTE,
+    MIDNIGHT_NOTE,
     MISSING_TEXT_NOTE,
     MOST_ROWS,
     describe_table,
@@ -42,6 +46,20 @@ def client() -> CkanClient:
 @pytest.fixture
 def things(tmp_path: Path) -> CkanClient:
     return small_client(tmp_path, KINDS, THINGS)
+
+
+def saying_client(fields: dict[str, str], rows: list[dict[str, Any]], **page: Any) -> CkanClient:
+    """Return a client for a portal that gives these rows to any request for rows."""
+    return CkanClient(TORONTO, saying_portal(fields, rows, **page))
+
+
+def saying_portal(fields: dict[str, str], rows: list[dict[str, Any]], **page: Any) -> SayingPortal:
+    listed = [{"id": name, "type": kind} for name, kind in fields.items()]
+    return SayingPortal(
+        resource_show=said({"id": TABLE, "package_id": "x1"}),
+        package_show=said({"id": "x1", "name": "x1"}),
+        datastore_search=said({"fields": listed, "records": rows, "total": len(rows)} | page),
+    )
 
 
 async def names(client: CkanClient, **arguments: Any) -> list[Any]:
@@ -116,13 +134,45 @@ async def test_a_wide_table_lists_its_columns_in_pages(tmp_path: Path) -> None:
     assert first.next_offset == len(first.columns)
     assert first.sample_rows == []
     assert first.notes == [
+        CUT_REMARKS_NOTE,
         f"{len(first.columns)} of 120 columns listed. For more, call again with "
         f"offset {len(first.columns)}.",
         "Some sample rows did not fit. query_table shows rows.",
     ]
     past = await describe_table(client, TABLE, offset=120)
-    assert (past.columns, past.next_offset) == ([], None)
-    assert past.notes[0] == "offset is past the last column. There are 120."
+    assert (past.columns, past.sample_rows, past.next_offset) == ([], [], None)
+    assert past.notes == ["offset is past the last column. There are 120."]
+
+
+@pytest.mark.parametrize(("length", "is_cut"), [(120, False), (121, True)])
+async def test_a_remark_that_was_cut_is_pointed_out(
+    tmp_path: Path, length: int, is_cut: bool
+) -> None:
+    remark = f"  {'y' * 60}\n{'z' * (length - 61)} "
+    client = small_client(tmp_path, {"A": "text"}, [["a"]], remarks={"A": remark})
+
+    table = await describe_table(client, TABLE)
+
+    note = table.columns[0].note
+    assert note is not None
+    assert len(note) == COLUMN_NOTE_CHARACTERS
+    assert note.endswith("…") == is_cut
+    assert table.notes == ([CUT_REMARKS_NOTE] if is_cut else [])
+
+
+@pytest.mark.parametrize(("columns", "characters"), [(15, 200), (30, 80), (70, 30)])
+async def test_long_cells_are_cut_further_before_a_column_is_left_out(
+    tmp_path: Path, columns: int, characters: int
+) -> None:
+    wide = {f"C{number}": "text" for number in range(columns)}
+    client = small_client(tmp_path, wide, [["x" * 300] * columns] * 2)
+
+    found = await query_table(client, TABLE)
+
+    assert characters in CELL_CHARACTERS
+    assert found.rows[0] == dict.fromkeys(wide, "x" * (characters - 1) + "…")
+    assert CUT_CELLS_NOTE in found.notes
+    assert size(found) <= RESULT_CHARACTERS
 
 
 async def test_a_row_that_is_too_wide_loses_columns_and_says_so(tmp_path: Path) -> None:
@@ -174,6 +224,12 @@ async def test_limit_zero_only_counts(client: CkanClient) -> None:
         ({"OPENED": "2020-01-31T00:00:00"}, ["Oak"]),
         ({"SEEN": "2021-02-01"}, ["oak"]),
         ({"SEEN": "2020-01-31 10:00"}, ["Oak"]),
+        ({"SEEN": "2020-01-31T10:00:00.000000"}, ["Oak"]),
+        ({"SEEN": "2020-01-31T10:00:00Z"}, ["Oak"]),
+        ({"SEEN": "2020-01-31T10:00:00.000+00:00"}, ["Oak"]),
+        ({"SEEN": "2020-01-31T10:00:00.5"}, []),
+        ({"NAME": ""}, []),
+        ({"NAME": ["", "Oak"]}, ["Oak"]),
         ({"NAME": "Oak", "SIZE": 9}, []),
         ({}, ["Oak", "oak", "None", "Ash tree"]),
         (None, ["Oak", "oak", "None", "Ash tree"]),
@@ -192,17 +248,23 @@ async def test_a_filter_is_compared_as_its_column_is(
         ({"NAME": "Oak", "_id": 1}, "filter 2: this table has no column with that name"),
         ({"SIZE": "large"}, "filter 1: this column holds numbers"),
         ({"SIZE": True}, "filter 1: this column holds numbers"),
-        ({"SIZE": None}, "filter 1: this column holds numbers"),
+        ({"SIZE": None}, "filter 1: null is no value to look for"),
+        ({"SIZE": [3, None]}, "filter 1: null is no value to look for"),
+        ({"SIZE": "9" * 41}, "filter 1: this column holds numbers"),
+        ({"SIZE": "9" * 5000}, "filter 1: this column holds numbers"),
         ({"SIZE": float("nan")}, "filter 1: this column holds numbers"),
         ({"SIZE": float("inf")}, "filter 1: this column holds numbers"),
         ({"SIZE": 10**400}, "filter 1: this column holds numbers"),
         ({"SIZE": {"$gt": 3}}, "filter 1: this column holds numbers"),
         ({"SIZE": [3, [4]]}, "filter 1: this column holds numbers"),
-        ({"OPENED": 2020}, "filter 1: this column holds dates"),
-        ({"OPENED": "2020"}, "filter 1: this column holds dates"),
-        ({"SEEN": "2020-02-30"}, "filter 1: this column holds dates"),
-        ({"NAME": None}, "filter 1: this column holds text"),
-        ({"NAME": ""}, "filter 1: this column holds text"),
+        ({"OPENED": 2020}, "filter 1: this column holds dates, so the value must be a full date"),
+        ({"OPENED": "2020"}, "filter 1: this column holds dates, so the value must be a full"),
+        ({"OPENED": ""}, "filter 1: this column holds dates, so"),
+        ({"SEEN": "2020-02-30"}, "filter 1: this column holds dates with a time"),
+        ({"SEEN": "2020-01-31T10:00:00+99:00"}, "filter 1: this column holds dates with a time"),
+        ({"SEEN": "2020-01-31T10:00:00 UTC"}, "filter 1: this column holds dates with a time"),
+        ({"NAME": None}, "filter 1: null is no value to look for"),
+        ({"NAME": "Oak", "name": "oak"}, "filter 2: an earlier filter names the same column"),
         ({"NAME": {"a": 1}}, "filter 1: this column holds text"),
         ({"NAME": "a\0b"}, "filter 1: this column holds text"),
         ({"NAME": "\ud800"}, "filter 1: this column holds text"),
@@ -295,8 +357,60 @@ async def test_a_search_with_no_result_says_how_it_works(client: CkanClient) -> 
     assert found.notes == [
         "No row matches. A filter matches a whole value, upper and lower case included. To see "
         "which values a column has, use aggregate_table with operation count and group_by. "
-        "search finds whole words only, and a row must hold all of them."
+        "search finds whole words only, and a row must hold all of them. Words joined by a slash "
+        "count as one."
     ]
+
+
+async def test_words_joined_by_a_slash_count_as_one(tmp_path: Path) -> None:
+    """As the note and the public page say; the database reads them as a path."""
+    client = small_client(tmp_path, {"A": "text"}, [["Victim/Suspect"], ["Victim, Suspect"]])
+
+    assert (await query_table(client, TABLE, search="victim")).total == 1
+    assert (await query_table(client, TABLE, search="victim/suspect")).total == 1
+
+
+async def test_empty_text_can_be_looked_for(tmp_path: Path) -> None:
+    client = small_client(tmp_path, {"A": "text"}, [[""], ["None"], [None], ["x"]])
+
+    assert (await query_table(client, TABLE, filters={"A": ""})).rows == [{"A": ""}]
+
+
+async def test_a_yes_or_no_column_is_filtered_by_true_and_false() -> None:
+    portal = saying_portal({"OPEN": "bool"}, [{"OPEN": True}])
+    client = CkanClient(TORONTO, portal)
+
+    assert (await query_table(client, TABLE, filters={"OPEN": True})).rows == [{"OPEN": True}]
+    assert portal.asked[-1][1]["filters"] == '{"OPEN": true}'
+    assert (await describe_table(client, TABLE)).columns[0].type == "boolean"
+    for value in ("true", "yes", 1):
+        with pytest.raises(ArgumentError, match=r"^filters: filter 1: this column holds true or"):
+            await query_table(client, TABLE, filters={"OPEN": value})
+
+
+@pytest.mark.parametrize(
+    ("filters", "first_seen", "is_noted"),
+    [
+        ({"SEEN": "2021-02-01"}, "2020-01-31T10:00:00", True),
+        ({"SEEN": "2021-02-01"}, "2020-01-31T00:00:00", False),
+        ({"SEEN": ["2021-02-01T00:00:00", "2021-02-01"]}, "2020-01-31T10:00:00", True),
+        ({"SEEN": "2021-02-01T00:00:00"}, "2020-01-31T10:00:00", False),
+        ({"SEEN": "2021-02-02"}, "2020-01-31T00:00:00", True),
+        ({"SEEN": "2021-02-02T00:00:00"}, "2020-01-31T10:00:00", False),
+        ({"OPENED": "2021-02-02"}, "2020-01-31T10:00:00", False),
+        ({"OPENED": "2021-02-01"}, "2020-01-31T10:00:00", False),
+    ],
+)
+async def test_a_date_alone_on_a_column_with_times_is_explained(
+    tmp_path: Path, filters: Any, first_seen: str, is_noted: bool
+) -> None:
+    """It is if no row matches, or if the table's first rows show other times of day."""
+    rows = [["2020-01-31", first_seen], ["2021-02-01", "2021-02-01T00:00:00"]]
+    client = small_client(tmp_path, {"OPENED": "date", "SEEN": "timestamp"}, rows)
+
+    found = await query_table(client, TABLE, filters=filters)
+
+    assert (MIDNIGHT_NOTE in found.notes) == is_noted
 
 
 async def test_a_search_cannot_be_turned_into_another_kind_of_query() -> None:
@@ -334,6 +448,38 @@ async def test_numbers_sorted_as_text_are_pointed_out(client: CkanClient) -> Non
 
     assert any("sorted as text" in note for note in found.notes)
     assert by_name.notes == []
+
+
+@pytest.mark.parametrize(
+    ("cells", "limit", "is_noted"),
+    [
+        (["99A", "994", "x", "6807"], 1, True),
+        (["12", "13", "14", "z"], 1, True),
+        (["None", "n/a", "x", "10"], 50, True),
+        ([None, None, "1,200"], 1, True),
+        (["None", "n/a", "x", "9 Main St"], 50, False),
+        ([], 50, False),
+    ],
+)
+async def test_one_number_among_other_text_is_enough_to_point_it_out(
+    tmp_path: Path, cells: list[Any], limit: int, is_noted: bool
+) -> None:
+    """Whether it stands in the table's first three rows or only on the page that is shown."""
+    client = small_client(tmp_path, {"A": "text"}, [[cell] for cell in cells])
+
+    found = await query_table(client, TABLE, sort_by="A", descending=True, limit=limit)
+
+    assert any("sorted as text" in note for note in found.notes) == is_noted
+
+
+async def test_a_direction_without_a_column_to_sort_by_is_pointed_out(things: CkanClient) -> None:
+    found = await query_table(things, TABLE, descending=True)
+    sorted_rows = await query_table(
+        things, TABLE, sort_by="SIZE", descending=True, columns=["SIZE"]
+    )
+
+    assert "descending has no effect without sort_by." in found.notes
+    assert sorted_rows.notes == []
 
 
 async def test_a_column_with_a_comma_in_its_name_can_be_read_but_not_sorted_by(
@@ -412,8 +558,18 @@ async def test_cells_that_are_no_scalars_are_shown_as_text() -> None:
     )
     client = CkanClient(TORONTO, portal)
 
-    assert (await query_table(client, TABLE)).rows == [{"A": json.dumps(cell)}]
+    found = await query_table(client, TABLE)
+    assert (found.rows, found.notes) == ([{"A": json.dumps(cell)}], [])
     assert (await describe_table(client, TABLE)).columns[0].type == "other"
+
+
+async def test_a_cut_cell_that_is_no_scalar_is_pointed_out() -> None:
+    client = saying_client({"A": "json"}, [{"A": {"b": "x" * 300}}])
+
+    found = await query_table(client, TABLE)
+
+    assert found.rows[0]["A"].endswith("x…")
+    assert found.notes == [CUT_CELLS_NOTE]
 
 
 async def test_a_portal_that_sends_more_rows_than_asked_for_is_held_to_the_limit() -> None:
@@ -446,6 +602,8 @@ async def test_an_estimated_total_is_not_passed_off_as_a_count() -> None:
     found = await query_table(CkanClient(TORONTO, portal), TABLE, limit=0)
 
     assert found.notes == ["The portal estimated the total; it is not an exact count."]
+    rows = saying_client({"A": "text"}, [{"A": "a"}], total_was_estimated=True)
+    assert (await query_table(rows, TABLE)).notes == found.notes
 
 
 async def test_a_table_that_belongs_to_no_dataset_cannot_be_attributed() -> None:

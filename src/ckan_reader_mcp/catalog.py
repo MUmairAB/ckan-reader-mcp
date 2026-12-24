@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from ckan_reader_mcp import arguments
-from ckan_reader_mcp.bounds import largest_that_fits, short_text
+from ckan_reader_mcp.bounds import largest_that_fits, one_line, short_text
 from ckan_reader_mcp.config import PortalSettings
 from ckan_reader_mcp.errors import UnknownDatasetError
 from ckan_reader_mcp.results import DatasetDetail, DatasetMatch, DatasetSearch, Source, TableName
@@ -107,7 +107,7 @@ async def get_dataset(client: CkanClient, dataset_id: Any, offset: Any = 0) -> D
         if arguments.TABLE_ID.fullmatch(table.id)
     ]
     description = short_text(dataset.notes, DESCRIPTION_CHARACTERS)
-    is_cut = description != short_text(dataset.notes, len(dataset.notes or ""))
+    is_cut = description != one_line(dataset.notes)
     publisher = dataset.organization.title if dataset.organization else None
     source = dataset_source(client.settings, dataset, answer.retrieved_at)
 

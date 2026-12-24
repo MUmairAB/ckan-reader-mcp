@@ -11,7 +11,9 @@ from typing import Any
 from ckan_reader_mcp import arguments
 from ckan_reader_mcp.bounds import (
     RESULT_CHARACTERS,
+    is_cut,
     largest_that_fits,
+    one_line,
     short_text,
     shown_cell,
     size,
@@ -41,6 +43,8 @@ MOST_FILTERS = 10
 MOST_VALUES = 20
 LONGEST_FILTERS = 1_500
 LARGEST_NUMBER = 10**18
+# A longer run of digits is a code and not an amount.
+LONGEST_NUMBER = 40
 
 TEXT = "text"
 INTEGER = "integer"
@@ -72,8 +76,20 @@ MISSING_TEXT_NOTE = (
     f'Some cells hold the text "{MISSING_TEXT}". It usually means that the value is missing.'
 )
 CUT_CELLS_NOTE = "Values that end with … were cut."
+CUT_REMARKS_NOTE = "Column notes that end with … were cut."
+MIDNIGHT_NOTE = (
+    "A filter with a date alone matches midnight of that day only. Where a column holds times of "
+    "day, give the value in full, such as 2024-01-31T09:30:00."
+)
 NUMBER_TEXT = re.compile(r"\s*[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?\s*", re.ASCII)
-MOMENT_TEXT = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?", re.ASCII)
+# As a portal writes a date and time, down to its fraction of a second and its zone.
+MOMENT_TEXT = re.compile(
+    r"\d{4}-\d{2}-\d{2}"
+    r"(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}(?::?\d{2})?)?)?",
+    re.ASCII,
+)
+DATE_ALONE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
+MIDNIGHT = "T00:00:00"
 
 type Row = Mapping[str, Any]
 
@@ -138,6 +154,7 @@ async def describe_table(client: CkanClient, table_id: Any, offset: Any = 0) -> 
     offset = arguments.offset(offset)
     table = await open_table(client, table_id)
     columns = [_described(column) for column in table.columns]
+    remarks = [one_line(_remark(column)) for column in table.columns]
     source = dataset_source(client.settings, table.dataset, table.retrieved_at)
 
     def build(shown: int, samples: int = 0) -> TableDescription:
@@ -147,13 +164,15 @@ async def describe_table(client: CkanClient, table_id: Any, offset: Any = 0) -> 
             table.first_rows[:samples], [column.name for column in listed], SAMPLE_CELL_CHARACTERS
         )
         notes = notes_on_cells(table.first_rows[:samples], rows)
+        if any(map(is_cut, remarks[offset:end], [column.note for column in listed])):
+            notes.append(CUT_REMARKS_NOTE)
         if offset >= len(columns) > 0:
             notes.append(f"offset is past the last column. There are {len(columns)}.")
         elif end < len(columns):
             notes.append(
                 f"{shown} of {len(columns)} columns listed. For more, call again with offset {end}."
             )
-        if samples < len(table.first_rows):
+        if shown and samples < len(table.first_rows):
             notes.append("Some sample rows did not fit. query_table shows rows.")
         return TableDescription(
             table_id=table.table_id,
@@ -167,19 +186,24 @@ async def describe_table(client: CkanClient, table_id: Any, offset: Any = 0) -> 
         )
 
     most = min(COLUMNS_LISTED, max(0, len(columns) - offset))
-    for samples in range(len(table.first_rows), 0, -1):
+    # Past the last column a sample row would be an empty one.
+    for samples in range(len(table.first_rows) if most else 0, 0, -1):
         result = build(most, samples)
         if size(result) <= RESULT_CHARACTERS:
             return result
     return largest_that_fits(build, most, min(1, most))[0]
 
 
+def _remark(column: ColumnRecord) -> str | None:
+    """Return what the publisher says about a column."""
+    return (column.info.notes or column.info.label) if column.info else None
+
+
 def _described(column: ColumnRecord) -> Column:
-    remark = (column.info.notes or column.info.label) if column.info else None
     return Column(
         name=column.id,
         type=TYPES.get(column.type, OTHER),
-        note=short_text(remark, COLUMN_NOTE_CHARACTERS) or None,
+        note=short_text(_remark(column), COLUMN_NOTE_CHARACTERS) or None,
     )
 
 
@@ -222,9 +246,12 @@ async def query_table(
         notes.append(_no_match_note(has_filters=bool(wanted), has_search=bool(words)))
     elif limit and offset >= page.total:
         notes.append(f"offset is past the last matching row. There are {page.total:,}.")
+    notes += notes_on_dates(table, wanted, page.total)
     if page.total_was_estimated:
         notes.append("The portal estimated the total; it is not an exact count.")
-    if key and table.type_of(key) == TEXT and holds_numbers([*table.first_rows, *found], key):
+    if descending and not key:
+        notes.append("descending has no effect without sort_by.")
+    if key and table.type_of(key) == TEXT and holds_a_number([*table.first_rows, *found], key):
         notes.append(
             "sort_by names a text column, so its numbers were sorted as text and 9 comes after "
             "10. For the highest or lowest number use aggregate_table."
@@ -285,7 +312,10 @@ def _no_match_note(*, has_filters: bool, has_search: bool) -> str:
             "column has, use aggregate_table with operation count and group_by."
         )
     if has_search:
-        said.append("search finds whole words only, and a row must hold all of them.")
+        said.append(
+            "search finds whole words only, and a row must hold all of them. Words joined by a "
+            "slash count as one."
+        )
     return " ".join(said)
 
 
@@ -300,22 +330,41 @@ def notes_on_cells(rows: Sequence[Row], shown: Sequence[Row]) -> list[str]:
     if any(cell == MISSING_TEXT for row in shown for cell in row.values()):
         notes.append(MISSING_TEXT_NOTE)
     pairs = zip(rows, shown, strict=True)
-    if any(
-        isinstance(cell, str) and cell != whole.get(name) and isinstance(whole.get(name), str)
-        for whole, row in pairs
-        for name, cell in row.items()
-    ):
+    if any(is_cut(whole.get(name), cell) for whole, row in pairs for name, cell in row.items()):
         notes.append(CUT_CELLS_NOTE)
     return notes
 
 
-def holds_numbers(rows: Iterable[Row], name: str) -> bool:
-    """Return whether every value seen in a text column reads as a number."""
-    values = [row.get(name) for row in rows]
-    present = [value for value in values if value not in (None, "", MISSING_TEXT)]
-    return bool(present) and all(
-        isinstance(value, str) and NUMBER_TEXT.fullmatch(value) for value in present
+def notes_on_dates(table: OpenTable, filters: Mapping[str, Any], total: int) -> list[str]:
+    """Say what a date without a time means, if rows of that day may have been missed.
+
+    That is so if no row was found, or if the first rows show other times of day.
+    """
+    for name, wanted in filters.items():
+        values = wanted if isinstance(wanted, list) else [wanted]
+        if table.type_of(name) != TIMESTAMP or not any(map(DATE_ALONE.fullmatch, values)):
+            continue
+        seen = [row.get(name) for row in table.first_rows]
+        if total == 0 or any(isinstance(cell, str) and MIDNIGHT not in cell for cell in seen):
+            return [MIDNIGHT_NOTE]
+    return []
+
+
+def is_number_text(text: Any) -> bool:
+    """Return whether a cell or an argument is a text that reads as a plain number."""
+    return (
+        isinstance(text, str)
+        and len(text) <= LONGEST_NUMBER
+        and NUMBER_TEXT.fullmatch(text) is not None
     )
+
+
+def holds_a_number(rows: Iterable[Row], name: str) -> bool:
+    """Return whether any value seen in a text column reads as a number.
+
+    One is enough: next to other text the numbers are still in the wrong order.
+    """
+    return any(is_number_text(row.get(name)) for row in rows)
 
 
 def check_columns(table: OpenTable, columns: Any) -> list[str]:
@@ -361,6 +410,12 @@ def check_filters(table: OpenTable, filters: Any) -> dict[str, Any]:
     for number, (given, value) in enumerate(filters.items(), start=1):
         place = f"filter {number}: "
         name = table.find_column(given, "filters", place)
+        if name in checked:
+            raise ArgumentError(
+                "filters",
+                f"{place}an earlier filter names the same column. For several values give one "
+                "filter a list.",
+            )
         kind = table.type_of(name)
         if isinstance(value, list | tuple):
             if not 1 <= len(value) <= MOST_VALUES:
@@ -377,7 +432,12 @@ def check_filters(table: OpenTable, filters: Any) -> dict[str, Any]:
 
 def _filter_value(kind: str, value: Any, place: str) -> Any:
     """Return a filter's value in the form the portal compares with a column of this kind."""
-    problem = ""
+    if value is None:
+        raise ArgumentError(
+            "filters",
+            f"{place}null is no value to look for. To see how many rows have none, use "
+            "aggregate_table with operation count and group_by.",
+        )
     if kind in (INTEGER, NUMBER):
         number = _as_number(value)
         if number is not None:
@@ -386,13 +446,18 @@ def _filter_value(kind: str, value: Any, place: str) -> Any:
     elif kind in (DATE, TIMESTAMP):
         if isinstance(value, str) and _is_moment(value):
             return value
-        problem = "this column holds dates, so the value must be a full date such as 2024-01-31."
+        problem = (
+            "this column holds dates, so the value must be a full date such as 2024-01-31."
+            if kind == DATE
+            else "this column holds dates with a time, so the value must be written such as "
+            "2024-01-31T09:30:00. A date alone means midnight."
+        )
     elif kind == BOOLEAN:
         if isinstance(value, bool):
             return value
         problem = "this column holds true or false, so the value must be one of them."
     else:
-        if isinstance(value, str) and value and arguments.can_be_sent(value):
+        if isinstance(value, str) and arguments.can_be_sent(value):
             return value
         if isinstance(value, int | float) and _as_number(value) is not None:
             return str(value)
@@ -404,7 +469,7 @@ def _as_number(value: Any) -> int | float | None:
     """Read a number, also from a text that holds one; None if it is not one."""
     if isinstance(value, bool):
         return None
-    if isinstance(value, str) and NUMBER_TEXT.fullmatch(value):
+    if is_number_text(value):
         value = float(value.replace(",", "")) if "." in value else int(value.replace(",", ""))
     if not isinstance(value, int | float) or abs(value) > LARGEST_NUMBER or math.isnan(value):
         return None
