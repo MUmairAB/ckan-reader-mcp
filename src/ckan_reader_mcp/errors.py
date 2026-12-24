@@ -92,8 +92,18 @@ class PortalRefusalError(PortalError):
 
     def __init__(self) -> None:
         super().__init__(
-            "The portal refused this request. Try it with fewer arguments, for example without "
-            "search or sort_by."
+            "The portal refused this request. If the call has optional arguments such as search, "
+            "sort_by or filters, try it with fewer of them."
+        )
+
+
+class RequestTooLongError(PortalError):
+    """The request would be longer than an address can be, so it was not sent."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This request is too long to be sent. Name fewer columns, or use fewer or shorter "
+            "filters."
         )
 
 
@@ -102,8 +112,8 @@ class AnswerTooLargeError(PortalError):
 
     def __init__(self) -> None:
         super().__init__(
-            "The portal's answer is larger than this server reads. Add filters, ask for fewer "
-            "rows or name the columns you need."
+            "The portal's answer is larger than this server reads. Select less, where the call "
+            "allows it: with filters, a smaller limit or fewer columns."
         )
 
 
@@ -112,7 +122,8 @@ class ResultTooLargeError(PortalError):
 
     def __init__(self) -> None:
         super().__init__(
-            "What the portal holds here is too long for one result. Name fewer or other columns."
+            "What the portal holds here is too long for one result. If the call names columns, "
+            "name fewer or other ones."
         )
 
 

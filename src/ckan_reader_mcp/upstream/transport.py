@@ -6,6 +6,7 @@ by the server's own requests.
 """
 
 import time
+import zlib
 from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -20,9 +21,9 @@ from ckan_reader_mcp.errors import (
     AnswerTooLargeError,
     ForbiddenAddressError,
     PortalBusyError,
-    PortalRefusalError,
     PortalTimeoutError,
     PortalUnavailableError,
+    RequestTooLongError,
     UnexpectedAnswerError,
 )
 from ckan_reader_mcp.upstream.connection import PublicAddressTransport, ascii_host
@@ -45,7 +46,10 @@ LONGEST_WAIT_REPORTED = 3600.0
 CONCURRENT_REQUESTS = 4
 SECONDS_BETWEEN_REQUESTS = 0.2
 BUSY = 429
-ENCODINGS = frozenset({"", "identity", "gzip"})
+GZIP = "gzip"
+ENCODINGS = frozenset({"", "identity", GZIP})
+# Tells zlib to expect the header and the checksum of the gzip format.
+GZIP_FORMAT = 16 + zlib.MAX_WBITS
 REDIRECTS = frozenset({301, 302, 303, 307, 308})
 
 type Clock = Callable[[], float]
@@ -64,7 +68,7 @@ def build_http_client(settings: PortalSettings) -> httpx2.AsyncClient:
         headers={
             "User-Agent": USER_AGENT,
             "Accept": "application/json",
-            "Accept-Encoding": "gzip",
+            "Accept-Encoding": GZIP,
         },
         cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])),
         timeout=httpx2.Timeout(READ_SECONDS, connect=CONNECT_SECONDS),
@@ -125,10 +129,7 @@ class LivePortal:
         except (TimeoutError, httpx2.TimeoutException):
             raise PortalTimeoutError from None
         except httpx2.InvalidURL:
-            # Too long to be sent.
-            raise PortalRefusalError from None
-        except httpx2.DecodingError:
-            raise UnexpectedAnswerError from None
+            raise RequestTooLongError from None
         except httpx2.HTTPError:
             raise PortalUnavailableError from None
 
@@ -159,9 +160,9 @@ class LivePortal:
                 self._http.stream("GET", url) as response,
             ):
                 if response.status_code not in REDIRECTS:
-                    return await _read(response), seconds_to_wait(response.headers)
+                    return await _reply(response), seconds_to_wait(response.headers)
                 url = self._redirect_target(url, response.headers.get("location"))
-        raise ForbiddenAddressError
+        raise PortalUnavailableError
 
     def _redirect_target(self, url: httpx2.URL, location: str | None) -> httpx2.URL:
         """Return where a redirect leads if that is on the same host, over HTTPS."""
@@ -180,26 +181,58 @@ class LivePortal:
         return target
 
 
-async def _read(response: httpx2.Response) -> PortalReply:
-    """Read an answer's body, counting it after decompression, up to the size allowed.
+async def _reply(response: httpx2.Response) -> PortalReply:
+    """Read an answer, as far as its status makes its body worth reading.
 
-    Only what the last step of decompression gives can be counted. An answer
-    that was compressed more than once could grow unseen in between, so only the
-    one compression that was asked for is accepted.
+    A busy or failing portal is recognized by its status alone. What a refusal
+    says is kept if it can be read, and is not needed to report it.
     """
-    if response.headers.get("content-encoding", "").strip().lower() not in ENCODINGS:
-        raise UnexpectedAnswerError
-    body = bytearray()
-    async for chunk in response.aiter_bytes():
-        body += chunk
-        if len(body) > MAX_RESPONSE_BYTES:
-            raise AnswerTooLargeError
+    status = response.status_code
+    body = b""
+    if status != BUSY and status < 500:
+        try:
+            body = await _read_body(response)
+        except (AnswerTooLargeError, UnexpectedAnswerError):
+            if status < 400:
+                raise
     return PortalReply(
-        status=response.status_code,
+        status=status,
         content_type=response.headers.get("content-type", ""),
-        body=bytes(body),
+        body=body,
         retrieved_at=datetime.now(UTC),
     )
+
+
+async def _read_body(response: httpx2.Response) -> bytes:
+    """Read an answer's body up to the size allowed, as it arrives and as it unpacks.
+
+    It is unpacked here and not by the HTTP client, which would unpack a whole
+    piece before its size is known and keep without end what follows the
+    compressed part. Only the one compression that was asked for is accepted.
+    """
+    encoding = response.headers.get("content-encoding", "").strip().lower()
+    if encoding not in ENCODINGS:
+        raise UnexpectedAnswerError
+    unpacker = zlib.decompressobj(GZIP_FORMAT) if encoding == GZIP else None
+    body = bytearray()
+    received = 0
+    async for piece in response.aiter_raw():
+        received += len(piece)
+        if unpacker is None:
+            body += piece
+        else:
+            try:
+                # One byte more than allowed is enough to see that it is too much.
+                body += unpacker.decompress(piece, MAX_RESPONSE_BYTES + 1 - len(body))
+            except zlib.error:
+                raise UnexpectedAnswerError from None
+        if max(received, len(body)) > MAX_RESPONSE_BYTES:
+            raise AnswerTooLargeError
+        if unpacker is not None and unpacker.unused_data:
+            raise UnexpectedAnswerError
+    if unpacker is not None and received and not unpacker.eof:
+        raise UnexpectedAnswerError
+    return bytes(body)
 
 
 def _failure(status: int, asked_to_wait: float) -> PortalBusyError | PortalUnavailableError:

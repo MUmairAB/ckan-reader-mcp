@@ -32,10 +32,11 @@ These hold for each portal by itself.
 
 | | |
 |---|---|
-| Redirects | at most 3, only to the same host over HTTPS; any other is refused |
-| Time | 5 seconds to connect to an address (at most 3 are tried), 20 between two parts of an answer, 45 for a request with everything it leads to |
-| Size of an answer | 10 MiB after decompression, counted while it arrives; at most 64 MiB for one calculation |
-| Compression | gzip or none; an answer in any other is not read |
+| Redirects | at most 3, only to the same host over HTTPS; any other address is refused |
+| Time | 5 seconds to connect to an address and 5 more to agree on encryption, 20 between two parts of an answer, 45 for a request with everything it leads to |
+| Addresses | at most 3 of a host are tried, one of each IP version among them if it has both |
+| Size of an answer | 10 MiB, before and after decompression, counted while it arrives; at most 64 MiB for one calculation |
+| Compression | gzip or none; an answer in any other, or with something after its end, is not read |
 | Repeats | at most 2, after status 429 or 5xx, a failed lookup of the name, or a connection that fails or drops, with a growing wait; an answer that takes too long is not asked for again |
 | `Retry-After` | followed up to 10 seconds; after a longer one the portal is not asked again, and for status 429 the model is told how long to wait |
 | Pace | at most 4 requests at a time, started at least 0.2 seconds apart |

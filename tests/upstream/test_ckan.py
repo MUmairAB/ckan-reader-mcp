@@ -9,11 +9,13 @@ import pytest
 from ckan_reader_mcp.config import CANADA, TORONTO, added_portal
 from ckan_reader_mcp.errors import (
     PortalRefusalError,
+    PortalTimeoutError,
     PortalUnavailableError,
     ReaderError,
     UnexpectedAnswerError,
 )
 from ckan_reader_mcp.upstream.ckan import CkanClient, NotAtPortalError, RowQuery, can_be_listed
+from ckan_reader_mcp.upstream.payloads import LARGEST_COUNT
 from ckan_reader_mcp.upstream.portal import PortalReply
 from tests.support.portals import RETRIEVED, TABLE, SayingPortal, said
 
@@ -73,7 +75,7 @@ async def test_an_answer_of_another_form_is_not_read(call: Call, body: bytes) ->
 @pytest.mark.parametrize(
     ("status", "error"),
     [
-        (404, NotAtPortalError),
+        (408, PortalTimeoutError),
         (400, PortalRefusalError),
         (409, PortalRefusalError),
         (403, PortalRefusalError),
@@ -92,6 +94,17 @@ async def test_each_status_has_its_own_error(
     assert MARK not in str(failure.value)
 
 
+@pytest.mark.parametrize("call", CALLS[1:])
+async def test_what_was_asked_for_by_its_name_can_be_missing(call: Call) -> None:
+    with pytest.raises(NotAtPortalError):
+        await call(client_of(raw(MARK.encode(), 404)))
+
+
+async def test_a_search_that_is_not_found_is_a_portal_without_one() -> None:
+    with pytest.raises(PortalUnavailableError):
+        await client_of(raw(b"", 404)).find_datasets("x", limit=1, offset=0)
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -103,6 +116,8 @@ async def test_each_status_has_its_own_error(
         {"total": 1.0},
         {"total": True},
         {"total": -1},
+        {"total": LARGEST_COUNT + 1},
+        {"total": 10**400},
         {"fields": [{"id": "A" * 201, "type": "text"}]},
         {"fields": [{"id": "A"}]},
         {"fields": [{"type": "text"}]},
@@ -114,7 +129,7 @@ async def test_rows_of_another_form_are_not_read(change: dict[str, Any]) -> None
         await client_of(said(ROWS | change)).rows(RowQuery(TABLE, limit=1))
 
 
-@pytest.mark.parametrize("count", [-1, "1", 1.5, None])
+@pytest.mark.parametrize("count", [-1, "1", 1.5, None, LARGEST_COUNT + 1])
 async def test_a_number_of_datasets_that_is_none_is_not_read(count: Any) -> None:
     with pytest.raises(UnexpectedAnswerError):
         await client_of(said({"count": count, "results": []})).find_datasets("x", limit=1, offset=0)

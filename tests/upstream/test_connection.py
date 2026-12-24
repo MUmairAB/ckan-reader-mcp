@@ -103,7 +103,15 @@ async def test_the_connection_is_made_to_the_address_that_was_checked() -> None:
 
 
 @pytest.mark.parametrize(
-    "addresses", [["10.0.0.1"], ["127.0.0.1"], [PUBLIC, "192.168.0.1"], ["::1", PUBLIC], []]
+    "addresses",
+    [
+        ["10.0.0.1"],
+        ["127.0.0.1"],
+        [PUBLIC, "192.168.0.1"],
+        ["::1", PUBLIC],
+        [*(f"93.184.216.{number}" for number in range(MOST_ADDRESSES)), "10.0.0.1"],
+        [],
+    ],
 )
 async def test_a_name_that_leads_to_a_private_address_is_refused(addresses: list[str]) -> None:
     inner = Inner()
@@ -181,6 +189,30 @@ async def test_only_a_few_addresses_are_tried() -> None:
     assert len(inner.requests) == MOST_ADDRESSES
 
 
+IPV4 = [f"93.184.216.{number}" for number in range(1, 5)]
+IPV6 = [f"2606:4700::{number}" for number in range(1, 5)]
+
+
+@pytest.mark.parametrize(
+    ("addresses", "tried"),
+    [
+        (IPV6 + IPV4, [*IPV6[:2], IPV4[0]]),
+        (IPV4 + IPV6, [*IPV4[:2], IPV6[0]]),
+        ([*IPV6[:2], *IPV4], [*IPV6[:2], IPV4[0]]),
+        ([IPV6[0], *IPV4, IPV6[1]], [IPV6[0], *IPV4[:2]]),
+        (IPV4, IPV4[:3]),
+        (IPV4[:2], IPV4[:2]),
+    ],
+)
+async def test_an_address_of_each_version_is_tried(addresses: list[str], tried: list[str]) -> None:
+    """A network that reaches one version only may still be given the other one first."""
+    inner = Inner(unreachable=addresses)
+
+    with pytest.raises(httpx2.ConnectError):
+        await ask(inner, addresses)
+    assert [request.url.host for request in inner.requests] == tried
+
+
 async def test_a_name_that_cannot_be_resolved_is_a_connection_failure() -> None:
     async def resolver(_host: str) -> Sequence[str]:
         raise OSError("unknown name")
@@ -235,9 +267,11 @@ async def test_the_certificate_is_checked_against_the_name_and_not_the_address(
     """A real TLS exchange on loopback, which is let through for this test only.
 
     For the unknown issuer the transport makes its own inner one, as the server
-    does, so the test also shows that this one verifies certificates.
+    does, so the test also shows that this one verifies certificates, and that
+    the environment cannot name another issuer to trust.
     """
     certificate_file, key_file = write_certificate(tmp_path, certified)
+    monkeypatch.setenv("SSL_CERT_FILE", str(certificate_file))
     served = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     served.load_cert_chain(certificate_file, key_file)
     names_asked_for: list[str | None] = []

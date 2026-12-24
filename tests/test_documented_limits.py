@@ -4,7 +4,7 @@ import pytest
 
 from ckan_reader_mcp import aggregate, bounds, catalog, tables
 from ckan_reader_mcp.config import BUILT_IN_PORTALS
-from ckan_reader_mcp.upstream import cache, transport
+from ckan_reader_mcp.upstream import cache, connection, transport
 from eval.harness import agent
 from tests.support.recorded_answers import PROJECT_ROOT
 
@@ -16,10 +16,12 @@ PAGE = (PROJECT_ROOT / "docs" / "upstream.md").read_text(encoding="utf-8")
     "stated",
     [
         f"at most {transport.MAX_REDIRECTS}, only to the same host",
-        f"{transport.CONNECT_SECONDS:.0f} seconds to connect",
+        f"{transport.CONNECT_SECONDS:.0f} seconds to connect to an address and "
+        f"{transport.CONNECT_SECONDS:.0f} more to agree on encryption",
+        f"at most {connection.MOST_ADDRESSES} of a host are tried",
         f"{transport.READ_SECONDS:.0f} between two parts of an answer",
         f"{transport.TOTAL_SECONDS:.0f} for a request with everything it leads to",
-        f"{transport.MAX_RESPONSE_BYTES // MIB} MiB after decompression",
+        f"{transport.MAX_RESPONSE_BYTES // MIB} MiB, before and after decompression",
         f"at most {aggregate.SCAN_BYTES // MIB} MiB for one calculation",
         f"at most {transport.MAX_RETRIES}, after status 429 or 5xx",
         f"followed up to {transport.LONGEST_WAIT_SECONDS:.0f} seconds",

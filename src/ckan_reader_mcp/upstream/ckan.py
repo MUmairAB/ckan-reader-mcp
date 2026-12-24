@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from ckan_reader_mcp.config import PortalSettings
 from ckan_reader_mcp.errors import (
     PortalRefusalError,
+    PortalTimeoutError,
     PortalUnavailableError,
     UnexpectedAnswerError,
 )
@@ -25,6 +26,8 @@ from ckan_reader_mcp.upstream.payloads import (
 from ckan_reader_mcp.upstream.portal import Portal
 
 ROW_NUMBER_COLUMN = "_id"
+# The status of a portal that waited too long for the request.
+REQUEST_TIMEOUT = 408
 
 
 class NotAtPortalError(Exception):
@@ -86,7 +89,11 @@ class CkanClient:
     async def find_datasets(self, words: str, *, limit: int, offset: int) -> Answer[DatasetPage]:
         """Search the catalogue for plain words."""
         params = {"q": words, "rows": str(limit), "start": str(offset)}
-        return await self._ask("package_search", params, Envelope[DatasetPage])
+        try:
+            return await self._ask("package_search", params, Envelope[DatasetPage])
+        except NotAtPortalError:
+            # It is the search itself that is missing, not something looked for.
+            raise PortalUnavailableError from None
 
     async def dataset(self, dataset_id: str) -> Answer[DatasetRecord]:
         """Return a dataset's record; raise `NotAtPortalError` if there is none."""
@@ -132,10 +139,12 @@ class CkanClient:
     ) -> Answer[Value]:
         """Call an action and read its result, or raise without repeating what it said."""
         cache = None if fresh else self._cache
-        kept = cache.find(action, params) if cache is not None else None
+        kept = cache.find(self.settings.key, action, params) if cache is not None else None
         reply = kept if kept is not None else await self._portal.get(action, params)
         if reply.status == 404:
             raise NotAtPortalError
+        if reply.status == REQUEST_TIMEOUT:
+            raise PortalTimeoutError
         if 400 <= reply.status < 500:
             raise PortalRefusalError
         if reply.status != 200:
@@ -146,5 +155,5 @@ class CkanClient:
             # The message of this error quotes the portal's text.
             raise UnexpectedAnswerError from None
         if cache is not None and kept is None:
-            cache.keep(action, params, reply)
+            cache.keep(self.settings.key, action, params, reply)
         return Answer(result, reply.retrieved_at, len(reply.body), was_kept=kept is not None)

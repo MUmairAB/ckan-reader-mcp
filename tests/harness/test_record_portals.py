@@ -31,6 +31,7 @@ from eval.harness.record_portals import (
     write_answers,
 )
 from tests.support.portals import RETRIEVED, TABLE, SayingPortal, said
+from tests.support.unread import unread
 
 pytestmark = pytest.mark.anyio
 RECORD = {
@@ -92,7 +93,7 @@ async def test_retries_and_redirects_are_paced_like_any_request() -> None:
 
     def handle(_request: httpx2.Request) -> httpx2.Response:
         sent.append(clock.now)
-        return answers.pop(0)
+        return unread(answers.pop(0))
 
     pace = Pace(20, clock=clock, sleep=clock.sleep)
     async with httpx2.AsyncClient(transport=httpx2.MockTransport(handle)) as http:
@@ -115,7 +116,7 @@ async def test_a_live_recording_holds_back_every_request(
 
     def handle(_request: httpx2.Request) -> httpx2.Response:
         sent.append(clock.now)
-        return answers.pop(0)
+        return unread(answers.pop(0))
 
     def offline_client(_settings: PortalSettings) -> httpx2.AsyncClient:
         return httpx2.AsyncClient(transport=httpx2.MockTransport(handle))

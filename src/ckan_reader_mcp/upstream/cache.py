@@ -10,11 +10,11 @@ from ckan_reader_mcp.upstream.portal import PortalReply
 LIFETIME_SECONDS = 300.0
 MAX_KEPT_BYTES = 32 * 1024 * 1024
 
-type _Request = tuple[str, tuple[tuple[str, str], ...]]
+type _Request = tuple[str, str, tuple[tuple[str, str], ...]]
 
 
 class AnswerCache:
-    """One portal's recent answers, in memory only.
+    """Recent answers, in memory only, each under the key of the portal that gave it.
 
     Whoever keeps an answer here has read it and found it good.
     """
@@ -24,9 +24,9 @@ class AnswerCache:
         self._kept: OrderedDict[_Request, tuple[float, PortalReply]] = OrderedDict()
         self._bytes = 0
 
-    def find(self, action: str, params: Mapping[str, str]) -> PortalReply | None:
+    def find(self, portal: str, action: str, params: Mapping[str, str]) -> PortalReply | None:
         """Return the answer kept for a request, if there is one and it is recent."""
-        request = _request(action, params)
+        request = _request(portal, action, params)
         kept = self._kept.get(request)
         if kept is None:
             return None
@@ -37,11 +37,11 @@ class AnswerCache:
         self._kept.move_to_end(request)
         return reply
 
-    def keep(self, action: str, params: Mapping[str, str], reply: PortalReply) -> None:
+    def keep(self, portal: str, action: str, params: Mapping[str, str], reply: PortalReply) -> None:
         """Keep an answer; the ones used longest ago make room for it."""
         if len(reply.body) > MAX_KEPT_BYTES:
             return
-        request = _request(action, params)
+        request = _request(portal, action, params)
         self._forget(request)
         self._kept[request] = (self._clock() + LIFETIME_SECONDS, reply)
         self._bytes += len(reply.body)
@@ -55,5 +55,5 @@ class AnswerCache:
             self._bytes -= len(kept[1].body)
 
 
-def _request(action: str, params: Mapping[str, str]) -> _Request:
-    return action, tuple(sorted(params.items()))
+def _request(portal: str, action: str, params: Mapping[str, str]) -> _Request:
+    return portal, action, tuple(sorted(params.items()))

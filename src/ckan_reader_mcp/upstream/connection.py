@@ -67,6 +67,20 @@ async def resolve(host: str) -> Sequence[str]:
     return list(dict.fromkeys(str(entry[4][0]) for entry in found))
 
 
+def _to_try(addresses: Sequence[str]) -> Sequence[str]:
+    """Return the first few addresses, with one of each IP version among them if there is one.
+
+    A network may be able to reach one version only, and the system may still
+    put the addresses of the other first.
+    """
+    first, others = addresses[:MOST_ADDRESSES], addresses[MOST_ADDRESSES:]
+    versions = {ipaddress.ip_address(address).version for address in first}
+    for address in others:
+        if ipaddress.ip_address(address).version not in versions:
+            return [*first[:-1], address]
+    return first
+
+
 class PublicAddressTransport(httpx2.AsyncBaseTransport):
     """An HTTPS transport to one host, used only if all its addresses are public.
 
@@ -99,7 +113,7 @@ class PublicAddressTransport(httpx2.AsyncBaseTransport):
         if not addresses or not all(is_public(address) for address in addresses):
             raise ForbiddenAddressError
         failure: httpx2.TransportError | None = None
-        for address in addresses[:MOST_ADDRESSES]:
+        for address in _to_try(addresses):
             # The Host header was set from the name and stays; `sni_hostname` is
             # the name that TLS asks for and checks the certificate against.
             pinned = httpx2.Request(

@@ -11,6 +11,8 @@ from pydantic import AliasChoices, BaseModel, BeforeValidator, ConfigDict, Field
 
 # PostgreSQL allows 63 bytes. A longer name could not come from a real table.
 LONGEST_COLUMN_NAME = 200
+# More rows than any table has. A larger number is a mistake or a trick.
+LARGEST_COUNT = 10**12
 FLAGS = {True: True, False: False, "true": True, "false": False}
 
 
@@ -22,7 +24,7 @@ def _flag(value: Any) -> bool | None:
 
 
 type Flag = Annotated[bool | None, BeforeValidator(_flag)]
-type Count = Annotated[int, Field(strict=True, ge=0)]
+type Count = Annotated[int, Field(strict=True, ge=0, le=LARGEST_COUNT)]
 
 
 class _Payload(BaseModel):
