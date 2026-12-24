@@ -21,9 +21,12 @@ CONTACT_FIELDS = (
 )
 EMAIL_ADDRESS = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 EMAIL_PLACEHOLDER = "[email address removed]"
-# A North American number with its three parts set apart. One without separators
-# looks like any other number of ten digits.
-PHONE_NUMBER = re.compile(r"(?<!\d)(?:\([2-9]\d{2}\) ?|[2-9]\d{2}[-. ])[2-9]\d{2}[-. ]\d{4}(?!\d)")
+# A North American number with its three parts set apart by spaces, dashes, dots,
+# slashes or brackets. One without separators looks like any other ten digits.
+BETWEEN_PARTS = r"[\s().\-\u2010-\u2015/]{1,3}"
+PHONE_NUMBER = re.compile(
+    rf"(?<!\d)[2-9]\d{{2}}{BETWEEN_PARTS}[2-9]\d{{2}}{BETWEEN_PARTS}\d{{4}}(?!\d)"
+)
 # Matched against a column name in lower case with every run of other
 # characters turned into one space, so "CONTACT_NAME" reads "contact name".
 PERSONAL_COLUMN = re.compile(

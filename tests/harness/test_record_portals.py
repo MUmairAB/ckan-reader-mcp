@@ -227,8 +227,17 @@ def test_rows_are_kept_to_the_byte() -> None:
             ],
             "phone number",
         ),
+        (
+            [
+                answer("package_show", RECORD),
+                answer(
+                    "datastore_search", ROWS | {"records": [{"SIZE": "Tel:\u00a0416-555-0123"}]}
+                ),
+            ],
+            "phone number",
+        ),
     ],
-    ids=range(10),
+    ids=range(11),
 )
 def test_what_may_not_be_published_stops_the_recording(
     answers: list[dict[str, Any]], reason: str

@@ -19,7 +19,7 @@ import json
 import re
 import sys
 import time
-from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -304,15 +304,31 @@ def trim(answers: Sequence[Mapping[str, Any]], settings: PortalSettings) -> list
     trimmed = []
     for answer in answers:
         kept = {**answer, "body": _trimmed_body(answer, tables)}
-        written = json.dumps(kept, ensure_ascii=False)
+        is_page = answer["content_type"].startswith("text/html")
+        content = kept["body"] if is_page else json.loads(kept["body"])
+        # Read out of the JSON first: written as escapes, an address can look like something else.
+        texts = list(_texts({**kept, "body": content}))
         for pattern, what in (
             (EMAIL_ADDRESS, "an e-mail address"),
             (PHONE_NUMBER, "a phone number"),
         ):
-            if pattern.search(written):
+            if any(map(pattern.search, texts)):
                 raise BuildError(f"{answer['action']} {answer['params']}: holds {what}")
         trimmed.append(kept)
     return trimmed
+
+
+def _texts(value: Any) -> Iterator[str]:
+    """Yield every text in a JSON value, names of fields included."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, Mapping):
+        for name, inner in value.items():
+            yield name
+            yield from _texts(inner)
+    elif isinstance(value, list):
+        for inner in value:
+            yield from _texts(inner)
 
 
 def _dataset_records(answer: Mapping[str, Any]) -> list[dict[str, Any]]:
