@@ -10,9 +10,11 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+from pydantic import BaseModel
 
 from eval.callers import designed, passthrough
-from eval.harness.agent import CALL_LIMIT, RequestedCall
+from eval.harness import scripted
+from eval.harness.agent import CALL_LIMIT, RESULT_CHARACTERS, RequestedCall
 from eval.harness.passthrough import build_passthrough_server
 from eval.harness.questions import Question, load_questions
 from eval.harness.scoring import plain_text, score
@@ -66,6 +68,31 @@ def names_used(params: dict[str, Any]) -> Iterator[str]:
         yield from params["q"] if isinstance(params.get("q"), dict) else ()
         yield from filter(None, params.get("fields", "").split(","))
         yield from filter(None, [params.get("sort", "").removesuffix(" desc")])
+
+
+def words_in(text: str) -> set[str]:
+    return set(re.findall(r"\w+", text.lower()))
+
+
+def words_searched(params: dict[str, Any]) -> set[str]:
+    """Return the words a call searches for, in either condition."""
+    given = [params[key] for key in ("query", "search", "q") if key in params]
+    return words_in(
+        " ".join(" ".join(each.values()) if isinstance(each, dict) else each for each in given)
+    )
+
+
+@each_condition
+@each_question
+async def test_a_caller_searches_only_for_words_of_its_question(
+    question: Question, condition: str
+) -> None:
+    transcript = await followed(condition, question)
+
+    calls = [call.arguments.get("params", call.arguments) for call in transcript.calls]
+    searched = set[str]().union(*map(words_searched, calls))
+    assert searched
+    assert searched <= words_in(question.question)
 
 
 @each_condition
@@ -142,6 +169,26 @@ async def test_a_refused_call_of_a_function_is_passed_on_as_an_error() -> None:
 
     assert [(call.is_error, call.tables_read) for call in transcript.calls] == [(True, ())]
     assert transcript.final_message == "ANSWER: table_id"
+
+
+async def test_a_function_gets_no_more_room_than_the_baseline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The functions keep to the limit themselves; the harness does not rely on it."""
+
+    class Long(BaseModel):
+        text: str = "x" * (2 * RESULT_CHARACTERS)
+
+    async def says_too_much(_client: Any) -> Long:
+        return Long()
+
+    def calls_it() -> Script:
+        return len((yield RequestedCall("query_table", {})))
+
+    monkeypatch.setattr(scripted, "FUNCTIONS", {"query_table": says_too_much})
+    transcript = await follow_through_functions(calls_it, DEVELOPMENT[0], toronto_portal())
+
+    assert transcript.final_message == f"ANSWER: {RESULT_CHARACTERS}"
 
 
 async def test_a_caller_may_not_call_more_often_than_a_model() -> None:

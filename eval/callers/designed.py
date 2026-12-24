@@ -88,7 +88,7 @@ def dev_03() -> Step[Any]:
 
 
 def dev_04() -> Step[Any]:
-    table = yield from find_table(LICENCES)
+    table = yield from find_table("marriage licences")
     (row,) = yield from read(table, filters={"CIVIC_CENTRE": "SC", "TIME_PERIOD": "2015-06"})
     return row["MARRIAGE_LICENSES"]
 

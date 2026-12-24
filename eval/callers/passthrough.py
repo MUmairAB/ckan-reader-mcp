@@ -124,7 +124,7 @@ def dev_03() -> Step[Any]:
 
 
 def dev_04() -> Step[Any]:
-    table = yield from find_table(LICENCES)
+    table = yield from find_table("marriage licences")
     yield from look_at(table)
     month = {"CIVIC_CENTRE": "SC", "TIME_PERIOD": "2015-06"}
     (row,) = yield from read(table, filters=month)
