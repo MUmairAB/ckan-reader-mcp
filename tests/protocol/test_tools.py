@@ -59,6 +59,70 @@ async def test_every_parameter_is_described_in_a_flat_schema() -> None:
         assert tool.input_schema["properties"]["portal"]["enum"] == ["toronto"]
 
 
+async def test_the_listing_states_what_can_be_left_out_and_every_bound() -> None:
+    """The SDK does not enforce these, so nothing but this test would notice a wrong one."""
+    offset = {"default": 0, "minimum": 0}
+    portal = {"default": "toronto", "enum": ["toronto"]}
+    async with Client(toronto_server()) as client:
+        listed = (await client.list_tools()).tools
+
+    stated = {
+        tool.name: {
+            name: {
+                key: value for key, value in schema.items() if key not in ("type", "description")
+            }
+            for name, schema in tool.input_schema["properties"].items()
+        }
+        for tool in listed
+    }
+
+    assert stated == {
+        "search_datasets": {
+            "query": {},
+            "limit": {"default": 5, "minimum": 1, "maximum": 10},
+            "offset": offset,
+            "portal": portal,
+        },
+        "get_dataset": {"dataset_id": {}, "offset": offset, "portal": portal},
+        "describe_table": {"table_id": {}, "offset": offset, "portal": portal},
+        "query_table": {
+            "table_id": {},
+            "filters": {},
+            "search": {},
+            "columns": {"items": {"type": "string"}},
+            "sort_by": {},
+            "descending": {"default": False},
+            "limit": {"default": 10, "minimum": 0, "maximum": 50},
+            "offset": offset,
+            "portal": portal,
+        },
+        "aggregate_table": {
+            "table_id": {},
+            "operation": {"enum": ["count", "sum", "average", "minimum", "maximum"]},
+            "column": {},
+            "group_by": {},
+            "filters": {},
+            "top": {"default": 10, "minimum": 1, "maximum": 50},
+            "offset": offset,
+            "portal": portal,
+        },
+    }
+    assert {tool.name: tool.input_schema["required"] for tool in listed} == {
+        "search_datasets": ["query"],
+        "get_dataset": ["dataset_id"],
+        "describe_table": ["table_id"],
+        "query_table": ["table_id"],
+        "aggregate_table": ["table_id", "operation"],
+    }
+
+
+@pytest.mark.parametrize(("length", "shown"), [(40, "x" * 40), (41, "one argument")])
+async def test_a_long_name_of_an_unknown_argument_is_not_repeated(length: int, shown: str) -> None:
+    said_so = await refusal("query_table", {"table_id": MEETINGS, "x" * length: 1})
+
+    assert said_so.startswith(f"{shown}: this tool has no argument with that name.")
+
+
 @pytest.mark.parametrize(
     ("tool", "arguments", "argument"),
     [
@@ -154,6 +218,20 @@ async def test_an_argument_that_is_null_counts_as_not_given() -> None:
     result = await call("query_table", {"table_id": MEETINGS} | dict.fromkeys(optional))
 
     assert text_of(result) == text_of(await call("query_table", {"table_id": MEETINGS}))
+
+
+async def test_filters_and_groups_reach_the_calculation() -> None:
+    per_body = {"table_id": MEETINGS, "operation": "count", "group_by": "Decision Body"}
+    everything = (await call("aggregate_table", per_body)).structured_content
+    assert everything is not None
+    first = everything["groups"][0]
+
+    only_first = {"filters": {"Decision Body": first["group"]}}
+    chosen = await call("aggregate_table", per_body | only_first)
+
+    assert chosen.structured_content is not None
+    assert everything["group_count"] > 1
+    assert chosen.structured_content["groups"] == [first]
 
 
 async def test_the_word_null_is_searched_for_like_any_other() -> None:

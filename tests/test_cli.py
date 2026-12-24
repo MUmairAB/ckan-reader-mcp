@@ -217,7 +217,7 @@ def test_a_snapshot_is_served_alone_and_from_disk(served: list[Clients]) -> None
         (["--portal", "toronto=https://data.example.org"], "same name"),
         (["--portal", "a=https://a.example.org", "--portal", "a=https://b.example.org"], "same"),
         (["--portal", "My Portal=https://data.example.org"], "lower-case letters"),
-        (["--portal", "data.example.org"], "NAME=ADDRESS"),
+        (["--portal", "data.example.org"], "a portal is added as NAME=ADDRESS"),
         (["--portal", "a=http://data.example.org"], "over HTTPS"),
         (["--portal", "a=https://127.0.0.1"], "public host name"),
         (["--portal", "a=https://user:secret@data.example.org"], "user name"),

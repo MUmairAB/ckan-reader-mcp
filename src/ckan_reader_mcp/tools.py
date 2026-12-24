@@ -78,9 +78,9 @@ def _parameter(kind: str, description: str, **bounds: Any) -> Any:
     return Field(json_schema_extra=restate)
 
 
-# A string sent for any other kind of parameter is read as JSON by the SDK if
-# it can be. For these it is the text itself, so that `null` can be looked for.
-Text = str | int | float | bool | None
+# The SDK reads a string sent for an `Any` parameter as JSON if it can. For
+# these it takes the text itself, so that `null` can be looked for.
+Text = str | None
 
 DATASET_ID = _parameter("string", "A dataset_id from search_datasets.")
 TABLE_ID = _parameter("string", "A table_id from get_dataset.")
