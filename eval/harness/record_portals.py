@@ -40,7 +40,7 @@ from ckan_reader_mcp.upstream.transport import LivePortal, build_http_client
 from eval.harness.build_answers import TITLE, trim_error
 from eval.harness.build_snapshot import BuildError
 from eval.harness.record import save_json
-from eval.harness.screening import EMAIL_ADDRESS, personal_column
+from eval.harness.screening import EMAIL_ADDRESS, PHONE_NUMBER, personal_column
 
 NOTICE_FILE = "NOTICE.md"
 SECONDS_BETWEEN_REQUESTS = {TORONTO.key: 1.0, CANADA.key: 20.0}
@@ -304,8 +304,13 @@ def trim(answers: Sequence[Mapping[str, Any]], settings: PortalSettings) -> list
     trimmed = []
     for answer in answers:
         kept = {**answer, "body": _trimmed_body(answer, tables)}
-        if EMAIL_ADDRESS.search(json.dumps(kept, ensure_ascii=False)):
-            raise BuildError(f"{answer['action']} {answer['params']}: holds an e-mail address")
+        written = json.dumps(kept, ensure_ascii=False)
+        for pattern, what in (
+            (EMAIL_ADDRESS, "an e-mail address"),
+            (PHONE_NUMBER, "a phone number"),
+        ):
+            if pattern.search(written):
+                raise BuildError(f"{answer['action']} {answer['params']}: holds {what}")
         trimmed.append(kept)
     return trimmed
 

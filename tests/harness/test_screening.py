@@ -4,6 +4,7 @@ import pytest
 
 from eval.harness.screening import (
     EMAIL_PLACEHOLDER,
+    PHONE_NUMBER,
     holds_email_address,
     mask_email_addresses,
     personal_column,
@@ -30,6 +31,27 @@ def test_masking_reaches_nested_values_and_leaves_other_types_alone() -> None:
         "a": [EMAIL_PLACEHOLDER, 3, None, {"b": f"see {EMAIL_PLACEHOLDER}"}],
         "c": True,
     }
+
+
+@pytest.mark.parametrize(
+    ("text", "is_found"),
+    [
+        ("416-555-0123", True),
+        ("(416) 555-0123", True),
+        ("(416)555.0123", True),
+        ("+1 416 555 0123 ext. 4", True),
+        ("Tel:1-800-555-0123", True),
+        ('"notes": "Call\\n416.555.0123"', True),
+        ("4165550123", False),
+        ("aaaaaaaa-4165-4555-8012-aaaaaaaaaaaa", False),
+        ("2015-02-10T00:00:00", False),
+        ("-79.4165550, 43.6555012", False),
+        ("1416-555-01234", False),
+        ("116-555-0123", False),
+    ],
+)
+def test_a_phone_number_is_recognized_by_its_parts(text: str, is_found: bool) -> None:
+    assert (PHONE_NUMBER.search(text) is not None) == is_found
 
 
 def test_an_email_address_in_any_cell_is_found() -> None:

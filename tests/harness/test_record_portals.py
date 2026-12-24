@@ -1,6 +1,7 @@
 """Recording live portals: politely, once per request, and only what may be published."""
 
 import json
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -8,9 +9,9 @@ import httpx2
 import pytest
 
 from ckan_reader_mcp.catalog import get_dataset, search_datasets
-from ckan_reader_mcp.config import CANADA, TORONTO
+from ckan_reader_mcp.config import CANADA, TORONTO, PortalSettings
 from ckan_reader_mcp.errors import UnknownDatasetError
-from ckan_reader_mcp.upstream.portal import PortalReply
+from ckan_reader_mcp.upstream.portal import Portal, PortalReply
 from ckan_reader_mcp.upstream.transport import LivePortal
 from eval.harness import record_portals
 from eval.harness.build_snapshot import BuildError
@@ -25,6 +26,7 @@ from eval.harness.record_portals import (
     outcomes,
     read_answers,
     record,
+    record_live,
     trim,
     write_answers,
 )
@@ -98,6 +100,39 @@ async def test_retries_and_redirects_are_paced_like_any_request() -> None:
         await LivePortal(CANADA, http, clock=clock, sleep=clock.sleep).get("package_show", {})
 
     assert sent == [0, 20, 40]
+
+
+@pytest.mark.parametrize("settings", [TORONTO, CANADA], ids=lambda settings: settings.key)
+async def test_a_live_recording_holds_back_every_request(
+    settings: PortalSettings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A redirect too, which the portal's client follows without asking the recorder."""
+    clock = Clock()
+    sent: list[float] = []
+    moved = httpx2.Response(302, headers={"location": "/moved"})
+    found = httpx2.Response(200, content=json.dumps({"success": True, "result": RECORD}).encode())
+    answers = [moved, found, found]
+
+    def handle(_request: httpx2.Request) -> httpx2.Response:
+        sent.append(clock.now)
+        return answers.pop(0)
+
+    def offline_client(_settings: PortalSettings) -> httpx2.AsyncClient:
+        return httpx2.AsyncClient(transport=httpx2.MockTransport(handle))
+
+    async def do_not_record(_settings: Any, portal: Portal, _calls: Any) -> list[dict[str, Any]]:
+        for number in range(2):
+            await portal.get("package_show", {"id": str(number)})
+        return []
+
+    monkeypatch.setattr(record_portals, "Pace", partial(Pace, clock=clock, sleep=clock.sleep))
+    monkeypatch.setattr(record_portals, "build_http_client", offline_client)
+    monkeypatch.setattr(record_portals, "record", do_not_record)
+    await record_live(settings, tmp_path)
+
+    pause = SECONDS_BETWEEN_REQUESTS[settings.key]
+    assert sent == [0, pause, 2 * pause]
+    assert len(list((tmp_path / settings.key).iterdir())) == 2
 
 
 async def test_the_pause_starts_when_an_answer_has_arrived(tmp_path: Path) -> None:
@@ -184,8 +219,16 @@ def test_rows_are_kept_to_the_byte() -> None:
             ],
             "may name people",
         ),
+        ([answer("package_show", RECORD | {"notes": "Call\n416-555-0123."})], "phone number"),
+        (
+            [
+                answer("package_show", RECORD),
+                answer("datastore_search", ROWS | {"records": [{"SIZE": "(416) 555-0123"}]}),
+            ],
+            "phone number",
+        ),
     ],
-    ids=range(8),
+    ids=range(10),
 )
 def test_what_may_not_be_published_stops_the_recording(
     answers: list[dict[str, Any]], reason: str
