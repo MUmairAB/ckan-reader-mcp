@@ -1,5 +1,6 @@
 """Figures are exact, cover every matching row, or are not given."""
 
+import tracemalloc
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import replace
@@ -552,6 +553,39 @@ async def test_every_page_of_a_long_table_is_read(monkeypatch: pytest.MonkeyPatc
     pages = [params for action, params in portal.asked if action == "datastore_search"][1:]
     assert [params["offset"] for params in pages] == ["0", "10", "20"]
     assert {params["fields"] for params in pages} == {"X"}
+
+
+async def test_whole_rows_are_read_fewer_at_a_time() -> None:
+    portal = SayingPortal(
+        resource_show=said({"id": TABLE, "package_id": "x1"}),
+        package_show=said({"id": "x1", "name": "x1"}),
+        datastore_search=said(
+            {"fields": [{"id": "A, B", "type": "int4"}], "records": [{"A, B": 1}], "total": 1}
+        ),
+    )
+
+    await aggregate_table(CkanClient(TORONTO, portal), TABLE, "sum", "A, B")
+
+    params = portal.asked[-1][1]
+    assert params["limit"] == str(aggregate.WHOLE_ROWS_PAGE)
+    assert "fields" not in params
+    assert aggregate.WHOLE_ROWS_PAGE < aggregate.PAGE_ROWS
+
+
+async def test_pages_of_nested_values_are_not_all_held_at_once() -> None:
+    """Read into objects, each of these pages takes about 3 MB, many times its size."""
+    portal = paging_portal(9, lambda params: {"records": [{"X": [[]] * 50_000}]})
+    client = CkanClient(TORONTO, portal)
+
+    tracemalloc.start()
+    try:
+        result = await aggregate_table(client, TABLE, "count", "X")
+        _, most = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+
+    assert result.value == 9
+    assert most < 6_500_000
 
 
 async def test_all_pages_of_one_figure_come_from_one_reading() -> None:

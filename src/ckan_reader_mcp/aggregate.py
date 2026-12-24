@@ -8,7 +8,7 @@ the result says how many of each there are.
 """
 
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal, localcontext
@@ -42,6 +42,7 @@ from ckan_reader_mcp.tables import (
     is_number_text,
     notes_on_dates,
     open_table,
+    read_rows,
 )
 from ckan_reader_mcp.upstream.ckan import CkanClient, RowQuery, can_be_listed
 
@@ -120,7 +121,7 @@ async def aggregate_table(
     tallies: dict[Any, _Tally] = {}
     missing = unreadable = 0
     for row in rows:
-        tally = tallies.setdefault(_group_key(row, grouping), _Tally())
+        tally = tallies.setdefault(row.get(grouping) if grouping is not None else None, _Tally())
         tally.rows += 1
         cell = _present(row.get(measured)) if measured is not None else row
         if cell is None:
@@ -178,12 +179,15 @@ async def _read_all(client: CkanClient, query: RowQuery) -> tuple[int, list[Row]
     the first page, the oldest. Several pages are all asked for now: one kept
     from an earlier call could be of an older state of the table. A change
     between two pages is noticed only if it changes the number of rows.
+
+    Read into objects, a page can take many times its size. So of each page
+    only the needed cells are kept while the next one is read.
     """
     if not query.columns:
         query = replace(query, limit=0)
-    first = await client.rows(query)
+    first = await read_rows(client, query)
     if query.columns and first.was_kept and len(first.value.records) < first.value.total:
-        first = await client.rows(query, fresh=True)
+        first = await read_rows(client, query, fresh=True)
     total = first.value.total
     if first.value.total_was_estimated:
         raise UnexpectedAnswerError
@@ -191,10 +195,11 @@ async def _read_all(client: CkanClient, query: RowQuery) -> tuple[int, list[Row]
         return total, [], first.retrieved_at
     if total > SCAN_ROWS:
         raise TableTooLargeError(total, SCAN_ROWS)
-    rows: list[Row] = list(first.value.records)
-    read = first.size
+    rows = _needed_cells(first.value.records, query.columns)
+    read, retrieved_at = first.size, first.retrieved_at
+    del first
     while len(rows) < total:
-        page = await client.rows(replace(query, offset=len(rows)), fresh=True)
+        page = await read_rows(client, replace(query, offset=len(rows)), fresh=True)
         read += page.size
         if read > SCAN_BYTES:
             raise AnswerTooLargeError
@@ -202,18 +207,24 @@ async def _read_all(client: CkanClient, query: RowQuery) -> tuple[int, list[Row]
             raise TableChangedError
         if not page.value.records:
             raise UnexpectedAnswerError
-        rows += page.value.records
+        rows += _needed_cells(page.value.records, query.columns)
+        del page
     if len(rows) != total:
         raise UnexpectedAnswerError
-    return total, rows, first.retrieved_at
+    return total, rows, retrieved_at
 
 
-def _group_key(row: Row, grouping: str | None) -> Any:
-    """Return the value a row is grouped under; one that is no scalar is taken as text."""
-    if grouping is None:
-        return None
-    value = row.get(grouping)
-    return value if value is None or isinstance(value, str | int | float) else cell_text(value)
+def _needed_cells(rows: Iterable[Row], columns: Sequence[str]) -> list[Row]:
+    """Return of each row only the columns asked for, with values that are no scalars as text.
+
+    As text such a value takes about the room it had in the answer, so the
+    limit on the size of all pages also limits the memory they take together.
+    """
+    return [{name: _scalar(row.get(name)) for name in columns} for row in rows]
+
+
+def _scalar(cell: Any) -> Any:
+    return cell if cell is None or isinstance(cell, str | int | float) else cell_text(cell)
 
 
 def _value_reader(

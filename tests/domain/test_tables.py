@@ -1,6 +1,7 @@
 """Tables are described and queried within bounds, by names and values that were checked."""
 
 import json
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
@@ -343,6 +344,33 @@ async def test_what_cannot_be_a_table_id_is_not_sent(table_id: Any) -> None:
 async def test_an_unknown_table_points_to_its_dataset(client: CkanClient) -> None:
     with pytest.raises(UnknownTableError, match="Call get_dataset"):
         await describe_table(client, "00000000-0000-4000-8000-000000000000")
+
+
+@pytest.mark.parametrize(
+    ("call", "answers"),
+    [
+        (lambda client: query_table(client, TABLE), 1),
+        (lambda client: aggregate_table(client, TABLE, "count"), 1),
+        (lambda client: aggregate_table(client, TABLE, "sum", "A"), 1),
+        (lambda client: aggregate_table(client, TABLE, "sum", "A"), 2),
+    ],
+    ids=["rows", "count", "first page", "second page"],
+)
+async def test_a_table_that_goes_away_while_it_is_read_is_an_unknown_table(
+    call: Callable[[CkanClient], Awaitable[Any]], answers: int
+) -> None:
+    """The first answer with rows belongs to looking the table up."""
+    page = {"fields": [{"id": "A", "type": "int4"}], "records": [{"A": 1}], "total": 9}
+    replies = [said(page)] * answers + [said(None, 404)]
+    portal = SayingPortal(
+        resource_show=said({"id": TABLE, "package_id": "x1"}),
+        package_show=said({"id": "x1", "name": "x1"}),
+        datastore_search=lambda _params: replies.pop(0),
+    )
+
+    with pytest.raises(UnknownTableError):
+        await call(CkanClient(TORONTO, portal))
+    assert replies == []
 
 
 async def test_a_file_that_is_no_table_is_an_unknown_table(client: CkanClient) -> None:

@@ -23,12 +23,13 @@ from ckan_reader_mcp.errors import ArgumentError, UnexpectedAnswerError, Unknown
 from ckan_reader_mcp.results import Column, RowResult, Source, TableDescription
 from ckan_reader_mcp.upstream.ckan import (
     ROW_NUMBER_COLUMN,
+    Answer,
     CkanClient,
     NotAtPortalError,
     RowQuery,
     can_be_listed,
 )
-from ckan_reader_mcp.upstream.payloads import ColumnRecord, DatasetRecord
+from ckan_reader_mcp.upstream.payloads import ColumnRecord, DatasetRecord, RowPage
 
 SAMPLE_ROWS = 3
 COLUMNS_LISTED = 50
@@ -140,7 +141,7 @@ async def open_table(client: CkanClient, table_id: Any) -> OpenTable:
     table_id = arguments.table_id(table_id)
     try:
         resource = (await client.resource(table_id)).value
-        look = await client.rows(RowQuery(table_id, limit=SAMPLE_ROWS))
+        look = await read_rows(client, RowQuery(table_id, limit=SAMPLE_ROWS))
         if resource.package_id is None:
             raise UnexpectedAnswerError
         dataset = (await client.dataset(resource.package_id)).value
@@ -156,6 +157,14 @@ async def open_table(client: CkanClient, table_id: Any) -> OpenTable:
         total=page.total,
         retrieved_at=look.retrieved_at,
     )
+
+
+async def read_rows(client: CkanClient, query: RowQuery, *, fresh: bool = False) -> Answer[RowPage]:
+    """Read rows of a table, which may be gone since it was looked up."""
+    try:
+        return await client.rows(query, fresh=fresh)
+    except NotAtPortalError:
+        raise UnknownTableError from None
 
 
 async def describe_table(client: CkanClient, table_id: Any, offset: Any = 0) -> TableDescription:
@@ -238,7 +247,8 @@ async def query_table(
     key = check_sort(table, sort_by)
     # The column sorted by is read even if it is not shown, to see what was sorted.
     read = [*chosen, key] if chosen and key and key not in chosen else chosen
-    answer = await client.rows(
+    answer = await read_rows(
+        client,
         RowQuery(
             table.table_id,
             limit=limit,
@@ -248,7 +258,7 @@ async def query_table(
             search=words,
             sort_by=key,
             descending=descending,
-        )
+        ),
     )
     page = answer.value
     found = page.records[:limit]
