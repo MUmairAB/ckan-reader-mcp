@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from ckan_reader_mcp.aggregate import aggregate_table
 from ckan_reader_mcp.bounds import RESULT_CHARACTERS, size
 from ckan_reader_mcp.config import TORONTO
 from ckan_reader_mcp.errors import ArgumentError, UnexpectedAnswerError, UnknownTableError
@@ -238,6 +239,7 @@ async def test_limit_zero_only_counts(client: CkanClient) -> None:
         ({"SEEN": "2020-01-31 10:00"}, ["Oak"]),
         ({"SEEN": "2020-01-31T10:00:00.000000"}, ["Oak"]),
         ({"SEEN": "2020-01-31T10:00:00Z"}, ["Oak"]),
+        ({"SEEN": "2020-01-31T10:00-0000"}, ["Oak"]),
         ({"SEEN": "2020-01-31T10:00:00.000+00:00"}, ["Oak"]),
         ({"SEEN": "2020-01-31T10:00:00.5"}, []),
         ({"NAME": ""}, []),
@@ -275,6 +277,8 @@ async def test_a_filter_is_compared_as_its_column_is(
         ({"SEEN": "2020-02-30"}, "filter 1: this column holds dates with a time"),
         ({"SEEN": "2020-01-31T10:00:00+99:00"}, "filter 1: this column holds dates with a time"),
         ({"SEEN": "2020-01-31T10:00:00 UTC"}, "filter 1: this column holds dates with a time"),
+        ({"SEEN": "2020-01-31T10:00:00+05:00"}, "filter 1: this column's times have no time zone"),
+        ({"OPENED": "2020-01-31T00:00-04"}, "filter 1: this column's times have no time zone"),
         ({"NAME": None}, "filter 1: null is no value to look for"),
         ({"NAME": "Oak", "name": "oak"}, "filter 2: an earlier filter names the same column"),
         ({"NAME": {"a": 1}}, "filter 1: this column holds text"),
@@ -411,6 +415,7 @@ async def test_a_yes_or_no_column_is_filtered_by_true_and_false() -> None:
         ({"SEEN": "2021-02-02T00:00:00"}, "2020-01-31T10:00:00", False),
         ({"OPENED": "2021-02-02"}, "2020-01-31T10:00:00", False),
         ({"OPENED": "2021-02-01"}, "2020-01-31T10:00:00", False),
+        ({"OPENED": "2021-02-01", "SEEN": "2021-02-01"}, "2020-01-31T10:00:00", True),
     ],
 )
 async def test_a_date_alone_on_a_column_with_times_is_explained(
@@ -482,6 +487,22 @@ async def test_one_number_among_other_text_is_enough_to_point_it_out(
     found = await query_table(client, TABLE, sort_by="A", descending=True, limit=limit)
 
     assert any("sorted as text" in note for note in found.notes) == is_noted
+
+
+async def test_numbers_sorted_as_text_are_pointed_out_if_their_column_is_not_shown(
+    tmp_path: Path,
+) -> None:
+    rows = [["a", "n/a"], ["b", "x"], ["c", "y"], ["d", "8"], ["e", "70"]]
+    client = small_client(tmp_path, {"NAME": "text", "A": "text"}, rows)
+
+    found = await query_table(client, TABLE, columns=["NAME"], sort_by="A", limit=2)
+
+    assert found.rows == [{"NAME": "e"}, {"NAME": "d"}]
+    assert found.notes == [
+        "sort_by names a text column, so its numbers were sorted as text: 9 counts as higher than "
+        "10. If at least half of its values are numbers, aggregate_table finds the highest or "
+        "lowest."
+    ]
 
 
 async def test_a_direction_without_a_column_to_sort_by_is_pointed_out(things: CkanClient) -> None:
@@ -556,7 +577,10 @@ async def test_a_table_without_rows_is_described(tmp_path: Path) -> None:
     table = await describe_table(client, TABLE)
 
     assert (table.rows, table.sample_rows, table.notes) == (0, [], [])
-    assert (await query_table(client, TABLE)).total == 0
+    rows = await query_table(client, TABLE)
+    figure = await aggregate_table(client, TABLE, "sum", "SIZE")
+    assert (rows.total, figure.value) == (0, None)
+    assert rows.notes == figure.notes == ["The table has no rows."]
 
 
 async def test_cells_that_are_no_scalars_are_shown_as_text() -> None:
@@ -573,6 +597,23 @@ async def test_cells_that_are_no_scalars_are_shown_as_text() -> None:
     found = await query_table(client, TABLE)
     assert (found.rows, found.notes) == ([{"A": json.dumps(cell)}], [])
     assert (await describe_table(client, TABLE)).columns[0].type == "other"
+
+
+async def test_a_value_may_end_like_a_cut_one(tmp_path: Path) -> None:
+    client = small_client(tmp_path, {"A": "text"}, [["to be continued…"]])
+
+    found = await query_table(client, TABLE)
+
+    assert (found.rows, found.notes) == ([{"A": "to be continued…"}], [])
+
+
+async def test_a_column_with_time_zones_is_compared_with_them() -> None:
+    portal = saying_portal({"SEEN": "timestamptz"}, [])
+    moment = "2020-01-31T10:00:00.5-05:00"
+
+    await query_table(CkanClient(TORONTO, portal), TABLE, filters={"SEEN": moment})
+
+    assert json.loads(portal.asked[-1][1]["filters"]) == {"SEEN": moment}
 
 
 async def test_a_cut_cell_that_is_no_scalar_is_pointed_out() -> None:

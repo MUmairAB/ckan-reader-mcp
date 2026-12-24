@@ -137,6 +137,8 @@ async def aggregate_table(
         notes.append(
             "No row matches the filters. A filter matches a whole value, upper and lower case "
             "included."
+            if wanted
+            else "The table has no rows."
         )
     notes += notes_on_dates(table, wanted, total)
     if missing:
@@ -351,7 +353,7 @@ def _more_groups_note(offset: int, shown: int, asked: int, total: int) -> str:
     end = offset + shown
     said = f"Groups {offset + 1:,} to {end:,} of {total:,} are shown, highest first"
     if shown < asked:
-        said += f"; the {asked} asked for do not fit"
+        said += "; no more fit"
     said += f". For the next ones, call again with offset {end}"
     if offset == 0 and shown == asked < MOST_GROUPS:
         said += f", or with a higher top, up to {MOST_GROUPS}"

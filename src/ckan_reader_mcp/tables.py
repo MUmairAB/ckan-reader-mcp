@@ -53,6 +53,7 @@ DATE = "date"
 TIMESTAMP = "timestamp"
 BOOLEAN = "boolean"
 OTHER = "other"
+ZONED_TIMESTAMP = "timestamptz"
 # The database's type names, in the words a result uses.
 TYPES = {
     "text": TEXT,
@@ -67,7 +68,7 @@ TYPES = {
     "numeric": NUMBER,
     "date": DATE,
     "timestamp": TIMESTAMP,
-    "timestamptz": TIMESTAMP,
+    ZONED_TIMESTAMP: TIMESTAMP,
     "bool": BOOLEAN,
 }
 # How many portals store a missing value in a text column.
@@ -85,9 +86,10 @@ NUMBER_TEXT = re.compile(r"\s*[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?\s*", re.
 # As a portal writes a date and time, down to its fraction of a second and its zone.
 MOMENT_TEXT = re.compile(
     r"\d{4}-\d{2}-\d{2}"
-    r"(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}(?::?\d{2})?)?)?",
+    r"(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?P<zone>Z|[+-]\d{2}(?::?\d{2})?)?)?",
     re.ASCII,
 )
+UTC_ZONE = re.compile(r"Z|[+-]00(?::?00)?", re.ASCII)
 DATE_ALONE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 MIDNIGHT = "T00:00:00"
 
@@ -108,7 +110,14 @@ class OpenTable:
 
     def type_of(self, name: str) -> str:
         """Return the kind of value a column holds."""
-        return next(TYPES.get(column.type, OTHER) for column in self.columns if column.id == name)
+        return TYPES.get(self._database_type(name), OTHER)
+
+    def has_zones(self, name: str) -> bool:
+        """Return whether the times of a column belong to a time zone."""
+        return self._database_type(name) == ZONED_TIMESTAMP
+
+    def _database_type(self, name: str) -> str:
+        return next(column.type for column in self.columns if column.id == name)
 
     def find_column(self, name: Any, argument: str, place: str = "") -> str:
         """Return the exact name of a column; its case may differ if that leaves no doubt."""
@@ -227,12 +236,14 @@ async def query_table(
     chosen = check_columns(table, columns)
     wanted = check_filters(table, filters)
     key = check_sort(table, sort_by)
+    # The column sorted by is read even if it is not shown, to see what was sorted.
+    read = [*chosen, key] if chosen and key and key not in chosen else chosen
     answer = await client.rows(
         RowQuery(
             table.table_id,
             limit=limit,
             offset=offset,
-            columns=chosen,
+            columns=read,
             filters=wanted,
             search=words,
             sort_by=key,
@@ -253,8 +264,9 @@ async def query_table(
         notes.append("descending has no effect without sort_by.")
     if key and table.type_of(key) == TEXT and holds_a_number([*table.first_rows, *found], key):
         notes.append(
-            "sort_by names a text column, so its numbers were sorted as text and 9 comes after "
-            "10. For the highest or lowest number use aggregate_table."
+            "sort_by names a text column, so its numbers were sorted as text: 9 counts as higher "
+            "than 10. If at least half of its values are numbers, aggregate_table finds the "
+            "highest or lowest."
         )
     source = dataset_source(client.settings, table.dataset, answer.retrieved_at)
     names = chosen or [column.id for column in table.columns]
@@ -305,6 +317,8 @@ def _fitted_rows(
 
 
 def _no_match_note(*, has_filters: bool, has_search: bool) -> str:
+    if not has_filters and not has_search:
+        return "The table has no rows."
     said = ["No row matches."]
     if has_filters:
         said.append(
@@ -416,22 +430,22 @@ def check_filters(table: OpenTable, filters: Any) -> dict[str, Any]:
                 f"{place}an earlier filter names the same column. For several values give one "
                 "filter a list.",
             )
-        kind = table.type_of(name)
         if isinstance(value, list | tuple):
             if not 1 <= len(value) <= MOST_VALUES:
                 raise ArgumentError(
                     "filters", f"{place}a list must have from 1 to {MOST_VALUES} values."
                 )
-            checked[name] = [_filter_value(kind, item, place) for item in value]
+            checked[name] = [_filter_value(table, name, item, place) for item in value]
         else:
-            checked[name] = _filter_value(kind, value, place)
+            checked[name] = _filter_value(table, name, value, place)
     if len(json.dumps(checked, ensure_ascii=False)) > LONGEST_FILTERS:
         raise ArgumentError("filters", "are too long. Use fewer or shorter values.")
     return checked
 
 
-def _filter_value(kind: str, value: Any, place: str) -> Any:
-    """Return a filter's value in the form the portal compares with a column of this kind."""
+def _filter_value(table: OpenTable, name: str, value: Any, place: str) -> Any:
+    """Return a filter's value in the form the portal compares with the column's cells."""
+    kind = table.type_of(name)
     if value is None:
         raise ArgumentError(
             "filters",
@@ -442,16 +456,23 @@ def _filter_value(kind: str, value: Any, place: str) -> Any:
         number = _as_number(value)
         if number is not None:
             return number
-        problem = "this column holds numbers, so the value must be a number."
+        problem = "this column holds numbers, so the value must be a number, at most 10^18."
     elif kind in (DATE, TIMESTAMP):
-        if isinstance(value, str) and _is_moment(value):
+        moment = _read_moment(value)
+        if moment is not None and (table.has_zones(name) or _is_without_zone(moment)):
             return value
-        problem = (
-            "this column holds dates, so the value must be a full date such as 2024-01-31."
-            if kind == DATE
-            else "this column holds dates with a time, so the value must be written such as "
-            "2024-01-31T09:30:00. A date alone means midnight."
-        )
+        if moment is not None:
+            # The portal would drop the zone and compare the rest.
+            problem = "this column's times have no time zone, so the value must have none."
+        elif kind == DATE:
+            problem = (
+                "this column holds dates, so the value must be a full date such as 2024-01-31."
+            )
+        else:
+            problem = (
+                "this column holds dates with a time, so the value must be written such as "
+                "2024-01-31T09:30:00. A date alone means midnight."
+            )
     elif kind == BOOLEAN:
         if isinstance(value, bool):
             return value
@@ -476,12 +497,19 @@ def _as_number(value: Any) -> int | float | None:
     return int(value) if float(value).is_integer() else value
 
 
-def _is_moment(text: str) -> bool:
-    """Return whether a text is a date that exists, with or without a time of day."""
-    if not MOMENT_TEXT.fullmatch(text):
-        return False
+def _read_moment(value: Any) -> re.Match[str] | None:
+    """Read a date that exists, with or without a time of day; None if it is not one."""
+    moment = MOMENT_TEXT.fullmatch(value) if isinstance(value, str) else None
+    if moment is None:
+        return None
     try:
-        datetime.fromisoformat(text)
+        datetime.fromisoformat(moment.string)
     except ValueError:
-        return False
-    return True
+        return None
+    return moment
+
+
+def _is_without_zone(moment: re.Match[str]) -> bool:
+    """Return whether a date and time means the same if its zone is dropped."""
+    zone = moment["zone"]
+    return zone is None or UTC_ZONE.fullmatch(zone) is not None

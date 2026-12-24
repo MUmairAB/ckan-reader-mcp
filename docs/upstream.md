@@ -67,6 +67,7 @@ A calculation reads every matching row or is refused. It is never an estimate. R
 - Words joined by a slash count as one word. A search for `victim` does not find a row that holds only `Victim/Suspect`.
 - A filter compares whole values, upper and lower case included. It can look for an empty text but not for null.
 - In a column of dates with times, a filter with a date alone matches midnight of that day only. If no row matches, or the table's first rows show other times of day, the result says so.
+- Most portals store times without a time zone. A filter value with a zone other than UTC is refused for such a column, because the portal would drop the zone and compare the rest.
 - A column whose name contains a comma or a quotation mark cannot be sorted by, because the portals offer no way to name it. It can be read and calculated with.
 - Many tables hold numbers and dates as text. Numbers in a text column sort as text, and the result says so if it has seen one. A calculation reads them as numbers if at least half of the column's values are plain numbers. Values such as `$5` or `<5` are not read, so a sum or a maximum does not cover them.
 - Many Toronto tables hold the word `None` where a value is missing. It is shown as it is, with a note, and calculations leave it out. Used as a group, it is one of the groups that are counted.

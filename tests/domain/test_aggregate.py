@@ -306,6 +306,19 @@ async def test_an_offset_is_past_the_end_only_if_there_are_groups(things: CkanCl
     assert one.notes == ["offset is past the last group. There are 1."]
 
 
+async def test_a_tie_is_looked_for_at_the_end_of_the_page_shown(tmp_path: Path) -> None:
+    client = small_client(tmp_path, {"KIND": "text"}, [[name] for name in "aaaabbbccdde"])
+
+    async def notes(offset: int) -> list[str]:
+        result = await aggregate_table(
+            client, TABLE, "count", group_by="KIND", top=1, offset=offset
+        )
+        return result.notes[1:]
+
+    tie = ["The next group has the same value as the last one shown."]
+    assert [await notes(offset) for offset in range(5)] == [[], [], tie, [], []]
+
+
 async def test_groups_without_a_figure_come_last_and_are_no_tie(tmp_path: Path) -> None:
     rows = [["z", None], ["y", "x"], ["b", 1], ["a", 2], ["c", None]]
     client = small_client(
@@ -380,17 +393,17 @@ async def test_long_group_names_stay_whole_and_fewer_of_them_are_shown(tmp_path:
     names = ["https://example.org/" + "x" * 374 + f"{number:06d}" for number in range(60)]
     client = small_client(tmp_path, {"KIND": "text"}, [[name] for name in names])
 
-    result = await aggregate_table(client, TABLE, "count", group_by="KIND", top=50)
+    result = await aggregate_table(client, TABLE, "count", group_by="KIND", top=20)
 
     shown = len(result.groups)
     assert size(result) <= RESULT_CHARACTERS
     assert [group.group for group in result.groups] == names[:shown]
     assert len(names[0]) == GROUP_CHARACTERS[0]
-    assert 0 < shown < 50
+    assert 0 < shown < 20
     assert result.next_offset == shown
     assert result.notes[0] == (
-        f"Groups 1 to {shown} of 60 are shown, highest first; the 50 asked for do not fit. For the "
-        f"next ones, call again with offset {shown}."
+        f"Groups 1 to {shown} of 60 are shown, highest first; no more fit. For the next ones, call "
+        f"again with offset {shown}."
     )
     assert (await query_table(client, TABLE, filters={"KIND": names[1]}, limit=0)).total == 1
 
@@ -407,6 +420,15 @@ async def test_a_group_name_that_was_cut_is_pointed_out_and_ordered_as_a_whole(
     assert [group.group for group in result.groups] == ["x" * 399 + "…"] * 2
     assert [group.rows for group in result.groups] == [1, 2]
     assert result.notes == [CUT_GROUPS_NOTE]
+
+
+async def test_a_cut_group_name_is_pointed_out_on_its_own_page_only(tmp_path: Path) -> None:
+    client = small_client(tmp_path, {"KIND": "text"}, [["a"], ["a"], ["x" * 450]])
+
+    result = await aggregate_table(client, TABLE, "count", group_by="KIND", top=1)
+
+    assert result.groups[0].group == "a"
+    assert CUT_GROUPS_NOTE not in result.notes
 
 
 async def test_group_names_are_cut_shorter_if_not_even_one_fits(
