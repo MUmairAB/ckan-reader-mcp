@@ -2,7 +2,7 @@
 
 import gzip
 import tracemalloc
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 from inspect import isawaitable
@@ -511,43 +511,57 @@ async def test_requests_start_a_little_apart() -> None:
     assert len(portal.sleeps) == 2
 
 
+class Visitors:
+    """Holds everyone who enters until told to let them go, whatever the clock does."""
+
+    def __init__(self) -> None:
+        self.inside = 0
+        self.served = 0
+        self._leave = anyio.Event()
+
+    async def stay(self) -> None:
+        self.inside += 1
+        await self._leave.wait()
+        self.inside -= 1
+        self.served += 1
+
+    async def most_at_once(self, visit: Callable[[], Coroutine[Any, Any, object]]) -> int:
+        """Send three times as many as may enter and return how many got in together."""
+        async with anyio.create_task_group() as tasks:
+            for _ in range(CONCURRENT_REQUESTS * 3):
+                tasks.start_soon(visit)
+            await anyio.wait_all_tasks_blocked()
+            most = self.inside
+            self._leave.set()
+        return most
+
+
 async def test_only_a_few_requests_are_open_at_once() -> None:
     budget = transport.RequestBudget(clock=lambda: 0.0, sleep=lambda _seconds: anyio.sleep(0))
-    inside = most = 0
+    visitors = Visitors()
 
     async def visit() -> None:
-        nonlocal inside, most
         async with budget.turn():
-            inside += 1
-            most = max(most, inside)
-            await anyio.sleep(0.001)
-            inside -= 1
+            await visitors.stay()
 
-    async with anyio.create_task_group() as tasks:
-        for _ in range(CONCURRENT_REQUESTS * 3):
-            tasks.start_soon(visit)
-
-    assert most == CONCURRENT_REQUESTS
+    assert await visitors.most_at_once(visit) == CONCURRENT_REQUESTS
+    assert visitors.served == CONCURRENT_REQUESTS * 3
 
 
 async def test_a_portal_is_asked_a_few_things_at_a_time() -> None:
-    inside = most = 0
+    visitors = Visitors()
 
     async def answer(_request: httpx2.Request) -> httpx2.Response:
-        nonlocal inside, most
-        inside += 1
-        most = max(most, inside)
-        await anyio.sleep(0.001)
-        inside -= 1
+        await visitors.stay()
         return unread(httpx2.Response(200))
 
     http = httpx2.AsyncClient(transport=httpx2.MockTransport(answer))
     client = LivePortal(TORONTO, http, clock=lambda: 0.0, sleep=lambda _seconds: anyio.sleep(0))
-    async with anyio.create_task_group() as tasks:
-        for _ in range(CONCURRENT_REQUESTS * 3):
-            tasks.start_soon(client.get, "package_show", {})
 
-    assert most == CONCURRENT_REQUESTS
+    assert await visitors.most_at_once(lambda: client.get("package_show", {})) == (
+        CONCURRENT_REQUESTS
+    )
+    assert visitors.served == CONCURRENT_REQUESTS * 3
 
 
 async def test_a_request_that_waits_to_be_repeated_leaves_its_place_to_others() -> None:
