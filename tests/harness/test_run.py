@@ -3,7 +3,9 @@
 import json
 import platform
 from collections.abc import Iterator
+from hashlib import sha256
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -73,7 +75,101 @@ def test_the_settings_name_what_was_measured(ollama: FakeOllama, tmp_path: Path)
     assert (settings.code_commit, settings.machine) == (COMMIT, "A test machine")
     assert (settings.call_limit, settings.characters_per_result) == (8, 4_000)
     assert settings.questions_reviewed == 0
+    assert settings.questions == ("dev-01",)
     assert all(body["options"]["num_ctx"] == 9_000 for body in ollama.chats)
+
+
+def test_the_hashes_are_those_of_what_was_used(
+    ollama: FakeOllama, finished_runs: dict[str, Path], tmp_path: Path
+) -> None:
+    recorded = {name: Run.read(path).settings for name, path in finished_runs.items()}
+    assert run.main(command(tmp_path, "--pilot", "dev-01")) == 0
+
+    asked = ollama.chats[1]
+    system_message, listing = asked["messages"][0]["content"], asked["tools"]
+    designed = recorded["designed"]
+    assert designed.prompt_sha256 == sha256(system_message.encode()).hexdigest()
+    assert designed.tools_sha256 == sha256(json.dumps(listing, sort_keys=True).encode()).hexdigest()
+    assert len({settings.tools_sha256 for settings in recorded.values()}) == 3
+    questions = PROJECT_ROOT / "eval" / "questions" / "development.json"
+    manifest = SNAPSHOT_DIRECTORY / "manifest.json"
+    for settings in recorded.values():
+        assert settings.question_set_sha256 == sha256(questions.read_bytes()).hexdigest()
+        assert settings.snapshot_manifest_sha256 == sha256(manifest.read_bytes()).hexdigest()
+
+
+def test_a_record_holds_what_happened(ollama: FakeOllama, tmp_path: Path) -> None:
+    """The model makes one call that fails and one that works, and says too much at the end."""
+    replies: list[Any] = [
+        {"tool_calls": [{"function": {"name": "query_table", "arguments": {}}}]},
+        {"tool_calls": [{"function": {"name": "search_datasets", "arguments": {"query": "x"}}}]},
+        {"content": f"It is {DEVELOPMENT[0].answer.value}.\nANSWER: marker-7f3a91"},
+    ]
+    ollama.says = list(replies)
+
+    assert run.main(command(tmp_path, "--pilot", "dev-01")) == 0
+
+    transcript = json.loads((tmp_path / "transcripts" / "run" / "dev-01-1.json").read_text())
+    results = [call["result"] for call in transcript["transcript"]["calls"]]
+    assert [len(reply["calls"]) for reply in transcript["replies"]] == [1, 1, 0]
+    (attempt,) = Run.read(tmp_path / "run.jsonl").attempts
+    assert attempt.model_dump(exclude={"seconds", "finished_at"}) == {
+        "question": "dev-01",
+        "category": "row_lookup",
+        "repeat": 1,
+        "is_correct": False,
+        "is_correct_leniently": True,
+        "label": "wrong_source",
+        "tool_calls": 2,
+        "tool_errors": 1,
+        "result_characters": len("".join(results)),
+        "prompt_tokens": 3_000,
+        "reply_tokens": 30,
+        "tries": 1,
+    }
+
+
+def test_the_model_is_loaded_before_the_first_question(ollama: FakeOllama, tmp_path: Path) -> None:
+    assert run.main(command(tmp_path, "--pilot", "dev-01")) == 0
+
+    first, second = ollama.chats[:2]
+    assert first["messages"] == []
+    assert second["messages"] != []
+    assert first["options"] == second["options"]
+
+
+def test_the_choice_about_thinking_reaches_the_model(ollama: FakeOllama, tmp_path: Path) -> None:
+    assert run.main(command(tmp_path, "--pilot", "dev-01", "--thinking", "off")) == 0
+
+    assert {body["think"] for body in ollama.chats} == {False}
+    assert Run.read(tmp_path / "run.jsonl").settings.model_settings.thinks is False
+
+
+def test_the_same_run_is_not_started_twice(
+    ollama: FakeOllama,
+    finished_runs: dict[str, Path],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (tmp_path / "first.jsonl").write_bytes(finished_runs["designed"].read_bytes())
+
+    assert run.main(command(tmp_path)) == 1
+
+    assert "first.jsonl already holds this run" in capsys.readouterr().err
+    assert not (tmp_path / "run.jsonl").exists()
+
+
+def test_transcripts_of_another_run_are_not_overwritten(
+    ollama: FakeOllama, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    kept = tmp_path / "transcripts" / "run" / "dev-01-1.json"
+    kept.parent.mkdir(parents=True)
+    kept.write_text("kept")
+
+    assert run.main(command(tmp_path, "--pilot", "dev-01")) == 1
+
+    assert "holds the transcripts of another run" in capsys.readouterr().err
+    assert kept.read_text() == "kept"
 
 
 def test_records_and_transcripts_are_kept_apart(ollama: FakeOllama, tmp_path: Path) -> None:
@@ -199,7 +295,9 @@ def test_a_reviewed_split_can_be_run_in_full_but_not_piloted(
         run.questions_to_ask("held_out", ["dev-01"])
 
 
-def test_a_withdrawn_question_is_not_asked_and_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_withdrawn_question_is_not_asked_and_is_named(
+    monkeypatch: pytest.MonkeyPatch, ollama: FakeOllama, tmp_path: Path
+) -> None:
     withdrawn = DEVELOPMENT[0].model_copy(update={"removed": "two rows fit"})
     monkeypatch.setattr(run, "load_questions", lambda _split: [withdrawn, *DEVELOPMENT[1:]])
 
@@ -208,6 +306,8 @@ def test_a_withdrawn_question_is_not_asked_and_is_named(monkeypatch: pytest.Monk
     assert asked == [question.id for question in DEVELOPMENT[1:]]
     with pytest.raises(run.NotAllowedError, match="no such question: dev-01"):
         run.questions_to_ask("development", [withdrawn.id])
+    assert run.main(command(tmp_path, "--pilot", "dev-02")) == 0
+    assert Run.read(tmp_path / "run.jsonl").settings.withdrawn == {"dev-01": "two rows fit"}
 
 
 def test_a_run_waits_while_ollama_serves_someone_else(
@@ -246,7 +346,15 @@ def test_only_committed_code_is_measured(
             run.measured_commit()
     else:
         assert run.measured_commit() == commit
-        assert {"src", "eval/harness", "eval/questions", "eval/snapshot"} <= set(asked[1])
+        measured = (
+            *("--", "src", "eval/harness", "eval/questions", "eval/snapshot", "uv.lock"),
+            ":(exclude)eval/harness/report.py",
+            ":(exclude)eval/harness/comparison.py",
+        )
+        assert asked == [
+            ("git", "status", "--porcelain", *measured),
+            ("git", "log", "-1", "--format=%H", *measured),
+        ]
 
 
 def test_a_record_file_with_a_repeated_or_foreign_line_is_refused(

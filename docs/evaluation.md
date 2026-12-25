@@ -42,4 +42,4 @@ Each question is asked three times, with seeds 1 to 3. The file gets one line pe
 uv run python -m eval.harness.report eval/results/NAME-*-development.jsonl --out eval/reports/development.md
 ```
 
-The report is made from these files alone and comes out the same every time. It shows the questions answered under each condition, the difference with an interval and an exact paired test, every category and every question by itself, and all settings. It refuses a run that is not complete, a pilot, a second run of the same condition, and conditions that were not run with the same settings on the same code.
+The report is made from these files alone and comes out the same every time. It shows the questions answered under each condition, the difference with an interval and an exact paired test, every category and every question by itself, and all settings. It refuses a run that is not complete, a pilot, a second run of the same condition, and conditions that were not run with the same settings on the same code. It can only refuse what it is given; the `run` command does not start the same run twice in one directory.

@@ -6,7 +6,7 @@ It needs no model and always writes the same page for the same records. For
 each model it needs the designed tools and the baseline, run with the same
 settings on the same code; the runs without tools are optional. It refuses
 pilots, runs that are not complete, and two runs of one model under one
-condition: a run is not made again until its figures please.
+condition. It cannot know of a run that it is not given.
 """
 
 import argparse
@@ -35,6 +35,8 @@ STANDING = {
     "reserve": "These questions were kept back for a run after a change to the tools.",
 }
 NOT_KNOWN = "not reported"
+# Below this, chance alone is called an unlikely reason for a difference.
+UNLIKELY = 0.05
 
 # The runs of one model, by condition.
 type Runs = Mapping[str, Run]
@@ -109,7 +111,10 @@ def _mean(values: Sequence[int]) -> str:
 
 def _mean_if_known(values: Sequence[int | None]) -> str:
     known = [value for value in values if value is not None]
-    return f"{statistics.fmean(known):,.0f}" if len(known) == len(values) else NOT_KNOWN
+    if not known:
+        return NOT_KNOWN
+    mean = f"{statistics.fmean(known):,.0f}"
+    return mean if len(known) == len(values) else f"{mean} (of {len(known)} attempts)"
 
 
 def _per_repeat(run: Run) -> str:
@@ -139,6 +144,16 @@ def signed(number: int) -> str:
     return f"{number:+d}" if number else "0"
 
 
+def verdict(difference: int, interval: tuple[int, int], chance: float) -> str:
+    """Say who did better, and whether that could be chance."""
+    if difference == 0:
+        return "**The designed tools did not do better.**"
+    is_sure = chance < UNLIKELY and not interval[0] <= 0 <= interval[1]
+    better = "The designed tools" if difference > 0 else "The baseline"
+    said = f"{better} did better." if is_sure else f"{better} did better, but this can be chance."
+    return said if difference > 0 else f"**{said}**"
+
+
 def difference_text(model: str, runs: Runs) -> str:
     """Say what the difference between the two sets of tools is, and how sure it is."""
     designed, baseline = answered(runs[DESIGNED]), answered(runs[BASELINE])
@@ -149,15 +164,10 @@ def difference_text(model: str, runs: Runs) -> str:
     only_designed = sum(first and not second for first, second in pairs)
     only_baseline = sum(second and not first for first, second in pairs)
     stated_chance = f"= {chance:.3f}" if chance >= 0.001 else "< 0.001"
-    verdict = "The designed tools did better."
-    if difference <= 0:
-        verdict = "**The designed tools did not do better.**"
-    elif low <= 0:
-        verdict = "The designed tools did better, but the interval includes no difference at all."
     return (
         f"With the designed tools, {model} answered {sum(designed.values())} of {len(pairs)} "
         f"questions; with the passthrough baseline, {sum(baseline.values())} of {len(pairs)}. "
-        f"{verdict}\n\n"
+        f"{verdict(difference, (low, high), chance)}\n\n"
         f"The difference is {signed(difference)} questions, with a 95% interval from "
         f"{signed(low)} to {signed(high)} (paired bootstrap over questions, {RESAMPLES:,} "
         f"resamples). {only_designed} questions were answered only with the designed tools and "
@@ -279,7 +289,7 @@ def settings_table(runs: Runs) -> str:
             ["Seeds", f"1 to {settings.repeats}"],
             ["Machine", settings.machine],
             ["Finished", f"{min(finished):%Y-%m-%d} to {max(finished):%Y-%m-%d}"],
-            ["Attempts started again because Ollama failed", again],
+            ["Restarts of an attempt because Ollama failed, at least", again],
             ["Code", f"`{settings.code_commit}`"],
         ],
     ).replace("---:", "---")
@@ -295,6 +305,9 @@ def model_section(model: str, runs: Runs) -> str:
             category_table(runs),
             label_table(runs),
             effort_table(runs),
+            "Prompt tokens are added up over all replies of an attempt. The model reads the whole "
+            "conversation again for each reply, so a longer attempt counts its beginning several "
+            "times. Ollama does not say how many tokens the tools' results alone have.",
             "### Each question",
             question_table(runs),
             "### Settings",
@@ -324,17 +337,17 @@ def report(runs: Iterable[tuple[str, Run]]) -> str:
         "## What to keep in mind",
         "\n".join(
             [
-                f"- {settings.questions_reviewed} of the {asked} questions and their reference "
-                "answers had been reviewed by a person when they were run. The others were "
-                "proposed by a language model and checked by scripts only.",
+                "- A language model proposed the questions and their reference answers, and a "
+                "script recomputes every answer from the recorded data. A person had reviewed "
+                f"{settings.questions_reviewed} of the {asked} when they were run.",
                 "- Three questions share each dataset, so they are less independent than the "
                 "interval and the test assume.",
                 "- Aggregate questions favour the designed tools by construction. They are one "
                 "category in six.",
                 "- The recorded portal ranks search results by simple rules of its own, so their "
                 "order can differ from the live portal's. That holds for both sets of tools.",
-                "- The datasets were drawn at random twice. The first draw put closely related "
-                "tables into different splits and was discarded before any question was written.",
+                "- The datasets are a second random draw. The rubric says why the first was "
+                "discarded.",
                 "- Times depend on the machine and on what else it was doing.",
             ]
         ),

@@ -176,6 +176,7 @@ async def test_no_tools_are_named_if_there_are_none() -> None:
         (refused(400, "the prompt is longer than the context length currently available"), True),
         (refused(400, "input length (9 tokens) exceeds the model's maximum context length"), True),
         (refused(500, "the request exceeds the available context size, try increasing it"), True),
+        (refused(500, "prediction aborted, token repeat limit reached"), True),
     ],
 )
 async def test_a_conversation_that_does_not_fit_is_noticed(
@@ -188,7 +189,11 @@ async def test_a_conversation_that_does_not_fit_is_noticed(
     "reason",
     [
         "XML syntax error on line 4: element <function> closed by </parameter>",
+        "EOF",
         "expected element type <function> but have <call>",
+        "failed to parse JSON: unexpected end of JSON input",
+        "empty function name",
+        'llama-server returned invalid tool call arguments for "query_table": unexpected end',
         "expected 'call:' prefix",
         "expected '{' in tool call",
         "invalid arguments in call to tool \"query_table\": invalid character 'x'",
@@ -208,7 +213,8 @@ async def test_a_call_ollama_cannot_read_is_the_models_failure(reason: str) -> N
     "answer",
     [
         refused(500, "model runner has unexpectedly stopped"),
-        refused(500, "EOF"),
+        refused(500, 'Post "http://127.0.0.1:50021/completion": EOF'),
+        refused(500, "unexpected EOF"),
         refused(503, "server busy, please try again"),
         refused(404, "model 'tiny:1b-q4' not found"),
         httpx2.Response(502, text="<html>"),
@@ -236,6 +242,16 @@ async def test_no_answer_is_a_failure_of_the_host(error: type[httpx2.TransportEr
             await OllamaModel(http, MODEL, SETTINGS, seed=1).reply([], [])
 
 
+async def test_what_was_said_with_too_much_room_does_not_count() -> None:
+    """The other engine refuses such a conversation, so a right answer there would be unfair."""
+    asked = {"function": {"name": "search_datasets", "arguments": {"query": "trees"}}}
+    answer = chat("ANSWER: 12", prompt_eval_count=20_000, message={"tool_calls": [asked]})
+
+    assert await reply_to(answer) == Reply(
+        ran_out_of_room=True, prompt_tokens=20_000, reply_tokens=20
+    )
+
+
 async def test_counts_that_are_missing_are_not_known() -> None:
     answer = chat("x")
     del answer["prompt_eval_count"], answer["eval_count"]
@@ -243,6 +259,18 @@ async def test_counts_that_are_missing_are_not_known() -> None:
     reply = await reply_to(answer)
 
     assert (reply.prompt_tokens, reply.reply_tokens) == (None, None)
+
+
+@pytest.mark.parametrize("ask", [host_version, loaded_models])
+async def test_a_refusal_to_say_something_is_a_failure_of_the_host(
+    ask: Callable[[httpx2.AsyncClient], Any],
+) -> None:
+    def refuse(_request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(500, json={"version": "0", "models": [], "error": "not now"})
+
+    async with build_http_client(httpx2.MockTransport(refuse)) as http:
+        with pytest.raises(ModelHostError, match="status 500, not now"):
+            await ask(http)
 
 
 async def test_only_this_machine_is_asked() -> None:
@@ -276,7 +304,8 @@ def installed(**shown: Any) -> Handler:
             case "/api/tags":
                 local = {"name": MODEL, "digest": "abc123", "size": 900}
                 cloud = {"name": "big:cloud", "remote_host": "https://ollama.com:443"}
-                return httpx2.Response(200, json={"models": [local, cloud]})
+                other = {"name": "vast:cloud", "remote_model": "vast"}
+                return httpx2.Response(200, json={"models": [local, cloud, other]})
             case "/api/show":
                 assert json.loads(request.content) == {"model": MODEL}
                 return httpx2.Response(200, json=show)
@@ -309,6 +338,7 @@ async def test_an_installed_model_is_described() -> None:
     [
         ("tiny", {}, "is not installed, and nothing here downloads it"),
         ("big:cloud", {}, "runs in Ollama's cloud"),
+        ("vast:cloud", {}, "runs in Ollama's cloud"),
         (MODEL, {"capabilities": ["completion"]}, "cannot call tools"),
     ],
 )

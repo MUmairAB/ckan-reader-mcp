@@ -78,8 +78,9 @@ class RunSettings(BaseModel):
 class Attempt(BaseModel):
     """How one attempt to answer one question ended.
 
-    `tries` counts the attempts that were started: one that failed because of
-    the model's host is started again, and only the finished one is described.
+    An attempt that fails because of the model's host is started again, and only
+    the finished one is described. `tries` counts how often it was started by
+    the command that finished it.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -155,8 +156,15 @@ def _named(keys: Sequence[tuple[str, int]]) -> str:
 
 
 def open_run(path: Path, settings: RunSettings) -> Run:
-    """Start a record file, or continue one that was made with the same settings."""
+    """Start a record file, or continue one that was made with the same settings.
+
+    The same run is not started twice in one directory, so that nobody can
+    choose the better of two by accident. A pilot can be: it measures nothing.
+    """
     if not path.exists():
+        for other in sorted(path.parent.glob(f"*{path.suffix}")):
+            if not settings.is_pilot and Run.read(other).settings == settings:
+                raise RecordError(f"{other.name} already holds this run")
         path.parent.mkdir(parents=True, exist_ok=True)
         append(path, settings)
         return Run(settings, ())

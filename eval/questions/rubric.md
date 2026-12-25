@@ -4,7 +4,7 @@ This page says what a question in this set must be, which answers count as corre
 
 ## What is asked
 
-Each question can be answered from the recorded copy of the City of Toronto Open Data portal in `eval/snapshot/toronto/`, and from nothing else. The datasets were drawn at random and assigned to a split before any question existed (`datasets.json`). All questions about one dataset are in one split.
+Each question can be answered from the recorded copy of the City of Toronto Open Data portal in `eval/snapshot/toronto/`, and from nothing else. The datasets were drawn at random and assigned to a split before any question existed (`datasets.json`). This is the second draw: the first put closely related tables into different splits and was discarded before any question was written. All questions about one dataset are in one split.
 
 | Split | Datasets | Questions | Used for |
 |---|---|---|---|
@@ -80,10 +80,10 @@ Each run that is not correct gets one label: the first in this list that applies
 |---|---|
 | `malformed_tool_call` | The last call the model tried was not one: it named a tool that does not exist, its arguments were not a set of named values or were nested more than 20 levels deep, the program that runs the model could not read it, or it was written out as text in the final message. Written out means tool-call markup, or an object with a tool's name and its arguments. `tool(` counts only in a message without an answer line, because beside an answer it may tell what was done |
 | `answered_without_looking` | The model gave an answer although no tool had returned anything but errors, or none was called |
-| `context_overflow` | The conversation, or a reply, was longer than the room the model had |
+| `context_overflow` | The conversation, or a reply, was longer than the room the model had, or the reply was stopped because it repeated itself without end |
 | `step_limit` | The model asked for another call in its last reply, after the last call allowed had been answered |
 | `gave_up` | The final message has no answer line, or the line says that there is no answer, as `N/A` or "could not be determined" do. The words that count are listed in `eval/harness/scoring.py` |
-| `wrong_source` | No successful call searched the rows of the supporting table, be it only to count them; for a catalogue question, no result named the dataset |
+| `wrong_source` | No successful call searched the rows of the supporting table, be it only to count them; for a catalogue question, no result named the dataset. `describe_table` shows sample rows and so counts as a search; the baseline's `datastore_info` shows only columns and does not |
 | `bad_arguments` | The right source was reached, but the last call before the answer was refused |
 | `wrong_answer` | None of the above: the right source was read and the answer is wrong |
 

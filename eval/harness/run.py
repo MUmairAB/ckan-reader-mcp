@@ -280,6 +280,8 @@ async def run_model(arguments: argparse.Namespace) -> None:
         if run.missing:
             await build_model(1).load()
         transcripts = arguments.transcripts / arguments.out.stem
+        if not run.attempts and transcripts.is_dir() and any(transcripts.iterdir()):
+            raise NotAllowedError(f"{transcripts} holds the transcripts of another run")
         await make_attempts(run, build_model, snapshot, portal, arguments.out, transcripts)
     finished = Run.read(arguments.out)
     correct = sum(each.is_correct for each in finished.attempts)

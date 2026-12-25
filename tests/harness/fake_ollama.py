@@ -46,6 +46,8 @@ class FakeOllama:
         self.chats: list[dict[str, Any]] = []
         # Statuses to answer the next conversations with, instead of a reply.
         self.failures: list[int] = []
+        # Messages to answer with before the scripted callers are asked.
+        self.says: list[dict[str, Any]] = []
 
     def client(self, _transport: object = None) -> httpx2.AsyncClient:
         """Return a client that reaches this Ollama and nothing else."""
@@ -84,6 +86,10 @@ class FakeOllama:
             return httpx2.Response(200, json={"done": True, "done_reason": "load"})
         if self.failures:
             return httpx2.Response(self.failures.pop(0), json={"error": "the runner stopped"})
+        counts = {"prompt_eval_count": 1_000, "eval_count": 10}
+        if self.says:
+            answer = {"message": self.says.pop(0), "done": True, "done_reason": "stop", **counts}
+            return httpx2.Response(200, json=answer)
         question = QUESTIONS[body["messages"][1]["content"]]
         offered = [tool["function"]["name"] for tool in body.get("tools", [])]
         condition = {"ckan_api": "passthrough"}.get(offered[0], "designed") if offered else "none"
@@ -97,7 +103,6 @@ class FakeOllama:
             else:
                 spoiled = self.spoils(condition, question.id, body["options"]["seed"])
                 message["content"] = f"ANSWER: {step}" if spoiled is None else spoiled
-        counts = {"prompt_eval_count": 1_000, "eval_count": 10}
         answer = {"message": message, "done": True, "done_reason": "stop", **counts}
         return httpx2.Response(200, json=answer)
 

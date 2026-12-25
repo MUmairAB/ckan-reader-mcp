@@ -7,8 +7,9 @@ there shape this module:
   request says otherwise, and one of its two engines does not keep to the
   context size asked for. So shortening is turned off, and the size is checked
   here from the token counts as well.
-- A tool call that Ollama cannot read is answered with status 500. That is the
-  model's failure and not the host's, so it is a reply and not an error.
+- A tool call that Ollama cannot read, and a reply that repeats itself without
+  end, are answered with status 500. Those are failures of the model and not of
+  its host, so they are replies here and not errors.
 - Some model names stand for models in Ollama's cloud. They are refused:
   nothing an evaluation sends leaves this machine.
 
@@ -30,10 +31,17 @@ CONNECT_SECONDS = 5.0
 REPLY_SECONDS = 900.0
 # How the two engines say that a conversation does not fit.
 TOO_LONG = re.compile(r"context (?:length|size)|available context", re.IGNORECASE)
-# How the parsers of the models' tool calls say that they cannot read one.
+# How the parsers of the models' tool calls say that they cannot read one. "EOF"
+# is the whole text for a call without a function in it. A connection that ends
+# says more than that.
 UNREADABLE_CALL = re.compile(
-    r"^(?:XML syntax error|expected element type|expected '|invalid arguments in call to tool)"
+    r"^(?:EOF$|XML syntax error|expected element type|expected '"
+    r"|invalid arguments in call to tool|failed to parse JSON|empty function name"
+    r"|llama-server returned invalid tool call arguments)"
 )
+# One of the two engines stops a reply that says the same thing over and over.
+# In the other such a reply goes on until its room is used up.
+ENDLESS = re.compile(r"token repeat limit reached")
 CUT_OFF = "length"
 
 
@@ -248,7 +256,7 @@ class OllamaModel:
         response = await _send(self._http, "/api/chat", self._request(messages, tools))
         if response.status_code != 200:
             reason = _said(response).partition(", ")[2]
-            if TOO_LONG.search(reason):
+            if TOO_LONG.search(reason) or ENDLESS.search(reason):
                 return Reply(ran_out_of_room=True)
             if UNREADABLE_CALL.search(reason):
                 return Reply(has_unreadable_call=True)
@@ -256,7 +264,13 @@ class OllamaModel:
         chat = _read(response, _Chat)
         if not chat.done:
             raise ModelHostError("Ollama's answer is not complete")
-        used = chat.prompt_eval_count + chat.eval_count
+        prompt_tokens, reply_tokens = chat.prompt_eval_count or None, chat.eval_count or None
+        if chat.prompt_eval_count + chat.eval_count > self._settings.context_tokens:
+            # The other engine would have refused this. What the model said with
+            # more room than it was allowed does not count.
+            return Reply(
+                ran_out_of_room=True, prompt_tokens=prompt_tokens, reply_tokens=reply_tokens
+            )
         return Reply(
             content=chat.message.content,
             calls=tuple(
@@ -264,7 +278,7 @@ class OllamaModel:
                 for call in chat.message.tool_calls or ()
             ),
             thinking=chat.message.thinking,
-            ran_out_of_room=chat.done_reason == CUT_OFF or used > self._settings.context_tokens,
-            prompt_tokens=chat.prompt_eval_count or None,
-            reply_tokens=chat.eval_count or None,
+            ran_out_of_room=chat.done_reason == CUT_OFF,
+            prompt_tokens=prompt_tokens,
+            reply_tokens=reply_tokens,
         )

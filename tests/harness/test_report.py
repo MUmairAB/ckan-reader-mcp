@@ -8,9 +8,22 @@ import pytest
 
 from eval.harness.records import Attempt, RecordError, Run, RunSettings
 from eval.harness.report import main, report
-from tests.harness.fake_ollama import MODEL
+from tests.harness.fake_ollama import DIGEST, MODEL
 
 type Runs = dict[str, Run]
+
+# The same name can stand for other weights after an update.
+OTHER_WEIGHTS = {
+    "name": MODEL,
+    "digest": DIGEST[::-1],
+    "size_bytes": 900,
+    "format": "gguf",
+    "engine": "ggml",
+    "parameter_size": "1.0B",
+    "quantization": "Q4_K_M",
+    "sampling": {"top_k": "20"},
+    "can_think": False,
+}
 
 
 @pytest.fixture
@@ -65,13 +78,31 @@ def test_the_figures_are_those_of_the_runs(runs: Runs) -> None:
     assert "The difference is +2 questions, with a 95% interval from 0 to +5" in text
     assert "2 questions were answered only with the designed tools and 0 only with" in text
     assert "the exact paired test gives p = 0.500" in text
-    assert "the interval includes no difference at all" in text
     assert row(text, "`wrong_answer`") == ["0", "2", "0"]
     assert row(text, "`gave_up`") == ["0", "4", "54"]
     assert row(text, "All failed attempts") == ["0 of 54", "6 of 54", "54 of 54"]
     assert row(text, "dev-02")[1:] == ["3 of 3", "1 of 3", "0 of 3"]
     assert row(text, "dev-04")[1:] == ["3 of 3", "0 of 3", "0 of 3"]
     assert row(text, "`extreme`") == ["3", "3", "2", "0"]
+
+
+def test_the_effort_is_that_of_the_attempts(runs: Runs) -> None:
+    """Every figure differs from the others, so that none can stand in another's place."""
+    effort = with_attempts(
+        runs["designed"],
+        lambda attempt: {
+            "tool_calls": 2 * attempt.repeat,
+            "tool_errors": attempt.repeat - 1,
+            "result_characters": 1_000 * attempt.repeat,
+            "prompt_tokens": 5_000 * attempt.repeat,
+            "reply_tokens": 100 * attempt.repeat,
+            "seconds": {1: 1.0, 2: 7.0, 3: 90.0}[attempt.repeat],
+        },
+    )
+
+    text = page([effort, runs["passthrough"]])
+
+    assert "| Designed tools | 4.0 | 1.0 | 2,000 | 10,000 | 200 | 7 |" in text
 
 
 def test_every_category_and_every_question_has_a_row(runs: Runs) -> None:
@@ -102,7 +133,82 @@ def test_the_settings_are_stated(runs: Runs) -> None:
         "Q4_K_M",
     ):
         assert value in text
-    assert "0 of the 18 questions and their reference answers had been reviewed" in text
+    assert "A person had reviewed 0 of the 18 when they were run" in text
+
+
+@pytest.mark.parametrize(
+    ("can_think", "thinks", "stated"),
+    [
+        (True, None, "as shipped"),
+        (True, True, "on"),
+        (True, False, "off"),
+        (False, None, "the model has none"),
+    ],
+)
+def test_the_choice_about_thinking_is_stated(
+    runs: Runs, can_think: bool, thinks: bool | None, stated: str
+) -> None:
+    model = runs["designed"].settings.model.model_dump() | {"can_think": can_think}
+    chosen = [
+        with_settings(run, model=model, model_settings={"thinks": thinks}) for run in runs.values()
+    ]
+
+    assert row(page(chosen), "Thinking") == [stated]
+
+
+def test_withdrawn_questions_are_listed(runs: Runs) -> None:
+    changed = [with_settings(run, withdrawn={"dev-99": "two rows fit"}) for run in runs.values()]
+
+    assert "## Withdrawn questions\n\n- dev-99: two rows fit\n" in page(changed)
+    assert "## Withdrawn questions\n\nNone.\n" in page(runs.values())
+
+
+@pytest.mark.parametrize(
+    ("split", "stated"),
+    [
+        ("development", "It is not a result."),
+        ("held_out", "These questions played no part in the design of the tools."),
+        ("reserve", "These questions were kept back"),
+    ],
+)
+def test_the_standing_of_the_split_is_stated(runs: Runs, split: str, stated: str) -> None:
+    text = page([with_settings(run, split=split) for run in runs.values()])
+
+    assert text.startswith(f"# Evaluation on the {split.replace('_', '-')} questions\n")
+    assert stated in text
+
+
+@pytest.mark.parametrize(
+    ("won", "lost", "said"),
+    [
+        (18, 0, "The designed tools did better."),
+        (7, 0, "The designed tools did better."),
+        # The interval is above zero, but the paired test gives p = 0.125.
+        (4, 0, "The designed tools did better, but this can be chance."),
+        (2, 1, "The designed tools did better, but this can be chance."),
+        (3, 3, "**The designed tools did not do better.**"),
+        (0, 0, "**The designed tools did not do better.**"),
+        (1, 3, "**The baseline did better, but this can be chance.**"),
+        (0, 4, "**The baseline did better, but this can be chance.**"),
+        (0, 9, "**The baseline did better.**"),
+    ],
+)
+def test_the_verdict_claims_no_more_than_the_figures(
+    runs: Runs, won: int, lost: int, said: str
+) -> None:
+    questions = runs["designed"].settings.questions
+    lost_by = {"designed": questions[:lost], "passthrough": questions[lost : lost + won]}
+    played = [
+        with_attempts(
+            runs["designed"],
+            lambda attempt, failed=failed: {"is_correct": attempt.question not in failed},
+        )
+        for failed in lost_by.values()
+    ]
+
+    text = page([played[0], Run(runs["passthrough"].settings, played[1].attempts)])
+
+    assert f" {said}\n\nThe difference is {won - lost:+d}".replace("+0", "0") in text
 
 
 def test_the_runs_without_tools_can_be_left_out(runs: Runs) -> None:
@@ -118,7 +224,7 @@ def test_a_defeat_is_said_as_plainly_as_a_win(runs: Runs) -> None:
     text = page(swapped)
 
     assert "answered 16 of 18 questions; with the passthrough baseline, 18 of 18." in text
-    assert "**The designed tools did not do better.**" in text
+    assert "**The baseline did better, but this can be chance.**" in text
     assert "The difference is -2 questions, with a 95% interval from -5 to 0" in text
 
 
@@ -160,7 +266,9 @@ def test_unknown_token_counts_are_not_guessed(runs: Runs) -> None:
         lambda attempt: {"prompt_tokens": None} if attempt.question == "dev-01" else {},
     )
 
-    assert "not reported" in page([silent, runs["passthrough"]])
+    assert "(of 51 attempts)" in page([silent, runs["passthrough"]])
+    mute = with_attempts(runs["designed"], lambda _: {"prompt_tokens": None})
+    assert "| not reported |" in page([mute, runs["passthrough"]])
 
 
 def test_what_was_started_again_is_stated(runs: Runs) -> None:
@@ -170,7 +278,7 @@ def test_what_was_started_again_is_stated(runs: Runs) -> None:
 
     text = page([again, runs["passthrough"]])
 
-    assert row(text, "Attempts started again because Ollama failed") == ["6"]
+    assert row(text, "Restarts of an attempt because Ollama failed, at least") == ["6"]
 
 
 def test_two_models_each_have_a_part(runs: Runs) -> None:
@@ -230,6 +338,7 @@ def test_no_runs_are_no_report() -> None:
         {"prompt_sha256": "another"},
         {"question_set_sha256": "another"},
         {"call_limit": 9},
+        {"model": OTHER_WEIGHTS},
     ],
     ids=lambda changes: next(iter(changes)),
 )
@@ -241,10 +350,21 @@ def test_conditions_run_with_other_settings_are_refused(
     assert f"they differ in {next(iter(changes))}" in refused([runs["designed"], other])
 
 
-@pytest.mark.parametrize("changed", ["prompt_sha256", "question_set_sha256", "tools_sha256"])
-def test_models_given_another_task_are_refused(runs: Runs, changed: str) -> None:
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"prompt_sha256": "another"},
+        {"question_set_sha256": "another"},
+        {"snapshot_manifest_sha256": "another"},
+        {"tools_sha256": "another"},
+        {"call_limit": 9},
+        {"characters_per_result": 8_000},
+    ],
+    ids=lambda changes: next(iter(changes)),
+)
+def test_models_given_another_task_are_refused(runs: Runs, changes: dict[str, Any]) -> None:
     model = runs["designed"].settings.model.model_dump() | {"name": "other:2b"}
-    others = [with_settings(run, model=model, **{changed: "another"}) for run in runs.values()]
+    others = [with_settings(run, model=model, **changes) for run in runs.values()]
 
     assert "other:2b was not given the same task" in refused([*runs.values(), *others])
 
