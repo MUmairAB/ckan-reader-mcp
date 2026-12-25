@@ -35,7 +35,7 @@ This serves the City of Toronto's and the Government of Canada's portals over st
 | `--portal NAME=ADDRESS` | adds another CKAN portal by the HTTPS address of its site |
 | `--transport http` | serves on `http://127.0.0.1:8000/mcp`, for clients on this machine only |
 
-[Portals and limits](docs/upstream.md) says what the portals are sent and where the server stops. [The frozen portal](docs/frozen-portal.md) describes the recorded copy the tests run against.
+[Portals and limits](docs/upstream.md) says what the portals are sent and where the server stops. [The frozen portal](docs/frozen-portal.md) describes the recorded copy the tests run against. [How the tools are evaluated](docs/evaluation.md) describes the comparison with a plain API tool.
 
 ## Licence
 
