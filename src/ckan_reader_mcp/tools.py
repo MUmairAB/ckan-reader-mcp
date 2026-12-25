@@ -7,7 +7,7 @@ bounds, but the SDK does not enforce it: its own messages are long, and end in
 a link to the validation library.
 """
 
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from typing import Annotated, Any, Concatenate
 
 import anyio
@@ -30,8 +30,10 @@ from ckan_reader_mcp.upstream.ckan import CkanClient
 
 # For one call, with every request it leads to.
 CALL_SECONDS = 90.0
-# Of an argument's name, for repeating it in a message.
+# Of the name of a tool or an argument, for repeating it in a message.
 LONGEST_NAME = 40
+# Of a whole number that is taken for a text, in bits. No ID or word is that long.
+LARGEST_NUMBER = 64
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=True)
 
 SEARCH_DATASETS = """\
@@ -55,9 +57,10 @@ result say what was left out."""
 AGGREGATE_TABLE = f"""\
 Calculate a figure from all matching rows of a table: the count, or the sum, average, minimum or \
 maximum of a column. With group_by you get the figure for each value of another column, highest \
-first; count with group_by shows which values occur most often. Figures are exact. More than \
-{aggregate.SCAN_ROWS:,} rows are refused, so add filters for a larger table. notes in the result \
-say which rows a figure does not cover."""
+first; count with group_by shows which values occur most often, and group_count in the result says \
+how many different ones there are. Figures are exact. Except for a plain count, more than \
+{aggregate.SCAN_ROWS:,} matching rows are refused, so add filters for a larger table. notes in the \
+result say which rows a figure does not cover."""
 
 
 def _parameter(kind: str, description: str, **bounds: Any) -> Any:
@@ -84,13 +87,17 @@ Text = str | None
 
 DATASET_ID = _parameter("string", "A dataset_id from search_datasets.")
 TABLE_ID = _parameter("string", "A table_id from get_dataset.")
-OFFSET = _parameter(
-    "integer", "How many to pass over. For the next page, use next_offset.", minimum=0
-)
 FILTERS = _parameter(
     "object",
     "Column names, each with the exact value its cells must have, or with a list of such values.",
 )
+
+
+def _offset(items: str) -> Any:
+    """Describe the parameter that turns to the next page of a list."""
+    return _parameter(
+        "integer", f"How many {items} to pass over. For the next page, use next_offset.", minimum=0
+    )
 
 
 def add_tools(server: MCPServer, clients: Clients) -> None:
@@ -129,7 +136,7 @@ def add_tools(server: MCPServer, clients: Clients) -> None:
                 "integer", "How many matches to show.", minimum=1, maximum=catalog.MOST_DATASETS
             ),
         ] = catalog.DEFAULT_DATASETS,
-        offset: Annotated[Any, OFFSET] = 0,
+        offset: Annotated[Any, _offset("matches")] = 0,
         portal: Annotated[Text, portal_choice] = default_portal,
     ) -> DatasetSearch:
         return await answer(portal, catalog.search_datasets, query, limit, offset)
@@ -137,7 +144,7 @@ def add_tools(server: MCPServer, clients: Clients) -> None:
     @server.tool(title="Get dataset", description=GET_DATASET, annotations=READ_ONLY)
     async def get_dataset(
         dataset_id: Annotated[Text, DATASET_ID],
-        offset: Annotated[Any, OFFSET] = 0,
+        offset: Annotated[Any, _offset("tables")] = 0,
         portal: Annotated[Text, portal_choice] = default_portal,
     ) -> DatasetDetail:
         return await answer(portal, catalog.get_dataset, dataset_id, offset)
@@ -145,7 +152,7 @@ def add_tools(server: MCPServer, clients: Clients) -> None:
     @server.tool(title="Describe table", description=DESCRIBE_TABLE, annotations=READ_ONLY)
     async def describe_table(
         table_id: Annotated[Text, TABLE_ID],
-        offset: Annotated[Any, OFFSET] = 0,
+        offset: Annotated[Any, _offset("columns")] = 0,
         portal: Annotated[Text, portal_choice] = default_portal,
     ) -> TableDescription:
         return await answer(portal, tables.describe_table, table_id, offset)
@@ -183,7 +190,7 @@ def add_tools(server: MCPServer, clients: Clients) -> None:
                 maximum=tables.MOST_ROWS,
             ),
         ] = tables.DEFAULT_ROWS,
-        offset: Annotated[Any, OFFSET] = 0,
+        offset: Annotated[Any, _offset("rows")] = 0,
         portal: Annotated[Text, portal_choice] = default_portal,
     ) -> RowResult:
         return await answer(
@@ -206,7 +213,12 @@ def add_tools(server: MCPServer, clients: Clients) -> None:
             Text, _parameter("string", "What to calculate.", enum=list(aggregate.OPERATIONS))
         ],
         column: Annotated[
-            Text, _parameter("string", "The column to calculate with. count can do without one.")
+            Text,
+            _parameter(
+                "string",
+                "The column to calculate with. count can do without one; with one, it counts only "
+                "the rows that have a value there.",
+            ),
         ] = None,
         group_by: Annotated[
             Text, _parameter("string", "A column; its values become the groups of the result.")
@@ -221,7 +233,7 @@ def add_tools(server: MCPServer, clients: Clients) -> None:
                 maximum=aggregate.MOST_GROUPS,
             ),
         ] = aggregate.DEFAULT_GROUPS,
-        offset: Annotated[Any, OFFSET] = 0,
+        offset: Annotated[Any, _offset("groups")] = 0,
         portal: Annotated[Text, portal_choice] = default_portal,
     ) -> Aggregate:
         return await answer(
@@ -237,6 +249,20 @@ def add_tools(server: MCPServer, clients: Clients) -> None:
         )
 
 
+def _can_be_repeated(name: str) -> bool:
+    """Say whether a message may repeat a name that a client made up.
+
+    One that is no name could be any text, of any length.
+    """
+    return name.isidentifier() and len(name) <= LONGEST_NAME
+
+
+def unknown_tool(name: str, tools: Iterable[str]) -> ToolError:
+    """Return the refusal of a call to a tool the server does not have."""
+    shown = f": {name}" if _can_be_repeated(name) else ""
+    return ToolError(f"Unknown tool{shown}. This server has: {', '.join(tools)}.")
+
+
 def usable_arguments(schema: Mapping[str, Any], given: Mapping[str, Any]) -> dict[str, Any]:
     """Return a call's arguments as its tool takes them, or refuse them.
 
@@ -247,18 +273,19 @@ def usable_arguments(schema: Mapping[str, Any], given: Mapping[str, Any]) -> dic
     known = schema["properties"]
     for name in given:
         if name not in known:
-            # A name that is none is not repeated: it could be any text.
-            shown = name if name.isidentifier() and len(name) <= LONGEST_NAME else "one argument"
+            shown = name if _can_be_repeated(name) else "one argument"
             raise ToolError(
                 f"{shown}: this tool has no argument with that name. It takes {', '.join(known)}."
             )
     present = {name: value for name, value in given.items() if value is not None}
     for name in schema.get("required", ()):
         if name not in present:
-            raise ToolError(f"{name}: is needed. {known[name]['description']}")
+            choices = known[name].get("enum")
+            allowed = f" It must be one of: {', '.join(choices)}." if choices else ""
+            raise ToolError(f"{name}: is needed. {known[name]['description']}{allowed}")
     for name, value in present.items():
         if known[name]["type"] == "string" and not isinstance(value, str):
-            if type(value) is not int:
+            if type(value) is not int or value.bit_length() > LARGEST_NUMBER:
                 raise ToolError(f"{name}: must be text.")
             present[name] = str(value)
     return present

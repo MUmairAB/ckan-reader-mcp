@@ -1,6 +1,9 @@
 """The command line chooses a transport and refuses unsafe settings."""
 
+import signal
 import socket
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import anyio
@@ -16,9 +19,10 @@ from ckan_reader_mcp.cli import (
     EXIT_USAGE,
     http_address,
     main,
+    serve,
     serve_http,
 )
-from ckan_reader_mcp.portals import Clients
+from ckan_reader_mcp.portals import Clients, snapshot_clients
 from ckan_reader_mcp.upstream.frozen import FrozenPortal
 from ckan_reader_mcp.upstream.transport import LivePortal
 from tests.support.recorded_answers import SNAPSHOT_DIRECTORY
@@ -103,18 +107,63 @@ def test_http_settings_without_the_http_transport_are_a_usage_error(
     assert "apply only with --transport http" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("arguments", [[], ["--transport", "http"]])
-def test_interrupt_ends_the_command_without_a_traceback(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], arguments: list[str]
+def test_an_interrupt_over_http_ends_the_command_without_a_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    async def interrupt(*_args: Any, **_options: Any) -> None:
+    async def interrupt(*_args: Any) -> None:
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(MCPServer, "run_stdio_async", interrupt)
     monkeypatch.setattr(cli, "serve_http", interrupt)
 
-    assert main(arguments) == EXIT_INTERRUPTED
+    assert main(["--transport", "http"]) == EXIT_INTERRUPTED
     assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize(
+    ("before", "while_serving"),
+    [(signal.default_int_handler, signal.SIG_DFL), (signal.SIG_IGN, signal.SIG_IGN)],
+)
+def test_over_stdio_an_interrupt_is_left_to_the_system_while_serving(
+    monkeypatch: pytest.MonkeyPatch, before: Any, while_serving: Any
+) -> None:
+    """That it then ends the process is tested with a real one, in `test_interrupt.py`."""
+    seen: list[Any] = []
+
+    async def note(_server: MCPServer) -> None:
+        seen.append(signal.getsignal(signal.SIGINT))
+
+    monkeypatch.setattr(MCPServer, "run_stdio_async", note)
+    of_the_test_run = signal.signal(signal.SIGINT, before)
+    try:
+        assert main([]) == 0
+        seen.append(signal.getsignal(signal.SIGINT))
+    finally:
+        signal.signal(signal.SIGINT, of_the_test_run)
+
+    assert seen == [while_serving, before]
+
+
+@pytest.mark.parametrize("transport", ["stdio", "http"])
+def test_the_portals_are_open_while_serving_and_closed_after(
+    monkeypatch: pytest.MonkeyPatch, transport: str
+) -> None:
+    happened: list[str] = []
+
+    @asynccontextmanager
+    async def opening() -> AsyncGenerator[Clients]:
+        happened.append("opened")
+        yield snapshot_clients(SNAPSHOT_DIRECTORY)
+        happened.append("closed")
+
+    async def note(*_args: Any) -> None:
+        happened.append("served")
+
+    monkeypatch.setattr(MCPServer, "run_stdio_async", note)
+    monkeypatch.setattr(cli, "serve_http", note)
+
+    anyio.run(serve, opening(), transport, "127.0.0.1", 0)
+
+    assert happened == ["opened", "served", "closed"]
 
 
 @pytest.mark.parametrize(

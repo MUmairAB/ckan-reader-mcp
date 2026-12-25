@@ -11,7 +11,7 @@ from starlette.applications import Starlette
 
 from ckan_reader_mcp import __version__
 from ckan_reader_mcp.portals import Clients
-from ckan_reader_mcp.tools import add_tools, usable_arguments
+from ckan_reader_mcp.tools import add_tools, unknown_tool, usable_arguments
 
 SERVER_NAME = "ckan-reader-mcp"
 SERVER_TITLE = "CKAN Reader"
@@ -32,19 +32,20 @@ class NonLoopbackHostError(ValueError):
 
 
 class _ReaderServer(MCPServer):
-    """A server that looks at a call's arguments before the SDK does."""
+    """A server that looks at a call before the SDK does."""
 
     async def call_tool(
         self, name: str, arguments: dict[str, Any], context: Context[Any, Any] | None = None
     ) -> CallToolResult | InputRequiredResult:
         """Call a tool with its arguments as `usable_arguments` leaves them."""
-        for tool in await self.list_tools():
-            if tool.name == name:
-                try:
-                    arguments = usable_arguments(tool.input_schema, arguments)
-                except ToolError as error:
-                    # The way the SDK begins what a tool says about a failed call.
-                    raise ToolError(f"Error executing tool {name}: {error}") from None
+        schemas = {tool.name: tool.input_schema for tool in await self.list_tools()}
+        if name not in schemas:
+            raise unknown_tool(name, schemas)
+        try:
+            arguments = usable_arguments(schemas[name], arguments)
+        except ToolError as error:
+            # The way the SDK begins what a tool says about a failed call.
+            raise ToolError(f"Error executing tool {name}: {error}") from None
         return await super().call_tool(name, arguments, context)
 
 

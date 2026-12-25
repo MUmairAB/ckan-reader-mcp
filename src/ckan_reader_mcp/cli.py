@@ -2,9 +2,10 @@
 
 import argparse
 import logging
+import signal
 import sys
-from collections.abc import Sequence
-from contextlib import AbstractAsyncContextManager, nullcontext
+from collections.abc import Generator, Sequence
+from contextlib import AbstractAsyncContextManager, contextmanager, nullcontext
 from pathlib import Path
 
 import anyio
@@ -159,6 +160,24 @@ async def serve(
             await serve_http(build_http_app(server, host), host, port)
 
 
+@contextmanager
+def ended_by_interrupt() -> Generator[None]:
+    """Let Ctrl-C end the process at once instead of raising `KeyboardInterrupt`.
+
+    The SDK reads standard input in a thread that cannot be interrupted. After
+    an exception the process would wait for the client to close the input. An
+    interrupt that the process was started to ignore stays ignored.
+    """
+    if signal.getsignal(signal.SIGINT) is not signal.default_int_handler:
+        yield
+        return
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the server until the client disconnects or the process is stopped."""
     parser = build_parser()
@@ -177,7 +196,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(str(error))
     configure_logging(arguments.log_level)
     try:
-        anyio.run(serve, opening, arguments.transport, host, port)
+        # Over HTTP, uvicorn ends its open requests first and then raises the interrupt.
+        with ended_by_interrupt() if arguments.transport == "stdio" else nullcontext():
+            anyio.run(serve, opening, arguments.transport, host, port)
     except KeyboardInterrupt:
         return EXIT_INTERRUPTED
     return 0

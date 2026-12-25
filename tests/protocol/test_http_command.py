@@ -8,10 +8,13 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 import httpx2
+import pytest
+from mcp import Client
 
 from ckan_reader_mcp.server import SERVER_NAME
 from tests.support.offline import REPOSITORY_ROOT, child_command
 from tests.support.raw_requests import ACCEPT_HEADERS, CLIENT_NAME, OPENING_REQUESTS, server_name_in
+from tests.support.recorded_answers import SNAPSHOT_DIRECTORY
 
 STARTUP_TIMEOUT_SECONDS = 60
 EXIT_TIMEOUT_SECONDS = 30
@@ -27,10 +30,10 @@ class HttpCommand:
 
 
 @contextmanager
-def running_http_command() -> Generator[HttpCommand]:
+def running_http_command(*arguments: str) -> Generator[HttpCommand]:
     """Run `ckan-reader-mcp --transport http` on a free port until the block ends."""
     process = subprocess.Popen(
-        child_command("ckan_reader_mcp", "--transport", "http", "--port", "0"),
+        child_command("ckan_reader_mcp", "--transport", "http", "--port", "0", *arguments),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -73,3 +76,14 @@ def test_command_serves_on_the_announced_loopback_address() -> None:
     assert command.standard_output == ""
     # The request body named the client; at the default level no log line repeats it.
     assert CLIENT_NAME not in command.standard_error
+
+
+@pytest.mark.anyio
+async def test_command_serves_a_recorded_portal_over_http() -> None:
+    with running_http_command("--snapshot", str(SNAPSHOT_DIRECTORY)) as command:
+        async with Client(command.endpoint) as client:
+            found = await client.call_tool("search_datasets", {"query": "drinking fountains"})
+
+    assert found.is_error is False
+    assert found.structured_content is not None
+    assert found.structured_content["datasets"]

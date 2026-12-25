@@ -18,6 +18,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, InputRequiredResult, TextContent, ToolAnnotations
 from pydantic import Field
 
+from ckan_reader_mcp.tools import unknown_tool
 from ckan_reader_mcp.upstream.portal import Portal
 from eval.harness.agent import RESULT_CHARACTERS
 
@@ -88,14 +89,17 @@ class _PassthroughServer(MCPServer):
 
     The SDK drops them without a word. A model that writes the portal's
     parameters beside `params` would then get the answer to another question.
+    A call to a tool it does not have is refused as the designed server does it.
     """
 
     async def call_tool(
         self, name: str, arguments: dict[str, Any], context: Context[Any, Any] | None = None
     ) -> CallToolResult | InputRequiredResult:
         """Call the tool if its arguments are the ones it has."""
+        if name != TOOL_NAME:
+            raise unknown_tool(name, [TOOL_NAME])
         misplaced = [argument for argument in arguments if argument not in ARGUMENTS]
-        if name == TOOL_NAME and misplaced:
+        if misplaced:
             raise ToolError(f"{MISPLACED} {', '.join(misplaced)}")
         return await super().call_tool(name, arguments, context)
 

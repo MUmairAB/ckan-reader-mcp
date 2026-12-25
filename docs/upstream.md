@@ -48,11 +48,12 @@ Canada's `robots.txt` asks crawlers to wait 20 seconds between requests. The ser
 
 ## Limits of a result
 
-A result is at most 4,000 characters of JSON. If something was left out, the result says so and says how to get the rest. A call that is not answered within 90 seconds, with all the requests it leads to, ends with an error.
+A result is at most 4,000 characters of JSON. If rows, columns, tables, datasets or groups were left out, the result says so and says how to get the rest. A text that was cut ends in `…`. A call that is not answered within 90 seconds, with all the requests it leads to, ends with an error.
 
 | | |
 |---|---|
 | Datasets per search | 1 to 10 |
+| Summary of a dataset in a search | 200 characters |
 | Description of a dataset | 600 characters |
 | Columns listed per call | 50 |
 | Rows per call | 0 to 50, fewer if they do not fit |

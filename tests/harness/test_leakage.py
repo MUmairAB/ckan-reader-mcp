@@ -58,7 +58,7 @@ MESSAGE_NUMBERS = {
 FAILING_CALLS: dict[str, list[tuple[str, object, str]]] = {
     "designed": [
         ("search_datasets", ["schools"], ARGUMENTS_NOT_NAMED),
-        ("search_table", {}, "Unknown tool: search_table"),
+        ("search_table", {}, "Unknown tool: search_table. This server has: search_datasets, "),
         ("search_datasets", {}, "query: is needed"),
         ("search_datasets", {"query": "schools", "rows": 5}, "rows: this tool has no argument"),
         ("search_datasets", {"query": "schools", "limit": 11}, "from 1 to 10"),
@@ -85,7 +85,7 @@ FAILING_CALLS: dict[str, list[tuple[str, object, str]]] = {
     ],
     "passthrough": [
         (TOOL_NAME, ["package_list"], ARGUMENTS_NOT_NAMED),
-        ("open_table", {}, "Unknown tool: open_table"),
+        ("open_table", {}, f"Unknown tool: open_table. This server has: {TOOL_NAME}."),
         (TOOL_NAME, {"action": "package_list", "limit": 100}, f"{MISPLACED} limit"),
         (TOOL_NAME, {"params": {}}, "Field required"),
         (TOOL_NAME, {"action": "package_delete"}, "Action name not known"),

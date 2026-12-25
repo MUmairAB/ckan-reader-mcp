@@ -3,6 +3,7 @@
 import json
 import logging
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import anyio
@@ -12,10 +13,11 @@ from mcp.types import CallToolResult, TextContent
 
 from ckan_reader_mcp import tools
 from ckan_reader_mcp.config import CANADA, TORONTO
+from ckan_reader_mcp.errors import PortalUnavailableError
 from ckan_reader_mcp.server import build_server
 from ckan_reader_mcp.upstream.ckan import CkanClient
 from ckan_reader_mcp.upstream.portal import PortalReply
-from tests.support.portals import TABLE, SayingPortal, said
+from tests.support.portals import RETRIEVED, TABLE, SayingPortal, said, small_client
 from tests.support.recorded_answers import toronto_server
 
 pytestmark = pytest.mark.anyio
@@ -180,8 +182,26 @@ async def test_a_call_that_cannot_be_used_names_the_argument(
     assert "<b>" not in said_so
 
 
-async def test_a_missing_argument_says_where_to_get_it() -> None:
+async def test_a_missing_argument_says_where_to_get_it_or_what_it_can_be() -> None:
     assert await refusal("query_table", {}) == "table_id: is needed. A table_id from get_dataset."
+    assert await refusal("aggregate_table", {"table_id": MEETINGS}) == (
+        "operation: is needed. What to calculate. "
+        "It must be one of: count, sum, average, minimum, maximum."
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "shown"),
+    [("open_table", ": open_table"), ("x" * 40, ": " + "x" * 40), ("x" * 41, ""), (f"{MARK}!", "")],
+)
+async def test_a_call_to_an_unknown_tool_lists_the_ones_there_are(name: str, shown: str) -> None:
+    result = await call(name, {"table_id": MEETINGS})
+
+    assert result.is_error is True
+    assert text_of(result) == (
+        f"Unknown tool{shown}. This server has: search_datasets, get_dataset, describe_table, "
+        "query_table, aggregate_table."
+    )
 
 
 async def test_an_unknown_argument_lists_the_ones_there_are() -> None:
@@ -234,6 +254,12 @@ async def test_filters_and_groups_reach_the_calculation() -> None:
     assert chosen.structured_content["groups"] == [first]
 
 
+@pytest.mark.parametrize("number", [2**64, -(10**5000)], ids=["just", "far"])
+async def test_a_number_too_large_to_be_a_text_is_refused(number: int) -> None:
+    """Python itself refuses to write out the second one, in words of its own."""
+    assert await refusal("search_datasets", {"query": number}) == "query: must be text."
+
+
 async def test_the_word_null_is_searched_for_like_any_other() -> None:
     """The SDK would read it as JSON, and every row would match."""
     result = await call("query_table", {"table_id": MEETINGS, "search": "null"})
@@ -278,6 +304,76 @@ async def test_a_call_goes_to_the_portal_it_names_and_to_the_first_one_otherwise
     assert '"portal":"City of Toronto Open Data"' in text_of(unnamed)
 
 
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("search_datasets", {"query": "things"}),
+        ("get_dataset", {"dataset_id": "things"}),
+        ("describe_table", {"table_id": TABLE}),
+        ("query_table", {"table_id": TABLE}),
+        ("aggregate_table", {"table_id": TABLE, "operation": "count"}),
+    ],
+)
+async def test_every_tool_asks_the_portal_that_is_named(
+    tmp_path: Path, tool: str, arguments: dict[str, Any]
+) -> None:
+    first, second = (
+        small_client(tmp_path / title, {"Name": "text"}, rows, title=title)
+        for title, rows in {"First things": [["a"]], "Second things": [["b"], ["c"]]}.items()
+    )
+
+    async with Client(build_server({"toronto": second})) as client:
+        expected = await client.call_tool(tool, arguments)
+    async with Client(build_server({"toronto": first, "canada": second})) as client:
+        named = await client.call_tool(tool, arguments | {"portal": "canada"})
+        unnamed = await client.call_tool(tool, arguments)
+
+    assert named.is_error is unnamed.is_error is False
+    assert text_of(named) == text_of(expected)
+    assert text_of(unnamed) != text_of(expected)
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments", "items", "name"),
+    [
+        ("query_table", {"limit": 10}, "rows", "Name"),
+        (
+            "aggregate_table",
+            {"operation": "count", "group_by": "Name", "top": 10},
+            "groups",
+            "group",
+        ),
+    ],
+)
+async def test_next_offset_leads_through_every_item_once(
+    tmp_path: Path, tool: str, arguments: dict[str, Any], items: str, name: str
+) -> None:
+    names = [f"name {number:02}" for number in range(23)]
+    small = small_client(tmp_path / "portal", {"Name": "text"}, [[name] for name in names])
+    pages: list[list[str]] = []
+    offset: int | None = 0
+
+    async with Client(build_server({"toronto": small})) as client:
+        while offset is not None and len(pages) < len(names):
+            result = await client.call_tool(tool, {"table_id": TABLE, "offset": offset} | arguments)
+            assert result.structured_content is not None
+            pages.append([item[name] for item in result.structured_content[items]])
+            offset = result.structured_content["next_offset"]
+
+    assert list(map(len, pages)) == [10, 10, 3]
+    assert sorted(shown for page in pages for shown in page) == names
+
+
+async def test_a_failing_portal_is_told_in_this_servers_words() -> None:
+    failing = SayingPortal(package_search=PortalReply(500, "text/html", MARK.encode(), RETRIEVED))
+
+    async with Client(build_server({"toronto": CkanClient(TORONTO, failing)})) as client:
+        result = await client.call_tool("search_datasets", {"query": "parks"})
+
+    assert result.is_error is True
+    assert text_of(result) == f"Error executing tool search_datasets: {PortalUnavailableError()}"
+
+
 async def test_a_call_that_takes_too_long_in_all_is_given_up_on(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -287,8 +383,10 @@ async def test_a_call_that_takes_too_long_in_all_is_given_up_on(
             raise AssertionError("not reached")
 
     monkeypatch.setattr(tools, "CALL_SECONDS", 0.05)
-    async with Client(build_server({"toronto": CkanClient(TORONTO, SilentPortal())})) as client:
-        result = await client.call_tool("search_datasets", {"query": "parks"})
+    server = build_server({"toronto": CkanClient(TORONTO, SilentPortal())})
+    with anyio.fail_after(10):
+        async with Client(server) as client:
+            result = await client.call_tool("search_datasets", {"query": "parks"})
 
     assert result.is_error is True
     assert "did not answer in time" in text_of(result)

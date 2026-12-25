@@ -17,7 +17,7 @@ A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for
 | `query_table` | reads or counts the rows that match filters or words |
 | `aggregate_table` | calculates a count, sum, average, minimum or maximum over all matching rows, for the whole table or per group |
 
-No tool changes anything on a portal. A result is at most 4,000 characters, and says so when something was left out.
+No tool changes anything on a portal. A result is at most 4,000 characters. It says so when a list in it is not complete, and a text that was cut ends in `…`.
 
 ## Running it from a checkout
 
