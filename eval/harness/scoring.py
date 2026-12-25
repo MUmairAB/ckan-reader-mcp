@@ -337,8 +337,10 @@ def failure_label(question: Question, transcript: Transcript, dataset_title: str
     line = given_answer(transcript.final_message)
     gave_an_answer = line is not None and not says_there_is_no_answer(line)
 
-    if (calls and calls[-1].is_malformed) or is_call_as_text(
-        transcript.final_message, transcript.tools
+    if (
+        transcript.ended_in_unreadable_call
+        or (calls and calls[-1].is_malformed)
+        or is_call_as_text(transcript.final_message, transcript.tools)
     ):
         return "malformed_tool_call"
     if gave_an_answer and all(call.is_error for call in calls):

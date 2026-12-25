@@ -256,7 +256,7 @@ async def test_a_model_that_fails_raises_instead_of_being_scored(frozen: FrozenP
         async def reply(self, messages: object, tools: object) -> Reply:
             raise ConnectionError("the model's host does not answer")
 
-    with pytest.RaisesGroup(ConnectionError, allow_unwrapped=True, flatten_subgroups=True):
+    with pytest.raises(ConnectionError):
         await attempt(Unreachable(), frozen)
 
 
@@ -267,7 +267,7 @@ async def test_a_portal_that_fails_raises_instead_of_being_scored(frozen: Frozen
 
     model = FakeModel(READ_PLACES, says("ANSWER: 450"))
 
-    with pytest.RaisesGroup(SnapshotError, allow_unwrapped=True, flatten_subgroups=True):
+    with pytest.raises(SnapshotError):
         await attempt(model, Damaged())
     assert len(model.conversations) == 1
 
@@ -275,7 +275,7 @@ async def test_a_portal_that_fails_raises_instead_of_being_scored(frozen: Frozen
 async def test_a_server_that_crashes_raises_instead_of_being_scored(frozen: FrozenPortal) -> None:
     model = FakeModel(asks("crash"), says("ANSWER: 450"))
 
-    with pytest.RaisesGroup(ServerCrashError, allow_unwrapped=True, flatten_subgroups=True):
+    with pytest.raises(ServerCrashError):
         await attempt(model, frozen)
     assert len(model.conversations) == 1
 

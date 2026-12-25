@@ -1,18 +1,29 @@
-"""The sets of tools that are compared, each as a server over one portal.
+"""The conditions that are compared: two sets of tools, each a server over one portal, and none.
 
 A model meets no other server than these, and the leakage tests go through
 this list.
 """
 
+import hashlib
+import json
 from collections.abc import Callable, Mapping
 
+from mcp import Client
 from mcp.server import MCPServer
 
 from ckan_reader_mcp.config import TORONTO
 from ckan_reader_mcp.server import build_server
 from ckan_reader_mcp.upstream.ckan import CkanClient
 from ckan_reader_mcp.upstream.portal import Portal
+from eval.harness.agent import (
+    Model,
+    WatchedPortal,
+    answer_without_tools,
+    attempt_question,
+    offered_tools,
+)
 from eval.harness.passthrough import build_passthrough_server
+from eval.harness.transcript import Transcript
 
 type BuildServer = Callable[[Portal], MCPServer]
 
@@ -30,3 +41,22 @@ SERVERS: Mapping[str, BuildServer] = {
     "designed": build_designed_server,
     "passthrough": build_passthrough_server,
 }
+NO_TOOLS = "no_tools"
+CONDITIONS = (*SERVERS, NO_TOOLS)
+
+
+async def attempt(condition: str, model: Model, question_text: str, portal: Portal) -> Transcript:
+    """Let a model try to answer a question under a condition, with nothing left from before."""
+    if condition == NO_TOOLS:
+        return await answer_without_tools(model, question_text)
+    watched = WatchedPortal(portal)
+    return await attempt_question(model, question_text, SERVERS[condition](watched), watched)
+
+
+async def tools_sha256(condition: str, portal: Portal) -> str:
+    """Return a hash of the tools a model is offered: names, descriptions and parameters."""
+    tools = []
+    if condition != NO_TOOLS:
+        async with Client(SERVERS[condition](portal)) as client:
+            tools = await offered_tools(client)
+    return hashlib.sha256(json.dumps(tools, sort_keys=True).encode()).hexdigest()

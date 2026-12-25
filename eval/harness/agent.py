@@ -48,13 +48,16 @@ class Reply:
     """One reply of a model.
 
     `ran_out_of_room` says that the conversation or this reply did not fit the
-    model's context. Token counts are None if the model does not report them.
+    model's context, and `has_unreadable_call` that the model's host could make
+    nothing of a tool call in it. Token counts are None if the model does not
+    report them.
     """
 
     content: str = ""
     calls: tuple[RequestedCall, ...] = ()
     thinking: str = ""
     ran_out_of_room: bool = False
+    has_unreadable_call: bool = False
     prompt_tokens: int | None = None
     reply_tokens: int | None = None
 
@@ -135,26 +138,38 @@ async def attempt_question(
     `watched` is the portal the server reads. Both must be new for each
     attempt, so that nothing is carried over from the one before.
     """
+    async with Client(server) as client:
+        try:
+            return await _converse(model, question_text, client, watched)
+        except Exception as error:
+            failure = error
+    # Raised in there, it would come out inside the exception groups of the client.
+    raise failure
+
+
+async def _converse(
+    model: Model, question_text: str, client: Client, watched: WatchedPortal
+) -> Transcript:
+    """Pass replies and results back and forth until the model stops calling tools."""
     messages = opening_messages(question_text)
     replies: list[Reply] = []
     calls: list[ToolCall] = []
-    async with Client(server) as client:
-        tools = await offered_tools(client)
-        names = tuple(tool["function"]["name"] for tool in tools)
-        while True:
-            reply = await model.reply(messages, tools)
-            replies.append(reply)
-            if not reply.calls or reply.ran_out_of_room or len(calls) == CALL_LIMIT:
-                return _transcript(names, calls, replies)
-            messages.append(_as_message(reply))
-            for requested in reply.calls:
-                # One reply can ask for more calls than are left. The model is
-                # told so, and still has its last reply to answer in.
-                result = LIMIT_REACHED
-                if len(calls) < CALL_LIMIT:
-                    calls.append(await _run(client, watched, requested, names))
-                    result = calls[-1].result
-                messages.append({"role": "tool", "content": result, "tool_name": requested.tool})
+    tools = await offered_tools(client)
+    names = tuple(tool["function"]["name"] for tool in tools)
+    while True:
+        reply = await model.reply(messages, tools)
+        replies.append(reply)
+        if not reply.calls or reply.ran_out_of_room or len(calls) == CALL_LIMIT:
+            return _transcript(names, calls, replies)
+        messages.append(_as_message(reply))
+        for requested in reply.calls:
+            # One reply can ask for more calls than are left. The model is
+            # told so, and still has its last reply to answer in.
+            result = LIMIT_REACHED
+            if len(calls) < CALL_LIMIT:
+                calls.append(await _run(client, watched, requested, names))
+                result = calls[-1].result
+            messages.append({"role": "tool", "content": result, "tool_name": requested.tool})
 
 
 async def answer_without_tools(model: Model, question_text: str) -> Transcript:
@@ -172,6 +187,7 @@ def _transcript(
         final_message=last.content,
         asked_past_limit=bool(last.calls) and len(calls) == CALL_LIMIT,
         ran_out_of_room=last.ran_out_of_room,
+        ended_in_unreadable_call=last.has_unreadable_call,
         prompt_tokens=_total([reply.prompt_tokens for reply in replies]),
         reply_tokens=_total([reply.reply_tokens for reply in replies]),
     )

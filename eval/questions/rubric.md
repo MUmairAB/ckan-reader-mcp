@@ -78,7 +78,7 @@ Each run that is not correct gets one label: the first in this list that applies
 
 | Label | Applies if |
 |---|---|
-| `malformed_tool_call` | The last call the model tried was not one: it named a tool that does not exist, its arguments were not a set of named values or were nested more than 20 levels deep, or it was written out as text in the final message. Written out means tool-call markup, or an object with a tool's name and its arguments. `tool(` counts only in a message without an answer line, because beside an answer it may tell what was done |
+| `malformed_tool_call` | The last call the model tried was not one: it named a tool that does not exist, its arguments were not a set of named values or were nested more than 20 levels deep, the program that runs the model could not read it, or it was written out as text in the final message. Written out means tool-call markup, or an object with a tool's name and its arguments. `tool(` counts only in a message without an answer line, because beside an answer it may tell what was done |
 | `answered_without_looking` | The model gave an answer although no tool had returned anything but errors, or none was called |
 | `context_overflow` | The conversation, or a reply, was longer than the room the model had |
 | `step_limit` | The model asked for another call in its last reply, after the last call allowed had been answered |
