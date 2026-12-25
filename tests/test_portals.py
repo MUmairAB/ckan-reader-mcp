@@ -55,7 +55,7 @@ def test_a_snapshot_of_an_unknown_portal_is_refused(tmp_path: Path) -> None:
     )
     manifest = json.loads((copy / MANIFEST_FILE).read_bytes())
     manifest["api_base"] = "https://data.example.org/api/3/action"
-    (copy / MANIFEST_FILE).write_text(json.dumps(manifest))
+    (copy / MANIFEST_FILE).write_text(json.dumps(manifest), encoding="utf-8")
 
     with pytest.raises(SnapshotError, match="a portal this version does not know"):
         snapshot_clients(copy)

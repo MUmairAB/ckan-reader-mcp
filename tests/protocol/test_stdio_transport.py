@@ -17,7 +17,7 @@ def run_server_with_input(text: str, *arguments: str) -> subprocess.CompletedPro
         child_command("ckan_reader_mcp", *arguments),
         input=text,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         timeout=EXIT_TIMEOUT_SECONDS,
         cwd=REPOSITORY_ROOT,
         check=False,

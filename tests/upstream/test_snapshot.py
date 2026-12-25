@@ -24,7 +24,7 @@ def directory(tmp_path: Path) -> Path:
 
 def rewrite_manifest(directory: Path, **changes: object) -> None:
     path = directory / MANIFEST_FILE
-    path.write_text(json.dumps(json.loads(path.read_bytes()) | changes))
+    path.write_text(json.dumps(json.loads(path.read_bytes()) | changes), encoding="utf-8")
 
 
 def test_datasets_and_tables_are_read_back(directory: Path) -> None:
@@ -54,7 +54,7 @@ def test_a_missing_snapshot_is_refused(tmp_path: Path) -> None:
 
 
 def test_a_manifest_of_another_shape_is_refused(directory: Path) -> None:
-    (directory / MANIFEST_FILE).write_text('{"format": 1}')
+    (directory / MANIFEST_FILE).write_text('{"format": 1}', encoding="utf-8")
 
     with pytest.raises(SnapshotError, match="not a snapshot manifest"):
         Snapshot(directory)
@@ -70,7 +70,7 @@ def test_an_unknown_format_is_refused(directory: Path) -> None:
 def test_a_table_id_that_could_be_a_path_is_refused(directory: Path) -> None:
     manifest = json.loads((directory / MANIFEST_FILE).read_bytes())
     manifest["tables"]["../../outside"] = manifest["tables"][PLACES_TABLE]
-    (directory / MANIFEST_FILE).write_text(json.dumps(manifest))
+    (directory / MANIFEST_FILE).write_text(json.dumps(manifest), encoding="utf-8")
 
     with pytest.raises(SnapshotError, match="not a snapshot manifest"):
         Snapshot(directory)
@@ -127,7 +127,7 @@ def test_a_dataset_count_that_disagrees_with_the_manifest_is_refused(directory: 
 def test_a_row_count_that_disagrees_with_the_manifest_is_refused(directory: Path) -> None:
     manifest = json.loads((directory / MANIFEST_FILE).read_bytes())
     manifest["tables"][PLACES_TABLE]["rows"] += 1
-    (directory / MANIFEST_FILE).write_text(json.dumps(manifest))
+    (directory / MANIFEST_FILE).write_text(json.dumps(manifest), encoding="utf-8")
 
     with pytest.raises(SnapshotError, match="does not match its manifest entry"):
         Snapshot(directory).table(PLACES_TABLE)

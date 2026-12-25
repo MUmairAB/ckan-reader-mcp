@@ -30,7 +30,7 @@ def test_every_attempt_is_blocked_in_a_child_process_too() -> None:
     completed = subprocess.run(
         offline.child_command("tests.support.outbound_attempts"),
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         timeout=CHILD_TIMEOUT_SECONDS,
         cwd=REPOSITORY_ROOT,
         check=True,

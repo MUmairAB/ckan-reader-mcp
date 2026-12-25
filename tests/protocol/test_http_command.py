@@ -36,7 +36,7 @@ def running_http_command(*arguments: str) -> Generator[HttpCommand]:
         child_command("ckan_reader_mcp", "--transport", "http", "--port", "0", *arguments),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
+        encoding="utf-8",
         cwd=REPOSITORY_ROOT,
     )
     # Reading the first line blocks; a server that never announces itself is

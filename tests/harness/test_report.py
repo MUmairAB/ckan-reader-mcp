@@ -372,9 +372,9 @@ def test_models_given_another_task_are_refused(runs: Runs, changes: dict[str, An
 def test_the_command_names_the_file_it_refuses(
     finished_runs: dict[str, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    lines = finished_runs["designed"].read_text().splitlines()
+    lines = finished_runs["designed"].read_text(encoding="utf-8").splitlines()
     cut = tmp_path / "cut.jsonl"
-    cut.write_text("\n".join(lines[:-1]) + "\n")
+    cut.write_text("\n".join(lines[:-1]) + "\n", encoding="utf-8")
 
     out = tmp_path / "report.md"
     assert main([str(cut), str(finished_runs["passthrough"]), "--out", str(out)]) == 1

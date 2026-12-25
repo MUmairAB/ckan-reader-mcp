@@ -116,7 +116,7 @@ def test_a_table_the_recording_skipped_for_size_is_left_out_with_that_reason(
 def test_a_table_that_could_not_be_read_whole_is_left_out(recording: Path, out: Path) -> None:
     directory = recording / "rows" / TREE_TABLE
     (directory / "complete.json").unlink()
-    (directory / "failed.json").write_text('{"reason": "changed"}')
+    (directory / "failed.json").write_text('{"reason": "changed"}', encoding="utf-8")
 
     manifest = build_snapshot(recording, out, **CAPS)
 
@@ -193,7 +193,7 @@ def test_the_notice_credits_the_source_and_lists_the_changes(recording: Path, ou
 
 
 def test_a_directory_with_files_in_it_is_not_built_into(recording: Path, out: Path) -> None:
-    (out / "keep.txt").write_text("something else")
+    (out / "keep.txt").write_text("something else", encoding="utf-8")
 
     with pytest.raises(BuildError, match="not empty"):
         build_snapshot(recording, out, **CAPS)

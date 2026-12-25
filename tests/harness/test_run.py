@@ -109,7 +109,7 @@ def test_a_record_holds_what_happened(ollama: FakeOllama, tmp_path: Path) -> Non
 
     assert run.main(command(tmp_path, "--pilot", "dev-01")) == 0
 
-    transcript = json.loads((tmp_path / "transcripts" / "run" / "dev-01-1.json").read_text())
+    transcript = json.loads((tmp_path / "transcripts" / "run" / "dev-01-1.json").read_bytes())
     results = [call["result"] for call in transcript["transcript"]["calls"]]
     assert [len(reply["calls"]) for reply in transcript["replies"]] == [1, 1, 0]
     (attempt,) = Run.read(tmp_path / "run.jsonl").attempts
@@ -164,12 +164,12 @@ def test_transcripts_of_another_run_are_not_overwritten(
 ) -> None:
     kept = tmp_path / "transcripts" / "run" / "dev-01-1.json"
     kept.parent.mkdir(parents=True)
-    kept.write_text("kept")
+    kept.write_text("kept", encoding="utf-8")
 
     assert run.main(command(tmp_path, "--pilot", "dev-01")) == 1
 
     assert "holds the transcripts of another run" in capsys.readouterr().err
-    assert kept.read_text() == "kept"
+    assert kept.read_text(encoding="utf-8") == "kept"
 
 
 def test_records_and_transcripts_are_kept_apart(ollama: FakeOllama, tmp_path: Path) -> None:
@@ -178,8 +178,8 @@ def test_records_and_transcripts_are_kept_apart(ollama: FakeOllama, tmp_path: Pa
 
     assert run.main(command(tmp_path, "--pilot", "dev-01")) == 0
 
-    assert "marker-7f3a91" not in (tmp_path / "run.jsonl").read_text()
-    transcript = json.loads((tmp_path / "transcripts" / "run" / "dev-01-1.json").read_text())
+    assert "marker-7f3a91" not in (tmp_path / "run.jsonl").read_text(encoding="utf-8")
+    transcript = json.loads((tmp_path / "transcripts" / "run" / "dev-01-1.json").read_bytes())
     assert transcript["replies"][-1]["content"].endswith("marker-7f3a91")
     assert transcript["transcript"]["calls"][0]["tool"] == "search_datasets"
     (attempt,) = Run.read(tmp_path / "run.jsonl").attempts
@@ -192,15 +192,15 @@ def test_an_interrupted_run_is_continued_where_it_stopped(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    whole = finished_runs["designed"].read_text().splitlines()
+    whole = finished_runs["designed"].read_text(encoding="utf-8").splitlines()
     file = tmp_path / "run.jsonl"
-    file.write_text("\n".join(whole[:-4]) + "\n")
+    file.write_text("\n".join(whole[:-4]) + "\n", encoding="utf-8")
 
     assert run.main(command(tmp_path)) == 0
 
-    assert [line.split('"seconds"')[0] for line in file.read_text().splitlines()] == [
-        line.split('"seconds"')[0] for line in whole
-    ]
+    assert [
+        line.split('"seconds"')[0] for line in file.read_text(encoding="utf-8").splitlines()
+    ] == [line.split('"seconds"')[0] for line in whole]
     asked = {body["messages"][1]["content"] for body in ollama.chats[1:]}
     assert asked == {question.question for question in DEVELOPMENT[-4:]}
     assert {body["options"]["seed"] for body in ollama.chats[1:]} == {3}
@@ -362,18 +362,18 @@ def test_a_record_file_with_a_repeated_or_foreign_line_is_refused(
 ) -> None:
     assert run.main(command(tmp_path, "--pilot", "dev-01")) == 0
     file = tmp_path / "run.jsonl"
-    settings, attempt = file.read_text().splitlines()
+    settings, attempt = file.read_text(encoding="utf-8").splitlines()
 
-    file.write_text(f"{settings}\n{attempt}\n{attempt}\n")
+    file.write_text(f"{settings}\n{attempt}\n{attempt}\n", encoding="utf-8")
     with pytest.raises(RecordError, match="more than one record of dev-01 repeat 1"):
         Run.read(file)
-    file.write_text(f"{settings}\n{attempt.replace('dev-01', 'dev-02')}\n")
+    file.write_text(f"{settings}\n{attempt.replace('dev-01', 'dev-02')}\n", encoding="utf-8")
     with pytest.raises(RecordError, match="should not have: dev-02 repeat 1"):
         Run.read(file)
-    file.write_text(f"{settings}\n{attempt[:40]}")
+    file.write_text(f"{settings}\n{attempt[:40]}", encoding="utf-8")
     with pytest.raises(RecordError, match="cannot be read"):
         Run.read(file)
-    file.write_text("")
+    file.write_text("", encoding="utf-8")
     with pytest.raises(RecordError, match="cannot be read"):
         Run.read(file)
 

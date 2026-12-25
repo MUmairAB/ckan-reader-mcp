@@ -119,7 +119,7 @@ def test_samples_are_saved_and_a_table_that_fails_is_noted_once(
         f"{PERMIT_TABLE}.json",
     ]
     assert saved_result(samples / f"{BICYCLE_TABLE}.json")["total"] == 7
-    failure = json.loads((samples / f"{BROKEN_TABLE}.failed.json").read_text())
+    failure = json.loads((samples / f"{BROKEN_TABLE}.failed.json").read_bytes())
     assert failure == {"reason": "datastore_search: status 404 (text/html; charset=utf-8)"}
 
     portal.requests.clear()
@@ -144,7 +144,7 @@ def test_rows_are_read_in_pages_ordered_by_row_number(
         for offset in ("0", "3", "6")
     ]
     directory = tmp_path / "rows" / BICYCLE_TABLE
-    complete = json.loads((directory / "complete.json").read_text())
+    complete = json.loads((directory / "complete.json").read_bytes())
     assert complete == {
         "total": 7,
         "pages": ["page-00000000.json", "page-00000003.json", "page-00000006.json"],
@@ -214,7 +214,7 @@ def test_a_table_that_keeps_changing_while_read_is_noted_as_failed(
 
     directory = tmp_path / "rows" / BICYCLE_TABLE
     assert not (directory / "complete.json").exists()
-    failure = json.loads((directory / "failed.json").read_text())
+    failure = json.loads((directory / "failed.json").read_bytes())
     assert failure["reason"].startswith("read ")
     assert (tmp_path / "rows" / TREE_TABLE / "complete.json").exists()
 
@@ -238,7 +238,7 @@ def test_a_table_that_changes_once_is_read_again_and_kept(
 
     record_rows(client, tmp_path, max_rows=100, max_bytes=10_000)
 
-    complete = json.loads((tmp_path / "rows" / BICYCLE_TABLE / "complete.json").read_text())
+    complete = json.loads((tmp_path / "rows" / BICYCLE_TABLE / "complete.json").read_bytes())
     assert complete["total"] == 6
 
 
@@ -280,10 +280,10 @@ def test_probes_keep_the_answer_to_each_request_even_a_refusal(
 
     record_probes(client, tmp_path, probes)
 
-    status = json.loads((tmp_path / "probes" / "status.json").read_text())
+    status = json.loads((tmp_path / "probes" / "status.json").read_bytes())
     assert status["status"] == 200
     assert json.loads(status["body"])["result"]["ckan_version"] == CKAN_VERSION
-    missing = json.loads((tmp_path / "probes" / "missing_table.json").read_text())
+    missing = json.loads((tmp_path / "probes" / "missing_table.json").read_bytes())
     assert missing == {
         "action": "datastore_search",
         "params": {"resource_id": "x"},

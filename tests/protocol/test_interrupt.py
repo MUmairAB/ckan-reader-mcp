@@ -37,7 +37,7 @@ def test_an_interrupt_ends_a_server_whose_input_stays_open(
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
+            encoding="utf-8",
             cwd=REPOSITORY_ROOT,
         )
     finally:
