@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Question review</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f6f5f1, #191a1c); --card: light-dark(#fff, #222427);
+  --ink: light-dark(#22241f, #e8e7e2); --quiet: light-dark(#63665d, #a3a59d);
+  --line: light-dark(#dcdad1, #3a3d40); --accent: light-dark(#165788, #8dc1e8);
+  --key: light-dark(#eaf2f8, #203242); --mark: light-dark(#ffe9a8, #5c4a12);
+  --good: light-dark(#23713f, #7fcf98); --warn: light-dark(#995000, #f0b25f); --bad: light-dark(#a3282b, #f19a97);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+a { color: var(--accent); }
+button, textarea { font: inherit; color: inherit; }
+button { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .9rem; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 100vh; }
+nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 1.25rem 1rem; border-right: 1px solid var(--line); }
+nav h1 { font-size: 1.1rem; margin: 0 0 .25rem; }
+nav h2 { font-size: .85rem; margin: 1.1rem 0 .4rem; color: var(--quiet); font-weight: 600; }
+nav .list { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem; }
+nav .list button { padding: .3rem 0; font-size: .85rem; font-variant-numeric: tabular-nums; }
+nav .list button[aria-current="true"] { border: 2px solid var(--accent); font-weight: 700; }
+nav .list button[data-state="accept"] { color: var(--good); border-color: var(--good); }
+nav .list button[data-state="change"] { color: var(--warn); border-color: var(--warn); }
+nav .list button[data-state="remove"] { color: var(--bad); border-color: var(--bad); }
+nav .list button[data-state="reason"] { color: var(--bad); border-style: dashed; border-color: var(--bad); }
+nav .files { display: grid; gap: .5rem; margin-top: 1.25rem; }
+nav .files .main { background: var(--accent); color: var(--card); border-color: var(--accent); font-weight: 600; }
+.small { font-size: .85rem; color: var(--quiet); margin: .25rem 0; }
+main { padding: 1.5rem clamp(1rem, 4vw, 3rem) 12rem; max-width: 70rem; }
+.question, #start { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem clamp(1rem, 3vw, 2rem); }
+#start { margin-bottom: 1.25rem; }
+#start summary { font-weight: 600; }
+.where { display: flex; gap: .9rem; margin: 0; color: var(--quiet); font-size: .9rem; }
+.where span:first-child { font-weight: 700; color: var(--ink); }
+.question h2 { font-size: 1.35rem; line-height: 1.4; margin: .5rem 0 1rem; max-width: 46rem; text-wrap: pretty; }
+.question h3 { font-size: 1rem; margin: 1.75rem 0 .5rem; }
+.answer { background: var(--key); border-radius: 8px; padding: .9rem 1.1rem; }
+.answer p, .answer ul { margin: 0; }
+.answer .label { font-size: .85rem; color: var(--quiet); }
+.answer .value { font-size: 1.5rem; font-weight: 700; margin: .1rem 0 .3rem; overflow-wrap: anywhere; }
+.note { border: 1px solid var(--warn); border-radius: 8px; padding: .7rem 1rem; }
+ol, ul { padding-left: 1.4rem; } li { margin: .4rem 0; } li p { margin: .3rem 0; }
+details { margin: .5rem 0; } summary { cursor: pointer; color: var(--accent); }
+.wide { width: fit-content; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; margin: .5rem 0; max-height: 70vh; }
+table { border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .4rem .7rem; border-bottom: 1px solid var(--line); min-width: 4rem; max-width: 26rem; overflow-wrap: break-word; }
+th { position: sticky; top: 0; background: var(--card); white-space: nowrap; }
+.key { background: var(--key); min-width: 8rem; } th.key { background: var(--key); }
+.empty { color: var(--quiet); font-style: italic; }
+pre { overflow-x: auto; background: var(--page); padding: .8rem 1rem; border-radius: 6px; font-size: .85rem; }
+blockquote { margin: .5rem 0; padding: .2rem 0 .2rem 1rem; border-left: 2px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+mark { background: var(--mark); color: inherit; padding: 0 .15rem; }
+#decide { position: fixed; bottom: 0; right: 0; left: 15rem; background: var(--card); border-top: 1px solid var(--line); padding: .8rem clamp(1rem, 4vw, 3rem); }
+#decide .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+#decide button[aria-pressed="true"] { border-width: 2px; font-weight: 700; }
+#accept[aria-pressed="true"] { color: var(--good); border-color: var(--good); }
+#change[aria-pressed="true"] { color: var(--warn); border-color: var(--warn); }
+#remove[aria-pressed="true"] { color: var(--bad); border-color: var(--bad); }
+#decide .move { margin-left: auto; display: flex; gap: .6rem; }
+#decide textarea { width: 100%; margin-top: .6rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--page); resize: vertical; }
+#message { min-height: 1.3rem; }
+@media (max-width: 52rem) { .layout { display: block; } nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); } nav .list { grid-template-columns: repeat(8, 1fr); } #decide { left: 0; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Questions">
+<h1>Question review</h1>
+<p class="small" id="progress"></p>
+<div id="lists"></div>
+<div class="files">
+<button type="button" class="main" id="save">Save my decisions</button>
+<button type="button" id="load">Load a saved file</button>
+<input type="file" id="file" accept="application/json" hidden>
+</div>
+<p class="small" id="message" role="status"></p>
+</nav>
+<main>
+<details id="start" open>
+<summary>What to check</summary>
+<ol>
+<li>The question is clear and points to one dataset.</li>
+<li>The rows shown give this answer.</li>
+<li>A careful reader could not reach another answer: through a tie, another spelling of a value, another table or empty cells.</li>
+<li>The other accepted spellings are right, and no obvious one is missing.</li>
+<li>It does not concern a private person.</li>
+</ol>
+<p>A language model proposed the questions and the answers. Nothing on this page shows how a model answered them. The data is the copy recorded on <!-- RECORDED -->, so check against the rows here and not against the portal, which may have changed.</p>
+<p>Accept a question if all five points hold. Otherwise choose “Needs a change” or “Remove” and say why. A question is removed only if it cannot be repaired, never because it is hard. The held-out questions come first, because the measurement waits for them. The reserve is needed only if something changes after that measurement, so it can wait.</p>
+<p>Your decisions stay in this browser until you save them to a file. You can stop at any time and go on later. Keys: <b>A</b> accept, <b>C</b> change, <b>R</b> remove, <b>←</b> and <b>→</b> move.</p>
+<p class="small"><!-- ATTRIBUTION --></p>
+</details>
+<!-- QUESTIONS -->
+</main>
+</div>
+<div id="decide" hidden>
+<div class="row">
+<button type="button" id="accept" aria-pressed="false">Accept</button>
+<button type="button" id="change" aria-pressed="false">Needs a change</button>
+<button type="button" id="remove" aria-pressed="false">Remove</button>
+<div class="move"><button type="button" id="back">← Back</button><button type="button" id="next">Next →</button></div>
+</div>
+<textarea id="comment" rows="2" aria-label="Comment" placeholder="Comment (needed for a change or a removal). It stays on this machine."></textarea>
+</div>
+<script>
+"use strict";
+const STORE = "ckan-reader-question-review";
+const CHOICES = ["accept", "change", "remove"];
+const NAMES = { held_out: "Held out", development: "Development", reserve: "Reserve, can wait" };
+const sections = [...document.querySelectorAll(".question")];
+const byId = (id) => document.getElementById(id);
+const message = (text) => { byId("message").textContent = text; };
+let decisions = {};
+let current = 0;
+
+// A decision belongs to the exact question it was made about.
+function fitting(stored) {
+  const kept = {};
+  let dropped = 0;
+  for (const [id, item] of Object.entries(stored)) {
+    const section = sections.find((one) => one.id === id);
+    if (section && item.question_sha256 === section.dataset.sha) kept[id] = item;
+    else dropped += 1;
+  }
+  return [kept, dropped];
+}
+function keep() {
+  try { localStorage.setItem(STORE, JSON.stringify(decisions)); }
+  catch { message("This browser does not keep decisions. Save them to a file before you close the page."); }
+}
+function stateOf(id) {
+  const item = decisions[id];
+  if (!item || !item.decision) return "";
+  return item.decision !== "accept" && !item.comment.trim() ? "reason" : item.decision;
+}
+function update() {
+  const section = sections[current];
+  const item = decisions[section.id];
+  for (const choice of CHOICES) byId(choice).setAttribute("aria-pressed", String(item?.decision === choice));
+  if (byId("comment").value !== (item?.comment ?? "")) byId("comment").value = item?.comment ?? "";
+  for (const button of document.querySelectorAll("nav .list button")) {
+    const state = stateOf(button.dataset.for);
+    button.dataset.state = state;
+    button.setAttribute("aria-current", String(button.dataset.for === section.id));
+    button.title = { accept: "accepted", change: "needs a change", remove: "remove", reason: "a reason is missing" }[state] ?? "not decided";
+  }
+  const decided = sections.filter((one) => stateOf(one.id)).length;
+  byId("progress").textContent = `${decided} of ${sections.length} decided`;
+}
+function show(index) {
+  current = Math.min(Math.max(index, 0), sections.length - 1);
+  sections.forEach((section, number) => { section.hidden = number !== current; });
+  history.replaceState(null, "", `#at-${sections[current].id}`);
+  update();
+  window.scrollTo(0, 0);
+}
+function decide(choice) {
+  byId("start").open = false;
+  const section = sections[current];
+  const item = decisions[section.id] ?? { question_sha256: section.dataset.sha, decision: "", comment: "" };
+  item.decision = item.decision === choice ? "" : choice;
+  if (!item.decision && !item.comment) delete decisions[section.id]; else decisions[section.id] = item;
+  keep();
+  update();
+  if (item.decision && item.decision !== "accept") byId("comment").focus();
+}
+function toSave() {
+  return Object.fromEntries(Object.entries(decisions).filter(([, item]) => item.decision));
+}
+function now() {
+  const date = new Date();
+  const minutes = -date.getTimezoneOffset();
+  const two = (number) => String(Math.floor(Math.abs(number))).padStart(2, "0");
+  const local = new Date(date.getTime() + minutes * 60000).toISOString().slice(0, 19);
+  return `${local}${minutes < 0 ? "-" : "+"}${two(minutes / 60)}:${two(minutes % 60)}`;
+}
+function save() {
+  const file = { format: 1, saved_at: now(), decisions: toSave() };
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], { type: "application/json" }));
+  link.download = "question-review-decisions.json";
+  link.click();
+  const missing = sections.filter((one) => stateOf(one.id) === "reason").map((one) => one.id);
+  const undecided = Object.keys(decisions).filter((id) => !decisions[id].decision);
+  message(`${Object.keys(file.decisions).length} decisions saved to your downloads folder.`
+    + (missing.length ? ` A reason is still missing for ${missing.join(", ")}.` : "")
+    + (undecided.length ? ` Not saved, because there is a comment but no decision: ${undecided.join(", ")}.` : ""));
+}
+async function load(file) {
+  try {
+    const [kept, dropped] = fitting(JSON.parse(await file.text()).decisions);
+    decisions = { ...decisions, ...kept };
+    keep();
+    update();
+    message(`${Object.keys(kept).length} decisions loaded.` + (dropped ? ` ${dropped} left out, because those questions have changed.` : ""));
+  } catch { message("This file does not hold saved decisions."); }
+}
+
+for (const split of Object.keys(NAMES)) {
+  const own = sections.filter((section) => section.dataset.split === split);
+  if (!own.length) continue;
+  const heading = document.createElement("h2");
+  heading.textContent = NAMES[split];
+  const list = document.createElement("div");
+  list.className = "list";
+  for (const section of own) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.for = section.id;
+    button.textContent = section.id.split("-")[1];
+    button.setAttribute("aria-label", section.id);
+    button.addEventListener("click", () => show(sections.indexOf(section)));
+    list.append(button);
+  }
+  byId("lists").append(heading, list);
+}
+for (const choice of CHOICES) byId(choice).addEventListener("click", () => decide(choice));
+byId("back").addEventListener("click", () => show(current - 1));
+byId("next").addEventListener("click", () => show(current + 1));
+byId("save").addEventListener("click", save);
+byId("load").addEventListener("click", () => byId("file").click());
+byId("file").addEventListener("change", (event) => { if (event.target.files[0]) load(event.target.files[0]); event.target.value = ""; });
+byId("comment").addEventListener("input", (event) => {
+  const section = sections[current];
+  const item = decisions[section.id] ?? { question_sha256: section.dataset.sha, decision: "", comment: "" };
+  item.comment = event.target.value;
+  if (!item.decision && !item.comment) delete decisions[section.id]; else decisions[section.id] = item;
+  keep();
+  update();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.target.closest("textarea, input") || event.metaKey || event.ctrlKey || event.altKey) return;
+  const act = { a: () => decide("accept"), c: () => decide("change"), r: () => decide("remove"), ArrowRight: () => show(current + 1), ArrowLeft: () => show(current - 1) }[event.key];
+  if (act) { event.preventDefault(); act(); }
+});
+
+let dropped = 0;
+try { [decisions, dropped] = fitting(JSON.parse(localStorage.getItem(STORE) ?? "{}")); } catch { decisions = {}; }
+if (Object.keys(decisions).length) byId("start").open = false;
+byId("decide").hidden = false;
+const asked = sections.findIndex((section) => `#at-${section.id}` === location.hash);
+const waiting = sections.findIndex((section) => !stateOf(section.id));
+show(asked >= 0 ? asked : Math.max(waiting, 0));
+if (dropped) message(`${dropped} earlier decisions were left out, because those questions have changed.`);
+</script>
+</body>
+</html>

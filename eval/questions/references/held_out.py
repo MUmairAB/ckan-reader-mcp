@@ -8,12 +8,14 @@ from eval.questions.references.reading import (
     field,
     highest,
     ids,
-    in_order,
     lowest,
     most_frequent,
     number_of,
+    percentage,
+    picked,
     said_in,
     the_row,
+    total,
     where,
 )
 
@@ -27,7 +29,13 @@ def spaces_for_all_clients_in_technology(source: Source) -> Reference:
 
 
 def spaces_in_the_largest_client_group_after_all(source: Source) -> Reference:
-    group, _ = most_frequent([row for row in source.rows if row["clients"] != "All"], "clients")
+    others = picked(
+        source.rows,
+        'whose clients entry is not "All"',
+        ("clients",),
+        lambda row: row["clients"] != "All",
+    )
+    group, _ = most_frequent(others, "clients")
     return number_of(where(source.rows, {"clients": group}))
 
 
@@ -45,7 +53,12 @@ def street_with_most_ambulance_stations(source: Source) -> Reference:
 
 
 def homes_replaced_by_a_project(source: Source) -> Reference:
-    (project,) = [row for row in source.rows if row["IBMS Address"].strip() == "40 MOCCASIN TRL"]
+    (project,) = picked(
+        source.rows,
+        'whose IBMS Address is "40 MOCCASIN TRL", with or without spaces around it',
+        ("IBMS Address",),
+        lambda row: row["IBMS Address"].strip() == "40 MOCCASIN TRL",
+    )
     return Reference(int(project["Total Rental Homes Replaced"]), ids([project]))
 
 
@@ -55,9 +68,12 @@ def latest_approval_in_a_ward(source: Source) -> Reference:
 
 
 def entries_in_the_ward_of_an_entry(source: Source) -> Reference:
-    (project,) = [
-        row for row in source.rows if row["IBMS Address"].strip() == "871-873 SHEPPARD AVE W"
-    ]
+    (project,) = picked(
+        source.rows,
+        'whose IBMS Address is "871-873 SHEPPARD AVE W", with or without spaces around it',
+        ("IBMS Address",),
+        lambda row: row["IBMS Address"].strip() == "871-873 SHEPPARD AVE W",
+    )
     return number_of(where(source.rows, {"(Post 2018) Ward": project["(Post 2018) Ward"]}))
 
 
@@ -144,7 +160,10 @@ def outfalls_of_a_flow_type(source: Source) -> Reference:
 
 def share_of_storm_outfalls(source: Source) -> Reference:
     storm = where(source.rows, {"Sewer Outfall Flow Type": "Storm"})
-    return Reference(round(100 * len(storm) / len(source.rows), 2), ids(source.rows))
+    share = percentage(
+        len(storm), len(source.rows), "Took the rows kept as a percentage of all rows of the table"
+    )
+    return Reference(round(share, 2), ids(source.rows))
 
 
 def recycling_day_in_a_week(source: Source) -> Reference:
@@ -159,12 +178,23 @@ def last_yard_waste_week(source: Source) -> Reference:
 
 def garbage_week_after_the_saturday_one(source: Source) -> Reference:
     saturday = the_row(source.rows, {"Garbage": "S"})
-    later = [
-        row
-        for row in where(source.rows, {"Calendar": saturday["Calendar"]})
-        if row["WeekStarting"] > saturday["WeekStarting"] and row["Garbage"] != "0"
-    ]
-    following = in_order(later, "WeekStarting")[0]
+    later = picked(
+        where(source.rows, {"Calendar": saturday["Calendar"]}),
+        f"whose WeekStarting is after {saturday['WeekStarting']}",
+        ("WeekStarting",),
+        lambda row: row["WeekStarting"] > saturday["WeekStarting"],
+    )
+    collected = picked(
+        later, 'whose Garbage is not "0"', ("Garbage",), lambda row: row["Garbage"] != "0"
+    )
+    following = lowest(collected, "WeekStarting")
+    # Not needed for the answer: it shows a reader what was passed over.
+    picked(
+        later,
+        f"whose WeekStarting is before {following['WeekStarting']}, to show what was passed over",
+        ("WeekStarting", "Garbage"),
+        lambda row: row["WeekStarting"] < following["WeekStarting"],
+    )
     return Reference(following["WeekStarting"].partition("T")[0], ids([saturday, following]))
 
 
@@ -177,7 +207,7 @@ def local_roads_in_etobicoke(source: Source) -> Reference:
 
 
 def speed_humps_in_total(source: Source) -> Reference:
-    return Reference(sum(int(row["numSpeedHumps"]) for row in source.rows), ids(source.rows))
+    return Reference(total(source.rows, "numSpeedHumps"), ids(source.rows))
 
 
 def raters_of_an_idea(source: Source) -> Reference:

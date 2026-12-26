@@ -1,17 +1,19 @@
 """Reference scripts for the reserve questions."""
 
 from eval.questions.references.reading import (
-    NO_VALUE,
     Reference,
     Script,
     Source,
+    average,
     cell,
+    different,
     field,
     highest,
     ids,
     number_of,
     said_in,
     the_row,
+    total,
     where,
 )
 
@@ -27,13 +29,11 @@ def smallest_projects_sourced_by_tender(source: Source) -> Reference:
 
 def average_term_of_the_largest_projects(source: Source) -> Reference:
     rows = where(source.rows, {"Estimated Range": "Over $50M"})
-    months = [int(row["Estimated Contract Term (Months)"]) for row in rows]
-    return Reference(round(sum(months) / len(months), 2), ids(rows))
+    return Reference(round(average(rows, "Estimated Contract Term (Months)"), 2), ids(rows))
 
 
 def dataset_with_the_branch_addresses(source: Source) -> Reference:
-    notes = " ".join(source.dataset["notes"].split())
-    return said_in(notes, r"available through the (.+?) dataset")
+    return said_in(source.dataset["notes"], r"available through the (.+?) dataset")
 
 
 def study_rooms_at_the_reference_library(source: Source) -> Reference:
@@ -43,7 +43,7 @@ def study_rooms_at_the_reference_library(source: Source) -> Reference:
 
 def seats_in_all_library_theatres(source: Source) -> Reference:
     rows = where(source.rows, {"Type": "Theatres"})
-    return Reference(sum(int(row["MaxCapacity"]) for row in rows), ids(rows))
+    return Reference(total(rows, "MaxCapacity"), ids(rows))
 
 
 def library_operating_cost_per_person(source: Source) -> Reference:
@@ -100,8 +100,7 @@ def approved_sites_on_the_ontario_line(source: Source) -> Reference:
 def transit_lines_with_sites(source: Source) -> Reference:
     # The dataset's other table has the same column under a shortened name.
     column = next(name for name in source.rows[0] if name.startswith("TRANSIT_LI"))
-    lines = {row[column] for row in source.rows if row[column] not in NO_VALUE}
-    return Reference(len(lines), ids(source.rows))
+    return Reference(different(source.rows, column), ids(source.rows))
 
 
 REFERENCES: dict[str, Script] = {

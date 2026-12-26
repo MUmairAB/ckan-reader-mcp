@@ -11,8 +11,10 @@ from eval.questions.references.reading import (
     lowest,
     most_frequent,
     number_of,
+    picked,
     said_in,
     the_row,
+    total,
     where,
 )
 
@@ -58,7 +60,12 @@ def park_of_the_bottle_filling_station_posted_longest_ago(source: Source) -> Ref
 
 
 def sources_in_the_park_with_the_leaking_fountain(source: Source) -> Reference:
-    (leaking,) = [row for row in source.rows if "leaking" in row["Comments"]]
+    (leaking,) = picked(
+        source.rows,
+        'whose Comments contain the word "leaking"',
+        ("Comments",),
+        lambda row: "leaking" in row["Comments"],
+    )
     return number_of(where(source.rows, {"LOCATION": leaking["LOCATION"]}))
 
 
@@ -72,7 +79,7 @@ def entries_for_a_year(source: Source) -> Reference:
 
 def personnel_across_all_commands_in_a_year(source: Source) -> Reference:
     rows = where(source.rows, {"YEAR": 2022})
-    return Reference(sum(int(row["COUNT_"]) for row in rows), ids(rows))
+    return Reference(total(rows, "COUNT_"), ids(rows))
 
 
 def refresh_rate_of_the_information_pillar_dataset(source: Source) -> Reference:

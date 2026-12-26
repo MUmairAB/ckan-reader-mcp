@@ -95,4 +95,6 @@ A run that ends because the harness, the recorded portal, a tool's server or the
 
 One person reviews every question against the supporting rows, without seeing how any model answered. Until then a question is `machine_proposed`, and the held-out split is not run. A report states how many of its questions had been reviewed.
 
+`python -m eval.harness.review packet` writes the page the review is done in. For each question it shows the proposed answer, the steps of the reference script and the rows. `apply` takes in the decisions the page saves. `review.json` then says which questions were accepted, which need a change, which are to be removed, and on what day, with the hash of the exact question. A question that is changed after its review has to be reviewed again, and a test checks that.
+
 A question is withdrawn only for a defect in the question or its reference answer, never because models fail on it.
