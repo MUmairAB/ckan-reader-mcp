@@ -1,10 +1,12 @@
 """The command line chooses a transport and refuses unsafe settings."""
 
+import io
 import signal
 import socket
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
+from urllib.parse import urlsplit
 
 import anyio
 import pytest
@@ -178,29 +180,47 @@ def test_announced_address_is_one_a_client_can_use(host: str, address: str) -> N
     assert http_address(host, 8000) == address
 
 
-def test_the_announced_address_already_accepts_connections(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    connected_to: list[int] = []
+def test_the_server_is_up_when_it_announces_its_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    announced: list[str] = []
+    handlers: list[Any] = []
 
-    async def connect_instead_of_serving(
-        _server: uvicorn.Server, sockets: list[socket.socket]
-    ) -> None:
-        # Nothing has been accepted yet: the connection succeeds only if the
-        # socket was already listening when the address was announced.
-        with sockets[0] as listener, socket.socket(listener.family) as client:
-            client.settimeout(CONNECT_TIMEOUT_SECONDS)
-            client.connect(listener.getsockname())
-            connected_to.append(client.getpeername()[1])
+    class ClientAtOnce(io.StringIO):
+        """What a client may do as soon as it reads the address."""
 
-    monkeypatch.setattr(uvicorn.Server, "serve", connect_instead_of_serving)
+        def write(self, text: str) -> int:
+            if "serving on" in text:
+                announced.append(text)
+                handlers.append(signal.getsignal(signal.SIGINT))
+                port = urlsplit(text.split()[-1]).port
+                socket.create_connection(("127.0.0.1", port), CONNECT_TIMEOUT_SECONDS).close()
+            return len(text)
+
+    async def stop_at_once(_server: uvicorn.Server) -> None:
+        """Take the place of serving until the process is stopped."""
+
+    monkeypatch.setattr(uvicorn.Server, "main_loop", stop_at_once)
+    monkeypatch.setattr("sys.stderr", ClientAtOnce())
 
     anyio.run(serve_http, Starlette(), "127.0.0.1", 0)
 
-    assert len(connected_to) == 1
-    assert capsys.readouterr().err == (
-        f"ckan-reader-mcp: serving on http://127.0.0.1:{connected_to[0]}/mcp\n"
-    )
+    assert len(announced) == 1
+    assert announced[0].startswith("ckan-reader-mcp: serving on http://127.0.0.1:")
+    (handler,) = handlers
+    assert getattr(handler, "__func__", None) is uvicorn.Server.handle_exit
+
+
+def test_a_server_that_does_not_start_announces_nothing(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    @asynccontextmanager
+    async def failing(_app: Starlette) -> AsyncGenerator[None]:
+        raise RuntimeError("no start")
+        yield
+
+    with pytest.raises(SystemExit):
+        anyio.run(serve_http, Starlette(lifespan=failing), "127.0.0.1", 0)
+
+    assert "serving on" not in capsys.readouterr().err
 
 
 def test_version_flag_prints_the_package_version(capsys: pytest.CaptureFixture[str]) -> None:

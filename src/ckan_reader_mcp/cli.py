@@ -3,6 +3,7 @@
 import argparse
 import logging
 import signal
+import socket
 import sys
 from collections.abc import Generator, Sequence
 from contextlib import AbstractAsyncContextManager, contextmanager, nullcontext
@@ -132,20 +133,30 @@ def http_address(host: str, port: int) -> str:
     return f"http://{authority}:{port}{HTTP_PATH}"
 
 
+class _AnnouncedServer(uvicorn.Server):
+    """A web server that says where it is once it is up.
+
+    By then it takes connections, and Ctrl-C reaches it. An interrupt that
+    came before uvicorn handles signals would end the process with a traceback.
+    """
+
+    def __init__(self, config: uvicorn.Config, address: str) -> None:
+        super().__init__(config)
+        self._address = address
+
+    async def startup(self, sockets: list[socket.socket] | None = None) -> None:
+        await super().startup(sockets)
+        print(f"ckan-reader-mcp: serving on {self._address}", file=sys.stderr, flush=True)
+
+
 async def serve_http(app: Starlette, host: str, port: int) -> None:
     """Serve `app` until the process stops, announcing the address once it takes connections."""
     # Without `log_config=None` uvicorn installs its own log handlers, one of
     # which writes to standard output.
     config = uvicorn.Config(app, host=host, port=port, log_config=None)
     listener = config.bind_socket()
-    # A bound socket refuses connections until it listens, and uvicorn would
-    # start listening only after the announcement. Listening first lets a
-    # client connect as soon as it reads the address; the system holds the
-    # connection until the server accepts it.
-    listener.listen(config.backlog)
     address = http_address(host, listener.getsockname()[1])
-    print(f"ckan-reader-mcp: serving on {address}", file=sys.stderr, flush=True)
-    await uvicorn.Server(config).serve(sockets=[listener])
+    await _AnnouncedServer(config, address).serve(sockets=[listener])
 
 
 async def serve(
