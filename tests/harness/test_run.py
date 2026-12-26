@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from eval.harness import run
-from eval.harness.agent import CALL_LIMIT, RESULT_CHARACTERS
+from eval.harness.agent import CALL_LIMIT, RESULT_CHARACTERS, system_prompt
 from eval.harness.conditions import CONDITIONS
 from eval.harness.questions import Question, load_questions
 from eval.harness.records import RecordError, Run, open_run, require_complete
@@ -246,6 +246,30 @@ def test_a_run_stops_if_ollama_goes_on_failing_and_records_nothing(
 
     assert "the runner stopped" in capsys.readouterr().err
     assert Run.read(tmp_path / "run.jsonl").attempts == ()
+
+
+def test_the_number_of_calls_can_be_set(ollama: FakeOllama, tmp_path: Path) -> None:
+    # The scripted caller of this question needs more than two calls.
+    arguments = command(tmp_path, "--pilot", "dev-03", "--calls", "2")
+
+    assert run.main(arguments) == 0
+
+    finished = Run.read(tmp_path / "run.jsonl")
+    assert finished.settings.call_limit == 2
+    assert [(each.tool_calls, each.label) for each in finished.attempts] == [(2, "step_limit")]
+    # The first request only loads the model.
+    prompt = ollama.chats[1]["messages"][0]["content"]
+    assert "at most 2 tool calls" in prompt
+    assert finished.settings.prompt_sha256 == run.sha256_hex(prompt.encode())
+    assert prompt != system_prompt()
+    # A run is not continued with another limit.
+    assert run.main(command(tmp_path, "--pilot", "dev-03")) == 1
+
+
+@pytest.mark.parametrize("number", ["0", "-1", "many"])
+def test_a_run_needs_at_least_one_call(tmp_path: Path, number: str) -> None:
+    with pytest.raises(SystemExit):
+        run.main(command(tmp_path, "--calls", number))
 
 
 def test_time_spent_on_a_failed_try_is_not_counted() -> None:

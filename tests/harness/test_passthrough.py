@@ -8,7 +8,15 @@ import pytest
 from mcp import Client
 
 from eval.harness.agent import RESULT_CHARACTERS, WatchedPortal
-from eval.harness.passthrough import DESCRIPTION, TOOL_NAME, build_passthrough_server, query_text
+from eval.harness.passthrough import (
+    DESCRIPTION,
+    EXAMPLE,
+    NO_ACTION,
+    NOT_AN_OBJECT,
+    TOOL_NAME,
+    build_passthrough_server,
+    query_text,
+)
 from tests.support.recorded_answers import toronto_portal, toronto_snapshot
 
 pytestmark = pytest.mark.anyio
@@ -129,6 +137,50 @@ async def test_parameters_may_come_as_json_text_and_empty_ones_are_left_out() ->
 
     assert await ask("datastore_search", json.dumps(ONE_ROW)) == expected
     assert await ask("datastore_search", {**ONE_ROW, "sort": None}) == expected
+
+
+@pytest.mark.parametrize(
+    ("arguments", "says"),
+    [
+        ({"params": {"action": "package_search", "q": "parks"}}, NO_ACTION),
+        ({"action": None, "params": {}}, NO_ACTION),
+        ({"action": 7}, NO_ACTION),
+        ({"action": "package_search", "params": '{"q": parks}'}, NOT_AN_OBJECT),
+        ({"action": "package_search", "params": '["parks"]'}, NOT_AN_OBJECT),
+        ({"action": "package_search", "params": ["parks"]}, NOT_AN_OBJECT),
+        ({"action": "package_search", "params": 5}, NOT_AN_OBJECT),
+    ],
+)
+async def test_a_call_of_the_wrong_shape_is_told_the_right_one(
+    arguments: dict[str, Any], says: str
+) -> None:
+    watched = WatchedPortal(toronto_portal())
+
+    async with Client(build_passthrough_server(watched)) as client:
+        result = await client.call_tool(TOOL_NAME, arguments)
+
+    (block,) = result.content
+    assert block.type == "text"
+    assert block.text == says
+    assert result.is_error
+    assert watched.tables_read == []
+    assert watched.failure is None
+
+
+async def test_the_example_in_the_description_is_a_call_the_tool_takes() -> None:
+    call = json.loads(EXAMPLE)
+    call["params"] |= {
+        "resource_id": LICENCES_TABLE,
+        "filters": {"CIVIC_CENTRE": "SC"},
+        "fields": "CIVIC_CENTRE,TIME_PERIOD",
+        "limit": 0,
+    }
+
+    text, is_error = await ask(**call)
+
+    assert EXAMPLE in DESCRIPTION
+    assert not is_error
+    assert json.loads(text)["result"]["total"] == 126
 
 
 async def test_an_argument_beside_params_is_refused_by_name() -> None:

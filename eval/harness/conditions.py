@@ -16,6 +16,7 @@ from ckan_reader_mcp.server import build_server
 from ckan_reader_mcp.upstream.ckan import CkanClient
 from ckan_reader_mcp.upstream.portal import Portal
 from eval.harness.agent import (
+    CALL_LIMIT,
     Model,
     WatchedPortal,
     answer_without_tools,
@@ -45,12 +46,19 @@ NO_TOOLS = "no_tools"
 CONDITIONS = (*SERVERS, NO_TOOLS)
 
 
-async def attempt(condition: str, model: Model, question_text: str, portal: Portal) -> Transcript:
+async def attempt(
+    condition: str,
+    model: Model,
+    question_text: str,
+    portal: Portal,
+    call_limit: int = CALL_LIMIT,
+) -> Transcript:
     """Let a model try to answer a question under a condition, with nothing left from before."""
     if condition == NO_TOOLS:
-        return await answer_without_tools(model, question_text)
+        return await answer_without_tools(model, question_text, call_limit)
     watched = WatchedPortal(portal)
-    return await attempt_question(model, question_text, SERVERS[condition](watched), watched)
+    server = SERVERS[condition](watched)
+    return await attempt_question(model, question_text, server, watched, call_limit)
 
 
 async def tools_sha256(condition: str, portal: Portal) -> str:

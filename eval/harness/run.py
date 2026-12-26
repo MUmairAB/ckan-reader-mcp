@@ -134,6 +134,7 @@ async def run_settings(
     pilot: Sequence[str],
     snapshot_directory: Path,
     portal: Portal,
+    call_limit: int = CALL_LIMIT,
 ) -> RunSettings:
     """Collect what a run's figures depend on."""
     asked = questions_to_ask(split, pilot)
@@ -155,11 +156,11 @@ async def run_settings(
         model_settings=model_settings,
         ollama_version=await host_version(http),
         machine=machine(),
-        call_limit=CALL_LIMIT,
+        call_limit=call_limit,
         characters_per_result=RESULT_CHARACTERS,
         question_set_sha256=question_set_sha256(split),
         snapshot_manifest_sha256=sha256_hex((snapshot_directory / MANIFEST_FILE).read_bytes()),
-        prompt_sha256=sha256_hex(system_prompt().encode()),
+        prompt_sha256=sha256_hex(system_prompt(call_limit).encode()),
         tools_sha256=await tools_sha256(condition, portal),
         code_commit=commit,
     )
@@ -182,13 +183,14 @@ async def finish_attempt(
     repeat: int,
     portal: Portal,
     clock: Callable[[], float],
+    call_limit: int = CALL_LIMIT,
 ) -> Finished:
     """Attempt a question, again if the model's host fails; the seed is the repeat's number."""
     for tries in range(1, MOST_TRIES + 1):
         model = RememberingModel(build_model(repeat))
         started = clock()
         try:
-            transcript = await attempt(condition, model, question.question, portal)
+            transcript = await attempt(condition, model, question.question, portal, call_limit)
         except ModelHostError as error:
             if tries == MOST_TRIES:
                 raise
@@ -214,7 +216,13 @@ async def make_attempts(
     for name, repeat in run.missing:
         question = questions[name]
         finished = await finish_attempt(
-            build_model, run.settings.condition, question, repeat, portal, clock
+            build_model,
+            run.settings.condition,
+            question,
+            repeat,
+            portal,
+            clock,
+            run.settings.call_limit,
         )
         transcript = finished.transcript
         result = score(question, transcript, titles[question.dataset])
@@ -268,6 +276,7 @@ async def run_model(arguments: argparse.Namespace) -> None:
             pilot=arguments.pilot,
             snapshot_directory=arguments.snapshot,
             portal=portal,
+            call_limit=arguments.calls,
         )
         # Two models share the memory, and whatever uses the other one goes on using it.
         if others := set(await loaded_models(http)) - {arguments.model}:
@@ -288,6 +297,14 @@ async def run_model(arguments: argparse.Namespace) -> None:
     print(f"{correct} of {len(finished.attempts)} attempts correct")
 
 
+def at_least_one(text: str) -> int:
+    """Read a number of calls from the command line."""
+    number = int(text)
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"{text} is not at least 1")
+    return number
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Describe the command line."""
     defaults = ModelSettings()
@@ -301,6 +318,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--thinking", choices=THINKING, help="as the model is shipped if not given")
     parser.add_argument("--context-tokens", type=int, default=defaults.context_tokens)
     parser.add_argument("--reply-tokens", type=int, default=defaults.reply_tokens)
+    parser.add_argument("--calls", type=at_least_one, default=CALL_LIMIT, help="tool calls allowed")
     parser.add_argument("--transcripts", type=Path, default=DEFAULT_TRANSCRIPTS)
     return parser
 

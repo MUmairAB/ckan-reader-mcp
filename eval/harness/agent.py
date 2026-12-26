@@ -30,7 +30,7 @@ SYSTEM_PROMPT_FILE = Path(__file__).with_name("system_prompt.md")
 NESTING_LIMIT = 20
 ARGUMENTS_NOT_NAMED = "Not run: the arguments must be an object of named values."
 ARGUMENTS_TOO_DEEP = f"Not run: the arguments are nested more than {NESTING_LIMIT} levels deep."
-LIMIT_REACHED = f"Not run: all {CALL_LIMIT} tool calls are used. Give your answer now."
+LIMIT_REACHED = "Not run: all {call_limit} tool calls are used. Give your answer now."
 
 type Message = dict[str, Any]
 
@@ -101,15 +101,15 @@ class WatchedPortal:
         return reply
 
 
-def system_prompt() -> str:
+def system_prompt(call_limit: int = CALL_LIMIT) -> str:
     """Return the instructions every model gets, whatever tools it has."""
-    return SYSTEM_PROMPT_FILE.read_text(encoding="utf-8").format(call_limit=CALL_LIMIT).strip()
+    return SYSTEM_PROMPT_FILE.read_text(encoding="utf-8").format(call_limit=call_limit).strip()
 
 
-def opening_messages(question_text: str) -> list[Message]:
+def opening_messages(question_text: str, call_limit: int = CALL_LIMIT) -> list[Message]:
     """Return everything a model is told before its first reply, apart from the tools."""
     return [
-        {"role": "system", "content": system_prompt()},
+        {"role": "system", "content": system_prompt(call_limit)},
         {"role": "user", "content": question_text},
     ]
 
@@ -131,7 +131,11 @@ async def offered_tools(client: Client) -> list[Message]:
 
 
 async def attempt_question(
-    model: Model, question_text: str, server: MCPServer, watched: WatchedPortal
+    model: Model,
+    question_text: str,
+    server: MCPServer,
+    watched: WatchedPortal,
+    call_limit: int = CALL_LIMIT,
 ) -> Transcript:
     """Let a model try to answer a question with a server's tools.
 
@@ -140,7 +144,7 @@ async def attempt_question(
     """
     async with Client(server) as client:
         try:
-            return await _converse(model, question_text, client, watched)
+            return await _converse(model, question_text, client, watched, call_limit)
         except Exception as error:
             failure = error
     # Raised in there, it would come out inside the exception groups of the client.
@@ -148,10 +152,10 @@ async def attempt_question(
 
 
 async def _converse(
-    model: Model, question_text: str, client: Client, watched: WatchedPortal
+    model: Model, question_text: str, client: Client, watched: WatchedPortal, call_limit: int
 ) -> Transcript:
     """Pass replies and results back and forth until the model stops calling tools."""
-    messages = opening_messages(question_text)
+    messages = opening_messages(question_text, call_limit)
     replies: list[Reply] = []
     calls: list[ToolCall] = []
     tools = await offered_tools(client)
@@ -159,33 +163,36 @@ async def _converse(
     while True:
         reply = await model.reply(messages, tools)
         replies.append(reply)
-        if not reply.calls or reply.ran_out_of_room or len(calls) == CALL_LIMIT:
-            return _transcript(names, calls, replies)
+        if not reply.calls or reply.ran_out_of_room or len(calls) == call_limit:
+            return _transcript(names, calls, replies, call_limit)
         messages.append(_as_message(reply))
         for requested in reply.calls:
             # One reply can ask for more calls than are left. The model is
             # told so, and still has its last reply to answer in.
-            result = LIMIT_REACHED
-            if len(calls) < CALL_LIMIT:
+            result = LIMIT_REACHED.format(call_limit=call_limit)
+            if len(calls) < call_limit:
                 calls.append(await _run(client, watched, requested, names))
                 result = calls[-1].result
             messages.append({"role": "tool", "content": result, "tool_name": requested.tool})
 
 
-async def answer_without_tools(model: Model, question_text: str) -> Transcript:
+async def answer_without_tools(
+    model: Model, question_text: str, call_limit: int = CALL_LIMIT
+) -> Transcript:
     """Ask a model the question with no tools: one question, one reply."""
-    return _transcript((), [], [await model.reply(opening_messages(question_text), [])])
+    reply = await model.reply(opening_messages(question_text, call_limit), [])
+    return _transcript((), [], [reply], call_limit)
 
 
 def _transcript(
-    names: tuple[str, ...], calls: Sequence[ToolCall], replies: Sequence[Reply]
+    names: tuple[str, ...], calls: Sequence[ToolCall], replies: Sequence[Reply], call_limit: int
 ) -> Transcript:
     last = replies[-1]
     return Transcript(
         tools=names,
         calls=tuple(calls),
         final_message=last.content,
-        asked_past_limit=bool(last.calls) and len(calls) == CALL_LIMIT,
+        asked_past_limit=bool(last.calls) and len(calls) == call_limit,
         ran_out_of_room=last.ran_out_of_room,
         ended_in_unreadable_call=last.has_unreadable_call,
         prompt_tokens=_total([reply.prompt_tokens for reply in replies]),

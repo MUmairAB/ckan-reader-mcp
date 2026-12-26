@@ -23,11 +23,19 @@ from ckan_reader_mcp.upstream.portal import Portal
 from eval.harness.agent import RESULT_CHARACTERS
 
 TOOL_NAME = "ckan_api"
+EXAMPLE = (
+    '{"action": "datastore_search", "params": {"resource_id": "ID of the table", '
+    '"filters": {"COLUMN": "value"}, "fields": "COLUMN,OTHER COLUMN"}}'
+)
 DESCRIPTION = f"""\
 Call one read action of the portal's CKAN API and get its raw JSON answer.
 
-To answer a question, usually: find the dataset with package_search, look at one row of its table \
-with datastore_search to learn the column names, then ask datastore_search for the rows you need.
+To answer a question, usually: find the dataset and its tables with package_search and fl, look at \
+one row of a table with datastore_search to learn the column names, then ask datastore_search for \
+the rows you need.
+
+A whole call looks like this, with action beside params and not inside it:
+{EXAMPLE}
 
 Actions and their parameters:
 - package_search finds datasets. q: words, most of which a dataset must contain, so use few. fq: \
@@ -36,22 +44,23 @@ a filter such as title:parks. rows and start: page size and offset. sort: such a
 facet.field: a list of fields to count values of.
 - package_show gives one dataset's whole record, with its description, publisher, refresh rate \
 and resources. id: the dataset's name or ID.
-- datastore_search reads rows of a table. resource_id: the table. filters: an object from column \
-name to exact value, or to a list of values. q: an object from column name to words, which finds \
-the rows that have all these words, in any form, in that column. q can also be plain text, looked \
-for in whole rows, but that misses many words the rows contain. fields: only these columns. sort: \
-such as "COLUMN desc nulls last"; without "nulls last", desc puts empty values first. limit and \
-offset: page size (100 if not given) and offset. distinct: true to drop repeated rows, but only \
-within the page returned. records_format: objects, lists or csv; csv is the shortest. "total" in \
-the answer is the number of all matching rows, also with limit 0, or with distinct the number of \
-all different ones.
+- datastore_search reads rows of a table. resource_id: the table, needed in every call. filters: \
+an object from column name to exact value, or to a list of values. q: an object from column name \
+to words, as one text and not a list, which finds the rows that have all these words, in any form, \
+in that column. q can also be plain text, looked for in whole rows, but that misses many words the \
+rows contain. fields: only these columns. sort: such as "COLUMN desc nulls last"; without "nulls \
+last", desc puts empty values first. limit and offset: page size (100 if not given) and offset. \
+distinct: true to drop repeated rows, but only within the page returned. records_format: objects, \
+lists or csv; csv is the shortest. "total" in the answer is the number of all matching rows, also \
+with limit 0, or with distinct the number of all different ones.
 - datastore_info describes a table's columns. id: the table.
 - resource_show gives one resource's record. id: the resource.
 - package_list gives the names of all datasets. limit and offset.
 
 A table is a resource whose record says "datastore_active": true, and its ID is the resource's \
-ID. In res_url, the address of a table usually ends in /datastore/dump/ and the ID, but some of \
-these tables cannot be read; for those the answer is "Page not found".
+"id". A "datastore_resource_id" may name a table that no longer exists. In res_url, the address of \
+a table usually ends in /datastore/dump/ and the ID, but some of these tables cannot be read; for \
+those the answer is "Page not found".
 
 Answers are cut at {RESULT_CHARACTERS:,} characters, and whole records are often longer. Ask for \
 few rows and only the fields you need."""
@@ -60,6 +69,8 @@ MISPLACED = (
     "Not run: the tool takes action and params only, and every parameter of the action goes "
     "inside params. Found outside it:"
 )
+NO_ACTION = f"Not run: action is needed, beside params and not inside it, as in {EXAMPLE}"
+NOT_AN_OBJECT = f"Not run: params must be an object of names and values, as in {EXAMPLE}"
 # Parameters that take several names, which the API expects with commas between them.
 NAME_LISTS = frozenset({"fields", "fl", "sort"})
 
@@ -84,12 +95,23 @@ def cut(text: str) -> str:
     return text[: RESULT_CHARACTERS - len(notice)] + notice
 
 
-class _PassthroughServer(MCPServer):
-    """A server that refuses arguments its tool does not have.
+def _is_object(params: Any) -> bool:
+    """Say whether the SDK can take this for the parameters: it also reads an object in a text."""
+    if isinstance(params, str):
+        try:
+            params = json.loads(params)
+        except ValueError:
+            return False
+    return params is None or isinstance(params, dict)
 
-    The SDK drops them without a word. A model that writes the portal's
-    parameters beside `params` would then get the answer to another question.
-    A call to a tool it does not have is refused as the designed server does it.
+
+class _PassthroughServer(MCPServer):
+    """A server that says what is wrong with a call, as the designed server does.
+
+    The SDK drops arguments that the tool does not have without a word. A model
+    that writes the portal's parameters beside `params` would then get the
+    answer to another question. What the SDK says of an argument that is missing
+    or of the wrong kind does not tell a model how to put it right.
     """
 
     async def call_tool(
@@ -101,6 +123,10 @@ class _PassthroughServer(MCPServer):
         misplaced = [argument for argument in arguments if argument not in ARGUMENTS]
         if misplaced:
             raise ToolError(f"{MISPLACED} {', '.join(misplaced)}")
+        if not isinstance(arguments.get("action"), str):
+            raise ToolError(NO_ACTION)
+        if not _is_object(arguments.get("params")):
+            raise ToolError(NOT_AN_OBJECT)
         return await super().call_tool(name, arguments, context)
 
 

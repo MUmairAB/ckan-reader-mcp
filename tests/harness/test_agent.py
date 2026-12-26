@@ -205,7 +205,8 @@ async def test_calls_asked_for_together_count_one_by_one(frozen: FrozenPortal) -
 
     assert len(transcript.calls) == CALL_LIMIT
     results = [message["content"] for message in model.conversations[-1][-5:]]
-    assert [result == LIMIT_REACHED for result in results] == [False] * 3 + [True] * 2
+    refusal = LIMIT_REACHED.format(call_limit=CALL_LIMIT)
+    assert [result == refusal for result in results] == [False] * 3 + [True] * 2
     assert not transcript.asked_past_limit
     assert score(QUESTION, transcript, "Places").is_correct
 

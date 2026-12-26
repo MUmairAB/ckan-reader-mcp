@@ -28,7 +28,7 @@ from eval.harness.agent import (
     attempt_question,
 )
 from eval.harness.conditions import SERVERS
-from eval.harness.passthrough import MISPLACED, TOOL_NAME
+from eval.harness.passthrough import MISPLACED, NO_ACTION, NOT_AN_OBJECT, TOOL_NAME
 from eval.harness.questions import SPLITS, Question, load_questions
 from eval.harness.scoring import NUMBER_WORDS, is_mentioned, numbers_in, plain_text
 from eval.harness.transcript import ToolCall
@@ -87,7 +87,8 @@ FAILING_CALLS: dict[str, list[tuple[str, object, str]]] = {
         (TOOL_NAME, ["package_list"], ARGUMENTS_NOT_NAMED),
         ("open_table", {}, f"Unknown tool: open_table. This server has: {TOOL_NAME}."),
         (TOOL_NAME, {"action": "package_list", "limit": 100}, f"{MISPLACED} limit"),
-        (TOOL_NAME, {"params": {}}, "Field required"),
+        (TOOL_NAME, {"params": {}}, NO_ACTION),
+        (TOOL_NAME, {"action": "package_list", "params": "{limit}"}, NOT_AN_OBJECT),
         (TOOL_NAME, {"action": "package_delete"}, "Action name not known"),
         (TOOL_NAME, {"action": "datastore_search"}, "Missing value"),
         (
@@ -218,7 +219,7 @@ async def test_the_message_after_the_last_call_says_only_that(condition: str) ->
     await attempt_question(model, "Where?", SERVERS[condition](watched), watched)
 
     message = model.conversations[-1][-1]["content"]
-    assert LIMIT_REACHED in message
+    assert LIMIT_REACHED.format(call_limit=CALL_LIMIT) in message
     nothing_but_what_failed(condition, message)
 
 
