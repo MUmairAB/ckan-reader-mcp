@@ -1,6 +1,6 @@
 # How the tools are evaluated
 
-The question is whether a model answers questions about open data better with this server's five tools than with the portal's API offered as one tool. This page says how that is measured. **No model has been measured yet**, so there is no result to show.
+The question is whether a model answers questions about open data better with this server's five tools than with the portal's API offered as one tool. This page says how that is measured. **There is no result yet.** One model has been run on the [development questions](#the-first-development-run); the held-out questions have not been run.
 
 ## What is compared
 
@@ -34,7 +34,7 @@ The model runs in [Ollama](https://ollama.com) on the same machine and must be i
 uv run python -m eval.harness.run --model NAME --condition designed --snapshot eval/snapshot/toronto --out eval/results/NAME-designed-development.jsonl
 ```
 
-Each question is asked three times, with seeds 1 to 3. The file gets one line per attempt: whether it was right, why it failed, and what it took. It does not hold what the model wrote. That goes to `data/transcripts/`, which is not published. An interrupted run continues when the same command is given again. `--pilot dev-01 dev-04` asks only these questions, once.
+Each question is asked three times, with seeds 1 to 3. The file gets one line per attempt: whether it was right, why it failed, and what it took. It does not hold what the model wrote. That goes to `data/transcripts/`, which is not published. An interrupted run continues when the same command is given again. A seed does not bring a reply back: four attempts repeated with the same seed all went differently, so the three repeats are three samples. `--pilot dev-01 dev-04` asks only these questions, once.
 
 ## The report
 
@@ -43,3 +43,22 @@ uv run python -m eval.harness.report eval/results/NAME-*-development.jsonl --out
 ```
 
 The report is made from these files alone and comes out the same every time. It shows the questions answered under each condition, the difference with an interval and an exact paired test, every category and every question by itself, and all settings. It refuses a run that is not complete, a pilot, a second run of the same condition, and conditions that were not run with the same settings on the same code. It can only refuse what it is given; the `run` command does not start the same run twice in one directory.
+
+## The first development run
+
+On 25 December 2026, `qwen3.5:9b` (Ollama's MLX build with `nvfp4` weights, thinking off) was asked all 18 development questions three times with each set of tools. A question counts as answered if at least two of the three answers are correct.
+
+| | Designed tools | Passthrough baseline |
+|---|---:|---:|
+| Questions answered | 18 of 18 | 10 of 18 |
+| Correct attempts | 54 of 54 | 28 of 54 |
+
+The difference is 8 questions, with a 95% interval from 4 to 12 and p = 0.008 in the exact paired test. [The report](../eval/reports/development.md) has every question, category and setting.
+
+This shows where the work stands and is not the result of the evaluation. No person has reviewed the questions, and it is one model on one machine. Five more things limit what it says:
+
+- **The designed tools have reached the ceiling.** These questions cannot show whether a change makes the tools better, nor how large the difference is on harder questions. A pilot on six of them had already given 6 of 6 with the designed tools. The full run was made all the same, because the baseline had room and twelve questions had not been tried.
+- **The baseline mostly ran out of calls.** That ended 22 of its 26 failed attempts. The scripted caller needs at most 5 of the 8 calls, with either set of tools, but the run does not show how the model would do if it were allowed more.
+- **One dataset accounts for three of the eight questions.** The record of "Parks Drinking Water Sources" lists eight old files before its table, and they name tables that no longer exist. In all nine attempts the baseline asked for one of these, and it never saw the ID of the right table. The live portal answers "not found" for that table too. Without this dataset the count is 15 of 15 against 10 of 15, and p = 0.06.
+- **Some calls failed on their form.** In three attempts the model left out `action`, mostly by writing it inside `params`, 16 times in all, and got only the SDK's plain message about a missing field. Two of these attempts failed. Both questions still count as answered, because the other two attempts were correct.
+- **The run was interrupted.** The machine ran out of memory three times during one attempt with the baseline. That attempt was started again from the beginning and the finished ones were kept. The report counts restarts only within one start of the command, so it shows none.

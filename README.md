@@ -5,7 +5,7 @@
 
 A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for CKAN open-data portals. It gives an AI assistant three steps for answering a question from a portal: find a dataset, inspect it, query its rows.
 
-**Status: in development.** The server runs and its tools are tested, but there is no release yet. How well a model answers questions with these tools has not been measured yet.
+**Status: in development.** The server runs and its tools are tested, but there is no release yet. One local model has been tried on the [18 development questions](docs/evaluation.md#the-first-development-run), which the tools may be adjusted on. The held-out questions, which will give the reported result, have not been run.
 
 ## Tools
 
