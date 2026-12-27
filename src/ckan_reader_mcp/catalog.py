@@ -54,18 +54,6 @@ def _tables_of(dataset: DatasetRecord) -> list[TableName]:
     ]
 
 
-def _match(dataset: DatasetRecord) -> DatasetMatch:
-    """Describe a dataset in the result of a search."""
-    tables = _tables_of(dataset)
-    return DatasetMatch(
-        dataset_id=short_text(dataset.name, NAME_CHARACTERS),
-        title=short_text(dataset.title, TITLE_CHARACTERS),
-        summary=short_text(dataset.excerpt or dataset.notes, SUMMARY_CHARACTERS),
-        tables=len(tables),
-        table_id=tables[0].table_id if len(tables) == 1 else None,
-    )
-
-
 async def search_datasets(
     client: CkanClient, query: Any, limit: Any = DEFAULT_DATASETS, offset: Any = 0
 ) -> DatasetSearch:
@@ -75,7 +63,15 @@ async def search_datasets(
     offset = arguments.offset(offset)
     answer = await client.find_datasets(words, limit=limit, offset=offset)
     page = answer.value
-    matches = [_match(dataset) for dataset in page.results[:limit]]
+    matches = [
+        DatasetMatch(
+            dataset_id=short_text(dataset.name, NAME_CHARACTERS),
+            title=short_text(dataset.title, TITLE_CHARACTERS),
+            summary=short_text(dataset.excerpt or dataset.notes, SUMMARY_CHARACTERS),
+            tables=len(_tables_of(dataset)),
+        )
+        for dataset in page.results[:limit]
+    ]
     source = Source(
         portal=client.settings.title,
         page=client.settings.home_page,
