@@ -2,7 +2,7 @@
 
 import json
 import re
-from html import unescape
+from html import escape, unescape
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +14,7 @@ from eval.harness.questions import (
     SPLITS,
     Answer,
     Question,
+    Support,
     from_ranges,
     load_questions,
     write_questions,
@@ -28,6 +29,7 @@ from eval.harness.review import (
     main,
     passage,
     provenance,
+    question_section,
     rounding_told,
     rows_table,
     shown,
@@ -403,6 +405,14 @@ def test_an_answer_that_does_not_recompute_stops_the_page() -> None:
         build_packet([wrong], toronto_snapshot(), {})
 
 
+def test_a_question_about_a_table_that_was_not_recorded_stops_the_page() -> None:
+    asked = question("dev-01")
+    support = asked.support.model_copy(update={"table": "no-such-table"})
+
+    with pytest.raises(ReviewError, match="dev-01: its table is not in the snapshot"):
+        build_packet([asked.model_copy(update={"support": support})], toronto_snapshot(), {})
+
+
 def test_text_from_the_portal_cannot_become_part_of_the_page() -> None:
     hostile = '<script>alert("x")</script>'
 
@@ -413,6 +423,27 @@ def test_text_from_the_portal_cannot_become_part_of_the_page() -> None:
     ):
         assert "<script" not in written
         assert "&lt;script&gt;" in written
+
+
+def test_neither_can_text_from_a_question_its_dataset_or_a_remark() -> None:
+    hostile = '<img src="x" onerror="alert(1)">'
+    asked = question("dev-01").model_copy(update={"question": hostile})
+    dataset = dataset_of(asked)
+    renamed = [resource | {"name": hostile} for resource in dataset["resources"]]
+    dataset = dataset | {"title": hostile, "notes": hostile, "resources": renamed}
+
+    written = question_section(asked, dataset, toronto_snapshot(), hostile)
+
+    assert "<img" not in written
+    places = (
+        "<h2>{}</h2>",
+        "closely.</b> {}</p>",
+        "<p><b>{}</b> (<a",
+        "<li>{}, ",
+        "<blockquote>{}</blockquote>",
+    )
+    for place in places:
+        assert place.format(escape(hostile)) in written
 
 
 def test_an_empty_cell_is_not_shown_as_a_word() -> None:
@@ -553,12 +584,15 @@ def test_calculations_tell_their_parts() -> None:
     ]
 
 
-def test_a_script_run_by_itself_tells_nothing_to_the_next_one() -> None:
+def test_a_script_run_by_itself_tells_nothing_to_the_one_before_or_after() -> None:
+    def counting(source: Source) -> Reference:
+        return Reference(len(source.rows))
+
+    _, before = followed(counting, SOURCE)
     where(SOURCE.rows, {"size": 4})
+    _, after = followed(counting, SOURCE)
 
-    _, steps = followed(lambda source: Reference(len(source.rows)), SOURCE)
-
-    assert steps == []
+    assert (before, after) == ([], [])
 
 
 # Taking the decisions in
@@ -602,11 +636,21 @@ def test_decisions_can_come_in_parts_and_be_taken_back(copied_questions: Path) -
     assert (status("dev-01"), status("dev-02")) == ("machine_proposed", "human_reviewed")
 
 
-def test_a_question_changed_after_its_review_is_not_marked_again(copied_questions: Path) -> None:
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"question": "Another question?"},
+        {"answer": Answer(type="integer", value=17)},
+        {"answer": Answer(type="integer", value=16, forms=("sixteen",))},
+        {"support": Support(table="another-table", rows="1", fields=("Term",))},
+    ],
+)
+def test_a_question_changed_after_its_review_is_not_marked_again(
+    copied_questions: Path, changed: dict[str, Any]
+) -> None:
     apply(copied_questions, {"dev-01": {"decision": "accept"}})
     first, *others = load_questions("development")
-    reworded = first.model_copy(update={"question": "Another question?"})
-    write_questions("development", [reworded, *others])
+    write_questions("development", [first.model_copy(update=changed), *others])
 
     apply(copied_questions, {"dev-02": {"decision": "accept"}})
 

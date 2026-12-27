@@ -230,6 +230,7 @@ async def test_the_short_search_shows_the_table_that_a_whole_record_hides() -> N
     "arguments",
     [
         {"params": {"action": "datastore_search", **ONE_ROW}},
+        {"action": None, "params": {"action": "datastore_search", **ONE_ROW}},
         {"params": json.dumps({"action": "datastore_search", **ONE_ROW})},
         {"action": "datastore_search", **ONE_ROW},
         {"action": "datastore_search", "params": {"resource_id": LICENCES_TABLE}, "limit": 1},

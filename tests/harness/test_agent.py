@@ -44,6 +44,8 @@ QUESTION = Question(
     provenance="machine_proposed",
 )
 READ_PLACES = asks("read_rows", {"table": PLACES_TABLE})
+# A run can set its limit, so what holds for the usual one has to hold for others.
+LIMITS = (CALL_LIMIT, 12, 7)
 
 
 def reading_server(portal: Portal) -> MCPServer:
@@ -77,9 +79,10 @@ def frozen(tmp_path: Path) -> FrozenPortal:
     return FrozenPortal(Snapshot(tmp_path))
 
 
-async def attempt(model: Model, portal: Portal) -> Transcript:
+async def attempt(model: Model, portal: Portal, call_limit: int = CALL_LIMIT) -> Transcript:
     watched = WatchedPortal(portal)
-    return await attempt_question(model, QUESTION.question, reading_server(watched), watched)
+    server = reading_server(watched)
+    return await attempt_question(model, QUESTION.question, server, watched, call_limit)
 
 
 async def test_a_model_that_looks_and_answers_is_right(frozen: FrozenPortal) -> None:
@@ -177,36 +180,43 @@ async def test_each_call_keeps_the_tables_it_read_itself(frozen: FrozenPortal) -
     assert [call.tables_read for call in transcript.calls] == [(PLACES_TABLE,), (), (PLACES_TABLE,)]
 
 
-async def test_a_model_that_never_stops_is_stopped(frozen: FrozenPortal) -> None:
+@pytest.mark.parametrize("call_limit", LIMITS)
+async def test_a_model_that_never_stops_is_stopped(frozen: FrozenPortal, call_limit: int) -> None:
     model = FakeModel(READ_PLACES)
 
-    transcript = await attempt(model, frozen)
+    transcript = await attempt(model, frozen, call_limit)
 
-    assert len(transcript.calls) == CALL_LIMIT
-    assert len(model.conversations) == CALL_LIMIT + 1
+    assert len(transcript.calls) == call_limit
+    assert len(model.conversations) == call_limit + 1
     assert transcript.asked_past_limit
     assert score(QUESTION, transcript, "Places").label == "step_limit"
 
 
-async def test_a_model_may_answer_after_its_last_call(frozen: FrozenPortal) -> None:
-    model = FakeModel(*[READ_PLACES] * CALL_LIMIT, says("ANSWER: 450"))
+@pytest.mark.parametrize("call_limit", LIMITS)
+async def test_a_model_may_answer_after_its_last_call(
+    frozen: FrozenPortal, call_limit: int
+) -> None:
+    model = FakeModel(*[READ_PLACES] * call_limit, says("ANSWER: 450"))
 
-    transcript = await attempt(model, frozen)
+    transcript = await attempt(model, frozen, call_limit)
 
-    assert len(transcript.calls) == CALL_LIMIT
+    assert len(transcript.calls) == call_limit
     assert score(QUESTION, transcript, "Places").is_correct
 
 
-async def test_calls_asked_for_together_count_one_by_one(frozen: FrozenPortal) -> None:
+@pytest.mark.parametrize(("call_limit", "refused"), [(CALL_LIMIT, 2), (7, 3)])
+async def test_calls_asked_for_together_count_one_by_one(
+    frozen: FrozenPortal, call_limit: int, refused: int
+) -> None:
     several = Reply(calls=(RequestedCall("read_rows", {"table": PLACES_TABLE}),) * 5)
     model = FakeModel(several, several, says("ANSWER: 450"))
 
-    transcript = await attempt(model, frozen)
+    transcript = await attempt(model, frozen, call_limit)
 
-    assert len(transcript.calls) == CALL_LIMIT
+    assert len(transcript.calls) == call_limit
     results = [message["content"] for message in model.conversations[-1][-5:]]
-    refusal = LIMIT_REACHED.format(call_limit=CALL_LIMIT)
-    assert [result == refusal for result in results] == [False] * 3 + [True] * 2
+    refusal = LIMIT_REACHED.format(call_limit=call_limit)
+    assert [result == refusal for result in results] == [False] * (5 - refused) + [True] * refused
     assert not transcript.asked_past_limit
     assert score(QUESTION, transcript, "Places").is_correct
 
@@ -292,5 +302,15 @@ async def test_without_tools_there_is_one_reply_and_nothing_looked_up() -> None:
     assert score(QUESTION, transcript, "Places").label == "answered_without_looking"
 
 
-def test_the_prompt_states_the_limit_the_loop_keeps() -> None:
-    assert f"at most {CALL_LIMIT} tool calls" in system_prompt()
+@pytest.mark.parametrize("call_limit", LIMITS)
+async def test_the_prompt_states_the_limit_the_loop_keeps(
+    frozen: FrozenPortal, call_limit: int
+) -> None:
+    model = FakeModel(says("ANSWER: 1"))
+
+    await attempt(model, frozen, call_limit)
+    await answer_without_tools(model, QUESTION.question, call_limit)
+
+    prompts = [conversation[0]["content"] for conversation in model.conversations]
+    assert prompts == [system_prompt(call_limit)] * 2
+    assert f"at most {call_limit} tool calls" in prompts[0]
