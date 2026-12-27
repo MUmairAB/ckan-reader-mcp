@@ -24,6 +24,7 @@ from eval.harness.agent import (
     WatchedPortal,
     answer_without_tools,
     attempt_question,
+    prompt_without_tools,
     system_prompt,
 )
 from eval.harness.questions import Answer, Question, Support
@@ -298,8 +299,27 @@ async def test_without_tools_there_is_one_reply_and_nothing_looked_up() -> None:
 
     assert len(model.conversations) == 1
     assert model.tools == []
-    assert model.conversations[0][0]["content"] == system_prompt()
+    assert model.conversations == [
+        [
+            {"role": "system", "content": prompt_without_tools()},
+            {"role": "user", "content": QUESTION.question},
+        ]
+    ]
     assert score(QUESTION, transcript, "Places").label == "answered_without_looking"
+
+
+def test_without_tools_a_model_is_asked_to_answer_from_memory() -> None:
+    """Told that it can make calls, a model writes some down and never tries to answer."""
+    prompt = prompt_without_tools()
+    parts, usual = prompt.split("\n\n"), system_prompt().split("\n\n")
+
+    assert "You have no tools" in prompt
+    assert "Answer from memory" in prompt
+    assert "best guess" in prompt
+    assert not {"call", "calls", "result"} & set(prompt.casefold().split())
+    # What the questions are about and how an answer is written is told as with tools.
+    assert (parts[0], parts[-2:]) == (usual[0], usual[-2:])
+    assert parts[1].partition(". ")[0] == usual[1].partition(". ")[0]
 
 
 @pytest.mark.parametrize("call_limit", LIMITS)
@@ -309,8 +329,7 @@ async def test_the_prompt_states_the_limit_the_loop_keeps(
     model = FakeModel(says("ANSWER: 1"))
 
     await attempt(model, frozen, call_limit)
-    await answer_without_tools(model, QUESTION.question, call_limit)
 
-    prompts = [conversation[0]["content"] for conversation in model.conversations]
-    assert prompts == [system_prompt(call_limit)] * 2
-    assert f"at most {call_limit} tool calls" in prompts[0]
+    prompt = model.conversations[0][0]["content"]
+    assert prompt == system_prompt(call_limit)
+    assert f"at most {call_limit} tool calls" in prompt

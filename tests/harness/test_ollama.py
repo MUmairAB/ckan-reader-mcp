@@ -32,6 +32,7 @@ from tests.support.recorded_answers import toronto_portal
 pytestmark = pytest.mark.anyio
 QUESTION = load_questions("development")[0]
 MODEL = "tiny:1b-q4"
+OPENING = opening_messages("Q?", "Answer it.")
 SETTINGS = ModelSettings(context_tokens=1_000, reply_tokens=200)
 
 type Handler = Callable[[httpx2.Request], httpx2.Response]
@@ -69,7 +70,7 @@ def answering(*answers: dict[str, Any] | httpx2.Response) -> tuple[Handler, list
 async def reply_to(answer: dict[str, Any] | httpx2.Response) -> Reply:
     handle, _ = answering(answer)
     async with build_http_client(httpx2.MockTransport(handle)) as http:
-        return await OllamaModel(http, MODEL, SETTINGS, seed=1).reply(opening_messages("Q?"), [])
+        return await OllamaModel(http, MODEL, SETTINGS, seed=1).reply(OPENING, [])
 
 
 def refused(status: int, reason: str) -> httpx2.Response:
@@ -79,12 +80,12 @@ def refused(status: int, reason: str) -> httpx2.Response:
 async def test_a_request_states_the_seed_and_the_room_and_forbids_shortening() -> None:
     handle, sent = answering(chat("ANSWER: 1"))
     async with build_http_client(httpx2.MockTransport(handle)) as http:
-        await OllamaModel(http, MODEL, SETTINGS, seed=3).reply(opening_messages("Q?"), [])
+        await OllamaModel(http, MODEL, SETTINGS, seed=3).reply(OPENING, [])
 
     assert sent == [
         {
             "model": MODEL,
-            "messages": opening_messages("Q?"),
+            "messages": OPENING,
             "stream": False,
             "truncate": False,
             "shift": False,
@@ -98,7 +99,7 @@ async def test_thinking_is_named_only_if_it_was_chosen(thinks: bool) -> None:
     handle, sent = answering(chat("ANSWER: 1"))
     settings = SETTINGS.model_copy(update={"thinks": thinks})
     async with build_http_client(httpx2.MockTransport(handle)) as http:
-        await OllamaModel(http, MODEL, settings, seed=1).reply(opening_messages("Q?"), [])
+        await OllamaModel(http, MODEL, settings, seed=1).reply(OPENING, [])
 
     assert sent[0]["think"] is thinks
 
@@ -207,6 +208,8 @@ async def test_a_call_ollama_cannot_read_is_the_models_failure(reason: str) -> N
 
     assert transcript.ended_in_unreadable_call
     assert failure_label(QUESTION, transcript, "Any title") == "malformed_tool_call"
+    # The reason tells whether the model or the parser is to blame.
+    assert (await reply_to(refused(500, reason))).host_said == reason
 
 
 @pytest.mark.parametrize(

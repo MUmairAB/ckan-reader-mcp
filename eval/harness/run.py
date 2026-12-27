@@ -28,6 +28,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 import httpx2
@@ -35,8 +36,8 @@ import httpx2
 from ckan_reader_mcp.upstream.frozen import FrozenPortal
 from ckan_reader_mcp.upstream.portal import Portal
 from ckan_reader_mcp.upstream.snapshot import MANIFEST_FILE, Snapshot, sha256_hex
-from eval.harness.agent import CALL_LIMIT, RESULT_CHARACTERS, Message, Model, Reply, system_prompt
-from eval.harness.conditions import CONDITIONS, attempt, tools_sha256
+from eval.harness.agent import CALL_LIMIT, RESULT_CHARACTERS, Message, Model, Reply
+from eval.harness.conditions import CONDITIONS, attempt, prompt_for, tools_sha256
 from eval.harness.ollama import (
     ModelHostError,
     ModelSettings,
@@ -47,7 +48,16 @@ from eval.harness.ollama import (
     loaded_models,
 )
 from eval.harness.questions import SPLITS, Question, Split, load_questions, question_set_sha256
-from eval.harness.records import Attempt, RecordError, Run, RunSettings, append, open_run
+from eval.harness.records import (
+    Attempt,
+    RecordError,
+    Run,
+    RunSettings,
+    append,
+    note_start,
+    open_run,
+    starts_file,
+)
 from eval.harness.scoring import REPEATS, score
 from eval.harness.transcript import Transcript
 
@@ -55,8 +65,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TRANSCRIPTS = PROJECT_ROOT / "data" / "transcripts"
 # What a figure depends on. A change here makes a run another run.
 MEASURED_PATHS = ("src", "eval/harness", "eval/questions", "eval/snapshot", "uv.lock")
-# Read only once the runs are finished.
-NOT_MEASURED = (":(exclude)eval/harness/report.py", ":(exclude)eval/harness/comparison.py")
+# Not used by a run, so a change leaves its figures as they are.
+NOT_MEASURED = tuple(
+    f":(exclude)eval/harness/{name}"
+    for name in ("report.py", "comparison.py", "scripted.py", "review.py", "review_packet.html")
+)
 # An attempt that fails because of the model's host is not a result. It is
 # started again, but not for ever.
 MOST_TRIES = 3
@@ -160,7 +173,7 @@ async def run_settings(
         characters_per_result=RESULT_CHARACTERS,
         question_set_sha256=question_set_sha256(split),
         snapshot_manifest_sha256=sha256_hex((snapshot_directory / MANIFEST_FILE).read_bytes()),
-        prompt_sha256=sha256_hex(system_prompt(call_limit).encode()),
+        prompt_sha256=sha256_hex(prompt_for(condition, call_limit).encode()),
         tools_sha256=await tools_sha256(condition, portal),
         code_commit=commit,
     )
@@ -168,7 +181,7 @@ async def run_settings(
 
 @dataclass(frozen=True)
 class Finished:
-    """An attempt that came to its end, how long it took, and at which try."""
+    """An attempt that came to its end, how long it took, and at which start of it."""
 
     transcript: Transcript
     replies: Sequence[Reply]
@@ -183,16 +196,22 @@ async def finish_attempt(
     repeat: int,
     portal: Portal,
     clock: Callable[[], float],
+    start: Callable[[], int],
     call_limit: int = CALL_LIMIT,
 ) -> Finished:
-    """Attempt a question, again if the model's host fails; the seed is the repeat's number."""
-    for tries in range(1, MOST_TRIES + 1):
+    """Attempt a question, again if the model's host fails; the seed is the repeat's number.
+
+    `start` is told of every start and returns how many there have been, with
+    those of earlier commands.
+    """
+    for tries_left in reversed(range(MOST_TRIES)):
+        tries = start()
         model = RememberingModel(build_model(repeat))
         started = clock()
         try:
             transcript = await attempt(condition, model, question.question, portal, call_limit)
         except ModelHostError as error:
-            if tries == MOST_TRIES:
+            if not tries_left:
                 raise
             print(f"{question.id} repeat {repeat} is started again: {error}", file=sys.stderr)
             continue
@@ -222,6 +241,7 @@ async def make_attempts(
             repeat,
             portal,
             clock,
+            partial(note_start, out, (name, repeat)),
             run.settings.call_limit,
         )
         transcript = finished.transcript
@@ -292,6 +312,7 @@ async def run_model(arguments: argparse.Namespace) -> None:
         if not run.attempts and transcripts.is_dir() and any(transcripts.iterdir()):
             raise NotAllowedError(f"{transcripts} holds the transcripts of another run")
         await make_attempts(run, build_model, snapshot, portal, arguments.out, transcripts)
+        starts_file(arguments.out).unlink(missing_ok=True)
     finished = Run.read(arguments.out)
     correct = sum(each.is_correct for each in finished.attempts)
     print(f"{correct} of {len(finished.attempts)} attempts correct")

@@ -83,7 +83,7 @@ Prompt tokens are added up over all replies of an attempt. The model reads the w
 | Seeds | 1 to 3 |
 | Machine | Apple M3 Pro, 18 GiB memory, macOS 26.7.3 |
 | Finished | 2026-12-26 to 2026-12-27 |
-| Restarts of an attempt because Ollama failed, at least | 0 |
+| Attempts started more than once, as far as recorded | Designed tools 0; Passthrough baseline 0 |
 | Code | `cf94fa418f57a71974d98137695e1dac26939d19` |
 
 ## What to keep in mind
@@ -105,6 +105,6 @@ None.
 | --- | --- |
 | Questions | `32164c538a883a236eae44a7149b4021965a3698aef8cc982c1e6b6dc9a43a38` |
 | Snapshot manifest | `d15d823aaf759fe9e4fbb38e94d8b79f23ad8c912f9a15bc7f602a2a964c3061` |
-| System prompt | `a078a4d9032b4c958b45333ed188cb22bbb4bfb6414134007d15d2b6d366a85d` |
+| System prompt with either set of tools | `a078a4d9032b4c958b45333ed188cb22bbb4bfb6414134007d15d2b6d366a85d` |
 | Tool listing, Designed tools | `da34e9131a725fd8ac25a87018483adfeb33e578a4e6cca40fa1aa37dd562ae4` |
 | Tool listing, Passthrough baseline | `6f2b4c32c9a5d517c4eb404ba66a13118a15b6afc1cc8f0bdf8d8c929985147b` |

@@ -54,8 +54,13 @@ class RunSettings(BaseModel):
 
     @property
     def shared(self) -> dict[str, object]:
-        """What two conditions must have in common to be compared."""
-        return self.model_dump(exclude={"condition", "tools_sha256"})
+        """What two conditions must have in common to be compared, beside the prompt."""
+        return self.model_dump(exclude={"condition", "tools_sha256", "prompt_sha256"})
+
+    @property
+    def given(self) -> tuple[str, str]:
+        """What a condition gives a model to read: its prompt and its tools, by their hashes."""
+        return self.prompt_sha256, self.tools_sha256
 
     @property
     def task(self) -> dict[str, object]:
@@ -70,7 +75,6 @@ class RunSettings(BaseModel):
                 "characters_per_result",
                 "question_set_sha256",
                 "snapshot_manifest_sha256",
-                "prompt_sha256",
             }
         )
 
@@ -78,9 +82,9 @@ class RunSettings(BaseModel):
 class Attempt(BaseModel):
     """How one attempt to answer one question ended.
 
-    An attempt that fails because of the model's host is started again, and only
-    the finished one is described. `tries` counts how often it was started by
-    the command that finished it.
+    An attempt that fails because of the model's host is started again, and so is
+    one that was under way when the run was stopped. Only the finished one is
+    described. `tries` counts how often it was started, that one included.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -166,6 +170,8 @@ def open_run(path: Path, settings: RunSettings) -> Run:
             if not settings.is_pilot and Run.read(other).settings == settings:
                 raise RecordError(f"{other.name} already holds this run")
         path.parent.mkdir(parents=True, exist_ok=True)
+        # What an abandoned run of this name counted is not about this one.
+        starts_file(path).unlink(missing_ok=True)
         append(path, settings)
         return Run(settings, ())
     run = Run.read(path)
@@ -180,6 +186,23 @@ def append(path: Path, line: RunSettings | Attempt) -> None:
     """Add one line to a record file."""
     with path.open("a", encoding="utf-8", newline="\n") as file:
         file.write(line.model_dump_json() + "\n")
+
+
+def starts_file(path: Path) -> Path:
+    """Return the file that keeps count of starts beside a record file under way."""
+    return path.with_name(f"{path.name}.starts")
+
+
+def note_start(path: Path, key: tuple[str, int]) -> int:
+    """Note that an attempt is started now, and return how often it has been.
+
+    A run that is stopped cannot record the attempt it was in. The note is
+    written before, so that the attempt's record can still say so.
+    """
+    line = f"{key[0]} {key[1]}"
+    with starts_file(path).open("a", encoding="utf-8", newline="\n") as file:
+        file.write(f"{line}\n")
+    return starts_file(path).read_text(encoding="utf-8").splitlines().count(line)
 
 
 def require_complete(run: Run, name: str) -> None:

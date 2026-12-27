@@ -1,8 +1,9 @@
 """Let a model try to answer one question with the tools of one server.
 
-The loop is the same for every condition: the same system prompt, the same
+The loop is the same for both sets of tools: the same system prompt, the same
 number of calls, the same room for each result. Only the server differs. It
 gives the model the question's text and nothing else about the question.
+Without tools there is one reply, and the prompt asks for it from memory.
 
 A failure of the harness, the portal, the server or the model's host raises.
 Such an attempt has no transcript, so it can be repeated but never scored.
@@ -25,6 +26,7 @@ CALL_LIMIT = 8
 # they cut; the loop enforces it, so that it holds for error messages as well.
 RESULT_CHARACTERS = 4_000
 SYSTEM_PROMPT_FILE = Path(__file__).with_name("system_prompt.md")
+PROMPT_WITHOUT_TOOLS_FILE = Path(__file__).with_name("system_prompt_without_tools.md")
 # The deepest arguments that mean anything here have four levels. The SDK fails
 # on its own somewhere between 250 and 300.
 NESTING_LIMIT = 20
@@ -49,8 +51,8 @@ class Reply:
 
     `ran_out_of_room` says that the conversation or this reply did not fit the
     model's context, and `has_unreadable_call` that the model's host could make
-    nothing of a tool call in it. Token counts are None if the model does not
-    report them.
+    nothing of a tool call in it; `host_said` is what the host gave as the
+    reason. Token counts are None if the model does not report them.
     """
 
     content: str = ""
@@ -58,6 +60,7 @@ class Reply:
     thinking: str = ""
     ran_out_of_room: bool = False
     has_unreadable_call: bool = False
+    host_said: str = ""
     prompt_tokens: int | None = None
     reply_tokens: int | None = None
 
@@ -102,14 +105,19 @@ class WatchedPortal:
 
 
 def system_prompt(call_limit: int = CALL_LIMIT) -> str:
-    """Return the instructions every model gets, whatever tools it has."""
+    """Return the instructions every model gets, whichever set of tools it has."""
     return SYSTEM_PROMPT_FILE.read_text(encoding="utf-8").format(call_limit=call_limit).strip()
 
 
-def opening_messages(question_text: str, call_limit: int = CALL_LIMIT) -> list[Message]:
+def prompt_without_tools() -> str:
+    """Return the instructions a model gets when it has no tools."""
+    return PROMPT_WITHOUT_TOOLS_FILE.read_text(encoding="utf-8").strip()
+
+
+def opening_messages(question_text: str, prompt: str) -> list[Message]:
     """Return everything a model is told before its first reply, apart from the tools."""
     return [
-        {"role": "system", "content": system_prompt(call_limit)},
+        {"role": "system", "content": prompt},
         {"role": "user", "content": question_text},
     ]
 
@@ -155,7 +163,7 @@ async def _converse(
     model: Model, question_text: str, client: Client, watched: WatchedPortal, call_limit: int
 ) -> Transcript:
     """Pass replies and results back and forth until the model stops calling tools."""
-    messages = opening_messages(question_text, call_limit)
+    messages = opening_messages(question_text, system_prompt(call_limit))
     replies: list[Reply] = []
     calls: list[ToolCall] = []
     tools = await offered_tools(client)
@@ -176,12 +184,10 @@ async def _converse(
             messages.append({"role": "tool", "content": result, "tool_name": requested.tool})
 
 
-async def answer_without_tools(
-    model: Model, question_text: str, call_limit: int = CALL_LIMIT
-) -> Transcript:
-    """Ask a model the question with no tools: one question, one reply."""
-    reply = await model.reply(opening_messages(question_text, call_limit), [])
-    return _transcript((), [], [reply], call_limit)
+async def answer_without_tools(model: Model, question_text: str) -> Transcript:
+    """Ask a model the question with no tools: one question, one reply from memory."""
+    reply = await model.reply(opening_messages(question_text, prompt_without_tools()), [])
+    return _transcript((), [], [reply], CALL_LIMIT)
 
 
 def _transcript(

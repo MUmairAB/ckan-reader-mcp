@@ -1,5 +1,6 @@
 """The run command, from its command line to its records, with an Ollama in memory."""
 
+import ast
 import json
 import platform
 from collections.abc import Iterator
@@ -237,6 +238,36 @@ def test_an_attempt_is_started_again_if_ollama_fails(ollama: FakeOllama, tmp_pat
     assert (attempt.is_correct, attempt.tries) == (True, 3)
 
 
+def test_attempts_lost_when_the_run_was_stopped_are_counted(
+    ollama: FakeOllama, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Long attempts are stopped more often, and a new start is a second chance."""
+    first, second = (question.question for question in DEVELOPMENT[:2])
+    stops_at = [first, first, second]
+    attempt = run.attempt
+
+    async def stopped(condition: str, model: Any, text: str, *more: Any) -> Any:
+        if stops_at and stops_at[0] == text:
+            stops_at.pop(0)
+            raise KeyboardInterrupt
+        return await attempt(condition, model, text, *more)
+
+    monkeypatch.setattr(run, "attempt", stopped)
+    pilot = command(tmp_path, "--pilot", "dev-01", "dev-02", "dev-03")
+    assert [run.main(pilot) for _ in range(3)] == [1, 1, 1]
+    ollama.failures = [500]
+    assert run.main(pilot) == 0
+
+    attempts = Run.read(tmp_path / "run.jsonl").attempts
+    assert [(each.question, each.tries) for each in attempts] == [
+        ("dev-01", 3),
+        ("dev-02", 3),
+        ("dev-03", 1),
+    ]
+    # What kept count is gone once the run is complete.
+    assert {path.name for path in tmp_path.iterdir()} == {"run.jsonl", "transcripts"}
+
+
 def test_a_run_stops_if_ollama_goes_on_failing_and_records_nothing(
     ollama: FakeOllama, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -270,7 +301,7 @@ def test_the_number_of_calls_can_be_set(
     assert [(each.tool_calls, each.label) for each in finished.attempts] == [ended]
     # The first request only loads the model.
     prompt = ollama.chats[1]["messages"][0]["content"]
-    assert "at most 2 tool calls" in prompt
+    assert ("at most 2 tool calls" in prompt) is (condition != "no_tools")
     assert finished.settings.prompt_sha256 == run.sha256_hex(prompt.encode())
     assert prompt != system_prompt()
     # A run is not continued with another limit.
@@ -285,6 +316,7 @@ def test_a_run_needs_at_least_one_call(tmp_path: Path, number: str) -> None:
 
 def test_time_spent_on_a_failed_try_is_not_counted() -> None:
     ticks: Iterator[float] = iter([0.0, 100.0, 107.0])
+    starts = iter([4, 5])
     fake = FakeOllama()
     fake.failures = [500]
 
@@ -297,11 +329,12 @@ def test_time_spent_on_a_failed_try_is_not_counted() -> None:
                 1,
                 run.FrozenPortal(run.Snapshot(SNAPSHOT_DIRECTORY)),
                 lambda: next(ticks),
+                lambda: next(starts),
             )
 
     finished = run.asyncio.run(finish())
 
-    assert (finished.seconds, finished.tries) == (7.0, 2)
+    assert (finished.seconds, finished.tries) == (7.0, 5)
 
 
 @pytest.mark.parametrize("split", ["held_out", "reserve"])
@@ -385,11 +418,43 @@ def test_only_committed_code_is_measured(
             *("--", "src", "eval/harness", "eval/questions", "eval/snapshot", "uv.lock"),
             ":(exclude)eval/harness/report.py",
             ":(exclude)eval/harness/comparison.py",
+            ":(exclude)eval/harness/scripted.py",
+            ":(exclude)eval/harness/review.py",
+            ":(exclude)eval/harness/review_packet.html",
         )
         assert asked == [
             ("git", "status", "--porcelain", *measured),
             ("git", "log", "-1", "--format=%H", *measured),
         ]
+
+
+def modules_used_by(module: str) -> set[str]:
+    """Return the modules of the evaluation that a module imports, directly or through others."""
+    used, waiting = set(), [module]
+    while waiting:
+        name = waiting.pop()
+        path = PROJECT_ROOT / f"{name.replace('.', '/')}.py"
+        if name in used or not path.is_file():
+            continue
+        used.add(name)
+        for node in ast.walk(ast.parse(path.read_bytes())):
+            if isinstance(node, ast.Import):
+                waiting.extend(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                waiting.extend(
+                    [node.module, *(f"{node.module}.{alias.name}" for alias in node.names)]
+                )
+    return {name for name in used if name.startswith("eval.")}
+
+
+def test_a_run_does_not_use_what_is_left_out_of_its_commit() -> None:
+    left_out = [path.removeprefix(":(exclude)") for path in run.NOT_MEASURED]
+
+    used = modules_used_by("eval.harness.run")
+
+    assert all((PROJECT_ROOT / path).is_file() for path in left_out)
+    assert {"eval.harness.agent", "eval.harness.passthrough", "eval.harness.scoring"} < used
+    assert not {path.removesuffix(".py").replace("/", ".") for path in left_out} & used
 
 
 def test_a_record_file_with_a_repeated_or_foreign_line_is_refused(
@@ -417,10 +482,15 @@ def test_a_new_record_file_starts_with_its_settings(ollama: FakeOllama, tmp_path
     assert run.main(command(tmp_path, "--pilot", "dev-01")) == 0
     settings = Run.read(tmp_path / "run.jsonl").settings
 
+    left_over = tmp_path / "new" / "other.jsonl.starts"
+    left_over.parent.mkdir()
+    left_over.write_text("dev-01 1\n", encoding="utf-8")
+
     started = open_run(tmp_path / "new" / "other.jsonl", settings)
 
     assert started.missing == (("dev-01", 1),)
     assert Run.read(tmp_path / "new" / "other.jsonl") == started
+    assert not left_over.exists()
 
 
 def test_the_machine_is_described_without_its_name(monkeypatch: pytest.MonkeyPatch) -> None:

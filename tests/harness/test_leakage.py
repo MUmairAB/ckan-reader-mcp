@@ -161,7 +161,10 @@ async def test_the_same_holds_without_tools() -> None:
         await answer_without_tools(model, question.question)
 
     assert model.tools == []
-    assert len({conversation[0]["content"] for conversation in model.conversations}) == 1
+    (prompt,) = {conversation[0]["content"] for conversation in model.conversations}
+    assert evaluator_material(prompt) == []
+    assert not list(numbers_in(prompt))
+    assert not NUMBER_WORDS.keys() & set(plain_text(prompt).split()) - {"one"}
     asked = [conversation[1:] for conversation in model.conversations]
     assert asked == [[{"role": "user", "content": item.question}] for item in QUESTIONS]
 

@@ -257,9 +257,9 @@ class OllamaModel:
         if response.status_code != 200:
             reason = _said(response).partition(", ")[2]
             if TOO_LONG.search(reason) or ENDLESS.search(reason):
-                return Reply(ran_out_of_room=True)
+                return Reply(ran_out_of_room=True, host_said=reason)
             if UNREADABLE_CALL.search(reason):
-                return Reply(has_unreadable_call=True)
+                return Reply(has_unreadable_call=True, host_said=reason)
             raise ModelHostError(f"Ollama refused the conversation: {_said(response)}")
         chat = _read(response, _Chat)
         if not chat.done:

@@ -17,7 +17,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 from eval.harness.comparison import RESAMPLES, chance_of_difference, interval_of_difference
-from eval.harness.conditions import CONDITIONS
+from eval.harness.conditions import CONDITIONS, NO_TOOLS
 from eval.harness.questions import CATEGORIES
 from eval.harness.records import Attempt, RecordError, Run, require_complete
 from eval.harness.scoring import FEWEST_CORRECT_REPEATS, LABELS, is_answered
@@ -26,7 +26,7 @@ DESIGNED, BASELINE = "designed", "passthrough"
 CONDITION_NAMES = {
     DESIGNED: "Designed tools",
     BASELINE: "Passthrough baseline",
-    "no_tools": "No tools",
+    NO_TOOLS: "No tools",
 }
 STANDING = {
     "development": "The tools, the baseline and the prompt are adjusted on these questions, so "
@@ -78,19 +78,24 @@ def grouped_runs(runs: Iterable[tuple[str, Run]]) -> dict[str, Runs]:
     if not models:
         raise RecordError("there are no runs to report")
     first = next(iter(next(iter(models.values())).values())).settings
-    first_tools: dict[str, str] = {}
+    first_given: dict[str, tuple[str, str]] = {}
     for model, conditions in models.items():
         if lacking := {DESIGNED, BASELINE} - conditions.keys():
             raise RecordError(f"{model} has no run with: {', '.join(sorted(lacking))}")
         shared = conditions[DESIGNED].settings.shared
-        for run in conditions.values():
+        prompt = conditions[DESIGNED].settings.prompt_sha256
+        for condition, run in conditions.items():
             now = run.settings.shared
-            if changed := [name for name in now if now[name] != shared[name]]:
+            changed = [name for name in now if now[name] != shared[name]]
+            # Without tools there is a prompt of its own.
+            if condition != NO_TOOLS and run.settings.prompt_sha256 != prompt:
+                changed.append("prompt_sha256")
+            if changed:
                 raise RecordError(
                     f"the runs of {model} cannot be compared; they differ in {', '.join(changed)}"
                 )
-            tools = first_tools.setdefault(run.settings.condition, run.settings.tools_sha256)
-            if run.settings.task != first.task or run.settings.tools_sha256 != tools:
+            given = first_given.setdefault(condition, run.settings.given)
+            if run.settings.task != first.task or run.settings.given != given:
                 raise RecordError(f"{model} was not given the same task as the model before it")
     return {model: _in_order(conditions) for model, conditions in models.items()}
 
@@ -265,13 +270,24 @@ def question_table(runs: Runs) -> str:
     )
 
 
+def started_again(runs: Runs) -> str:
+    """Say how many attempts were started more than once, and how many of them were correct."""
+    told = []
+    for condition, run in runs.items():
+        again = [attempt for attempt in run.attempts if attempt.tries > 1]
+        correct = sum(attempt.is_correct for attempt in again)
+        told.append(f"{CONDITION_NAMES[condition]} {len(again)}")
+        if again:
+            told[-1] += f", of which {correct} correct"
+    return "; ".join(told)
+
+
 def settings_table(runs: Runs) -> str:
     """Show what the runs of one model were made with."""
     settings = runs[DESIGNED].settings
     model = settings.model
     thinks = {None: "as shipped", True: "on", False: "off"}[settings.model_settings.thinks]
     finished = [attempt.finished_at for run in runs.values() for attempt in run.attempts]
-    again = sum(attempt.tries - 1 for run in runs.values() for attempt in run.attempts)
     sampling = ", ".join(f"{name} {value}" for name, value in model.sampling.items())
     return table(
         ["Setting", "Value"],
@@ -289,7 +305,7 @@ def settings_table(runs: Runs) -> str:
             ["Seeds", f"1 to {settings.repeats}"],
             ["Machine", settings.machine],
             ["Finished", f"{min(finished):%Y-%m-%d} to {max(finished):%Y-%m-%d}"],
-            ["Restarts of an attempt because Ollama failed, at least", again],
+            ["Attempts started more than once, as far as recorded", started_again(runs)],
             ["Code", f"`{settings.code_commit}`"],
         ],
     ).replace("---:", "---")
@@ -323,17 +339,27 @@ def report(runs: Iterable[tuple[str, Run]]) -> str:
     asked = len(settings.questions)
     split = settings.split.replace("_", "-")
     withdrawn = [f"- {name}: {reason}" for name, reason in settings.withdrawn.items()]
+    # One run of each condition; in what it was given, every model's is the same.
+    conditions = _in_order(
+        {name: run for runs_of_one in models.values() for name, run in runs_of_one.items()}
+    )
+    from_memory = (
+        "It is also asked without any tools, to answer from memory. That shows whether the "
+        "questions need the data. "
+        if NO_TOOLS in conditions
+        else ""
+    )
     sections = [
         f"# Evaluation on the {split} questions",
         f"Written by `eval/harness/report.py` from the run records. {STANDING[settings.split]}",
         f"A local model tries to answer {asked} questions from a recorded copy of the City of "
         "Toronto Open Data portal: with this project's five tools, and with a baseline that offers "
-        "the portal's API as one tool. Everything else is the same. "
+        f"the portal's API as one tool. Everything else is the same. {from_memory}"
         f"Each question is asked {settings.repeats} times and counts as answered if at least "
         f"{FEWEST_CORRECT_REPEATS} answers are correct. [The rubric](../questions/rubric.md) says "
         "which answers are, and what the reasons for a failure mean. The lenient score also "
         "accepts the right value anywhere in the final message.",
-        *(model_section(model, conditions) for model, conditions in models.items()),
+        *(model_section(model, runs_of_one) for model, runs_of_one in models.items()),
         "## What to keep in mind",
         "\n".join(
             [
@@ -359,10 +385,15 @@ def report(runs: Iterable[tuple[str, Run]]) -> str:
             [
                 ["Questions", f"`{settings.question_set_sha256}`"],
                 ["Snapshot manifest", f"`{settings.snapshot_manifest_sha256}`"],
-                ["System prompt", f"`{settings.prompt_sha256}`"],
+                ["System prompt with either set of tools", f"`{settings.prompt_sha256}`"],
+                *(
+                    ["System prompt without tools", f"`{run.settings.prompt_sha256}`"]
+                    for name, run in conditions.items()
+                    if name == NO_TOOLS
+                ),
                 *(
                     [f"Tool listing, {CONDITION_NAMES[name]}", f"`{run.settings.tools_sha256}`"]
-                    for name, run in next(iter(models.values())).items()
+                    for name, run in conditions.items()
                     if name in (DESIGNED, BASELINE)
                 ),
             ],

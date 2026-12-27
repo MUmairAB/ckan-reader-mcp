@@ -212,9 +212,34 @@ def test_the_verdict_claims_no_more_than_the_figures(
 
 
 def test_the_runs_without_tools_can_be_left_out(runs: Runs) -> None:
+    assert "No tools" in (whole := page(runs.values()))
+    assert "also asked without any tools" in whole
     del runs["no_tools"]
 
-    assert "No tools" not in page(runs.values())
+    text = page(runs.values())
+
+    assert "No tools" not in text
+    assert "without any tools" not in text
+
+
+def test_the_prompt_without_tools_is_another_one_and_is_named(runs: Runs) -> None:
+    prompts = {name: run.settings.prompt_sha256 for name, run in runs.items()}
+
+    text = page(runs.values())
+
+    assert prompts["designed"] == prompts["passthrough"] != prompts["no_tools"]
+    assert row(text, "System prompt with either set of tools") == [f"`{prompts['designed']}`"]
+    assert row(text, "System prompt without tools") == [f"`{prompts['no_tools']}`"]
+
+
+def test_a_second_model_can_be_the_only_one_asked_without_tools(runs: Runs) -> None:
+    model = runs["designed"].settings.model.model_dump() | {"name": "other:2b"}
+    others = [with_settings(run, model=model) for run in runs.values()]
+
+    text = page([runs["designed"], runs["passthrough"], *others])
+
+    assert "also asked without any tools" in text
+    assert len(row(text, "System prompt without tools")) == 1
 
 
 def test_a_defeat_is_said_as_plainly_as_a_win(runs: Runs) -> None:
@@ -278,7 +303,8 @@ def test_what_was_started_again_is_stated(runs: Runs) -> None:
 
     text = page([again, runs["passthrough"]])
 
-    assert row(text, "Restarts of an attempt because Ollama failed, at least") == ["6"]
+    (told,) = row(text, "Attempts started more than once, as far as recorded")
+    assert told == "Designed tools 3, of which 3 correct; Passthrough baseline 0"
 
 
 def test_two_models_each_have_a_part(runs: Runs) -> None:
@@ -353,7 +379,34 @@ def test_conditions_run_with_other_settings_are_refused(
 @pytest.mark.parametrize(
     "changes",
     [
-        {"prompt_sha256": "another"},
+        {"code_commit": "another"},
+        {"ollama_version": "0.41.0"},
+        {"question_set_sha256": "another"},
+    ],
+    ids=lambda changes: next(iter(changes)),
+)
+def test_a_run_without_tools_must_share_the_rest_of_the_settings(
+    runs: Runs, changes: dict[str, Any]
+) -> None:
+    runs["no_tools"] = with_settings(runs["no_tools"], **changes)
+
+    assert f"they differ in {next(iter(changes))}" in refused(runs.values())
+
+
+@pytest.mark.parametrize("condition", ["designed", "no_tools"])
+def test_two_models_must_get_the_same_prompt_in_each_condition(runs: Runs, condition: str) -> None:
+    model = runs["designed"].settings.model.model_dump() | {"name": "other:2b"}
+    others = {name: with_settings(run, model=model) for name, run in runs.items()}
+    # Both sets of tools have one prompt, so a change of one of them is a change of both.
+    for name in {"designed": ("designed", "passthrough")}.get(condition, (condition,)):
+        others[name] = with_settings(others[name], prompt_sha256="another")
+
+    assert "other:2b was not given the same task" in refused([*runs.values(), *others.values()])
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
         {"question_set_sha256": "another"},
         {"snapshot_manifest_sha256": "another"},
         {"tools_sha256": "another"},

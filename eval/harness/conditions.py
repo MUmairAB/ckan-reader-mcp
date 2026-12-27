@@ -22,6 +22,8 @@ from eval.harness.agent import (
     answer_without_tools,
     attempt_question,
     offered_tools,
+    prompt_without_tools,
+    system_prompt,
 )
 from eval.harness.passthrough import build_passthrough_server
 from eval.harness.transcript import Transcript
@@ -46,6 +48,11 @@ NO_TOOLS = "no_tools"
 CONDITIONS = (*SERVERS, NO_TOOLS)
 
 
+def prompt_for(condition: str, call_limit: int = CALL_LIMIT) -> str:
+    """Return the system prompt of a condition: the same one for both sets of tools."""
+    return prompt_without_tools() if condition == NO_TOOLS else system_prompt(call_limit)
+
+
 async def attempt(
     condition: str,
     model: Model,
@@ -55,7 +62,7 @@ async def attempt(
 ) -> Transcript:
     """Let a model try to answer a question under a condition, with nothing left from before."""
     if condition == NO_TOOLS:
-        return await answer_without_tools(model, question_text, call_limit)
+        return await answer_without_tools(model, question_text)
     watched = WatchedPortal(portal)
     server = SERVERS[condition](watched)
     return await attempt_question(model, question_text, server, watched, call_limit)
