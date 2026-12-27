@@ -401,9 +401,36 @@ async def test_a_search_with_no_result_says_how_it_works(client: CkanClient) -> 
     assert found.notes == [
         "No row matches. A filter matches a whole value, upper and lower case included. To see "
         "which values a column has, use aggregate_table with operation count and group_by. "
-        "search finds whole words only, and a row must hold all of them. Words joined by a slash "
-        "count as one."
+        "search finds whole words only, and a row must hold all of them. Another form of a word, "
+        "such as its plural, may not match. Words joined by a slash count as one. "
+        "For a day, give the date column a filter such as 2024-01-31."
     ]
+
+
+async def test_a_day_that_a_search_does_not_find_is_found_as_the_note_says(
+    client: CkanClient,
+) -> None:
+    """A model that writes the day in words finds nothing, and has to learn how to ask."""
+    in_words = await query_table(client, MEETINGS, search="19 September 2011")
+    as_told = await query_table(client, MEETINGS, filters={"Meeting Date": "2011-09-19"})
+
+    assert in_words.total == 0
+    assert "a filter such as 2024-01-31" in in_words.notes[0]
+    assert as_told.total == 1
+
+
+@pytest.mark.parametrize(
+    ("kind", "is_told"), [("date", True), ("timestamp", True), ("text", False), ("int4", False)]
+)
+async def test_only_a_table_with_dates_is_said_to_have_a_date_column(
+    tmp_path: Path, kind: str, is_told: bool
+) -> None:
+    client = small_client(tmp_path, {"A": "text", "B": kind}, [["x", None]])
+
+    found = await query_table(client, TABLE, search="y")
+
+    assert found.total == 0
+    assert ("date column" in found.notes[0]) is is_told
 
 
 async def test_words_joined_by_a_slash_count_as_one(tmp_path: Path) -> None:

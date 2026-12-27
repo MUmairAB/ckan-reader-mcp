@@ -264,7 +264,7 @@ async def query_table(
     found = page.records[:limit]
     notes = []
     if page.total == 0:
-        notes.append(_no_match_note(has_filters=bool(wanted), has_search=bool(words)))
+        notes.append(_no_match_note(table, has_filters=bool(wanted), has_search=bool(words)))
     elif limit and offset >= page.total:
         notes.append(f"offset is past the last matching row. There are {page.total:,}.")
     notes += notes_on_dates(table, wanted, page.total)
@@ -326,7 +326,7 @@ def _fitted_rows(
     )[0]
 
 
-def _no_match_note(*, has_filters: bool, has_search: bool) -> str:
+def _no_match_note(table: OpenTable, *, has_filters: bool, has_search: bool) -> str:
     if not has_filters and not has_search:
         return "The table has no rows."
     said = ["No row matches."]
@@ -337,9 +337,11 @@ def _no_match_note(*, has_filters: bool, has_search: bool) -> str:
         )
     if has_search:
         said.append(
-            "search finds whole words only, and a row must hold all of them. Words joined by a "
-            "slash count as one."
+            "search finds whole words only, and a row must hold all of them. Another form of a "
+            "word, such as its plural, may not match. Words joined by a slash count as one."
         )
+        if any(table.type_of(column.id) in (DATE, TIMESTAMP) for column in table.columns):
+            said.append("For a day, give the date column a filter such as 2024-01-31.")
     return " ".join(said)
 
 

@@ -183,7 +183,9 @@ async def test_a_call_that_cannot_be_used_names_the_argument(
 
 
 async def test_a_missing_argument_says_where_to_get_it_or_what_it_can_be() -> None:
-    assert await refusal("query_table", {}) == "table_id: is needed. A table_id from get_dataset."
+    assert await refusal("query_table", {}) == (
+        "table_id: is needed. A table_id from search_datasets or get_dataset."
+    )
     assert await refusal("aggregate_table", {"table_id": MEETINGS}) == (
         "operation: is needed. What to calculate. "
         "It must be one of: count, sum, average, minimum, maximum."

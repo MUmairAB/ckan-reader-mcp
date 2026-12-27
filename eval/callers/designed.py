@@ -32,22 +32,30 @@ def call(tool: str, **arguments: Any) -> Step[Result]:
     return json.loads(text)
 
 
+def find_dataset(words: str) -> Step[Result]:
+    """Search for a dataset and return the first match."""
+    return (yield from call("search_datasets", query=words))["datasets"][0]
+
+
 def read_dataset(words: str) -> Step[Result]:
     """Search for a dataset and read what the first one's record says."""
-    found = yield from call("search_datasets", query=words)
-    return (yield from call("get_dataset", dataset_id=found["datasets"][0]["dataset_id"]))
+    found = yield from find_dataset(words)
+    return (yield from call("get_dataset", dataset_id=found["dataset_id"]))
 
 
 def find_table(words: str, year: int | None = None) -> Step[str]:
-    """Find a dataset, and look at its first table or at the one for a year."""
-    dataset = yield from read_dataset(words)
-    tables = [
-        table["table_id"]
-        for table in dataset["tables"]
-        if year is None or covers(table["name"], year)
-    ]
-    yield from call("describe_table", table_id=tables[0])
-    return tables[0]
+    """Find a dataset, and look at its only table, its first one or the one for a year."""
+    found = yield from find_dataset(words)
+    table_id = found["table_id"]
+    if table_id is None:
+        dataset = yield from call("get_dataset", dataset_id=found["dataset_id"])
+        table_id = next(
+            table["table_id"]
+            for table in dataset["tables"]
+            if year is None or covers(table["name"], year)
+        )
+    yield from call("describe_table", table_id=table_id)
+    return table_id
 
 
 def read(table: str, **arguments: Any) -> Step[list[Result]]:

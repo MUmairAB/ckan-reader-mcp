@@ -30,12 +30,17 @@ class Source(_Result):
 
 
 class DatasetMatch(_Result):
-    """One dataset found by a search. `tables` is how many of its tables can be queried."""
+    """One dataset found by a search.
+
+    `tables` is how many of its tables can be queried. `table_id` is given if
+    there is only one, so that nothing has to be looked up to describe it.
+    """
 
     dataset_id: str
     title: str
     summary: str
     tables: int
+    table_id: str | None
 
 
 class DatasetSearch(_Result):

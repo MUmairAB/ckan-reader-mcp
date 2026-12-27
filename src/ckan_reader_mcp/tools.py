@@ -38,8 +38,9 @@ READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=True)
 
 SEARCH_DATASETS = """\
 Find datasets in an open-data portal's catalogue by words. Gives the dataset_id, title and a short \
-summary of each match, best match first, and how many tables it has that can be queried. Start \
-here, then call get_dataset. Use few words: a dataset must contain most of them."""
+summary of each match, best match first, and how many tables it has that can be queried, with the \
+table_id if there is only one. Start here. Then call describe_table with that table_id, or \
+get_dataset. Use few words: a dataset must contain most of them."""
 GET_DATASET = """\
 Read what the catalogue says about one dataset: its description, publisher, refresh rate, last \
 refresh and licence, and the table_id and name of each table that can be queried. Questions about \
@@ -86,7 +87,7 @@ def _parameter(kind: str, description: str, **bounds: Any) -> Any:
 Text = str | None
 
 DATASET_ID = _parameter("string", "A dataset_id from search_datasets.")
-TABLE_ID = _parameter("string", "A table_id from get_dataset.")
+TABLE_ID = _parameter("string", "A table_id from search_datasets or get_dataset.")
 FILTERS = _parameter(
     "object",
     "Column names, each with the exact value its cells must have, or with a list of such values.",
