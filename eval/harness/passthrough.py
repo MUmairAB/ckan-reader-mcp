@@ -104,26 +104,28 @@ def cut(text: str) -> str:
 def in_place(arguments: dict[str, Any]) -> dict[str, Any]:
     """Return a call's arguments where the tool takes them, if they can be read in one way only.
 
-    A model often writes the action inside `params`, or a parameter beside it.
-    No action has a parameter of the name action, so either way it is clear what
-    is meant. The object may also come as JSON text, as the SDK allows.
+    A model often writes the action inside `params`, a parameter beside it, or a
+    whole call inside it. No action has a parameter of the name action or params,
+    so it is clear what is meant. The object may also come as JSON text, as the
+    SDK allows.
     """
-    params = arguments.get("params")
-    if isinstance(params, str):
-        try:
-            params = json.loads(params)
-        except ValueError:
-            raise ToolError(NOT_AN_OBJECT) from None
-    if params is None:
-        params = {}
-    if not isinstance(params, dict):
-        raise ToolError(NOT_AN_OBJECT)
-    beside = {
-        name: value for name, value in arguments.items() if name != "params" and value is not None
-    }
-    if twice := [name for name, value in beside.items() if params.get(name, value) != value]:
-        raise ToolError(f"{GIVEN_TWICE} {', '.join(twice)}")
-    given = params | beside
+    given: dict[str, Any] = {}
+    level: Any = arguments
+    while level is not None:
+        if not isinstance(level, dict):
+            raise ToolError(NOT_AN_OBJECT)
+        here = {
+            name: value for name, value in level.items() if name != "params" and value is not None
+        }
+        if twice := [name for name, value in here.items() if given.get(name, value) != value]:
+            raise ToolError(f"{GIVEN_TWICE} {', '.join(twice)}")
+        given = here | given
+        level = level.get("params")
+        if isinstance(level, str):
+            try:
+                level = json.loads(level)
+            except ValueError:
+                raise ToolError(NOT_AN_OBJECT) from None
     action = given.pop("action", None)
     if not isinstance(action, str):
         raise ToolError(NO_ACTION)

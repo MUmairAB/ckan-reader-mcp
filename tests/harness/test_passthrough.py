@@ -156,6 +156,12 @@ async def test_parameters_may_come_as_json_text_and_empty_ones_are_left_out() ->
             {"action": "package_show", "params": {"action": "package_search", "id": "x"}},
             f"{GIVEN_TWICE} action",
         ),
+        (
+            {"action": "datastore_search", "params": {"params": ONE_ROW, "limit": 2}},
+            f"{GIVEN_TWICE} limit",
+        ),
+        ({"params": {"action": "package_search", "params": ["parks"]}}, NOT_AN_OBJECT),
+        ({"params": {"params": {"q": "parks"}}}, NO_ACTION),
         ({"action": "package_search", "params": '{"q": parks}'}, NOT_AN_OBJECT),
         ({"action": "package_search", "params": '["parks"]'}, NOT_AN_OBJECT),
         ({"action": "package_search", "params": ["parks"]}, NOT_AN_OBJECT),
@@ -229,6 +235,11 @@ async def test_the_short_search_shows_the_table_that_a_whole_record_hides() -> N
         {"action": "datastore_search", "params": {"resource_id": LICENCES_TABLE}, "limit": 1},
         {"action": "datastore_search", "params": {"action": "datastore_search", **ONE_ROW}},
         {"action": "datastore_search", "params": ONE_ROW, "limit": 1, "q": None},
+        {"params": {"action": "datastore_search", "params": ONE_ROW}},
+        {"action": "datastore_search", "params": {"params": ONE_ROW}},
+        {"params": {"action": "datastore_search", "params": json.dumps(ONE_ROW)}},
+        {"params": {"params": ONE_ROW, "limit": 1}, "action": "datastore_search"},
+        {"action": "datastore_search", "params": {"params": None, **ONE_ROW}},
     ],
 )
 async def test_a_call_that_can_be_read_in_one_way_only_is_taken(arguments: dict[str, Any]) -> None:
