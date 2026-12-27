@@ -23,6 +23,13 @@ from ckan_reader_mcp.upstream.portal import Portal
 from eval.harness.agent import RESULT_CHARACTERS
 
 TOOL_NAME = "ckan_api"
+FIND_TABLES = (
+    '{"action": "package_search", "params": {"q": "SEARCH WORDS", '
+    '"fl": "name,title,res_name,res_url", "rows": 3}}'
+)
+LOOK_AT_A_ROW = (
+    '{"action": "datastore_search", "params": {"resource_id": "ID of the table", "limit": 1}}'
+)
 EXAMPLE = (
     '{"action": "datastore_search", "params": {"resource_id": "ID of the table", '
     '"filters": {"COLUMN": "value"}, "fields": "COLUMN,OTHER COLUMN"}}'
@@ -30,18 +37,20 @@ EXAMPLE = (
 DESCRIPTION = f"""\
 Call one read action of the portal's CKAN API and get its raw JSON answer.
 
-To answer a question, usually: find the dataset and its tables with package_search and fl, look at \
-one row of a table with datastore_search to learn the column names, then ask datastore_search for \
-the rows you need.
-
-A whole call looks like this, with action beside params and not inside it:
+To answer a question, usually find the dataset and the addresses of its tables:
+{FIND_TABLES}
+then look at one row of a table to learn the column names:
+{LOOK_AT_A_ROW}
+and then ask for the rows you need:
 {EXAMPLE}
+Each of these is a whole call, with action beside params and not inside it.
 
 Actions and their parameters:
 - package_search finds datasets. q: words, most of which a dataset must contain, so use few. fq: \
 a filter such as title:parks. rows and start: page size and offset. sort: such as \
-"metadata_modified desc". fl: only these fields, such as "name,title,notes,res_name,res_url". \
-facet.field: a list of fields to count values of.
+"metadata_modified desc". fl: only these fields, such as "name,title,notes,res_name,res_url"; \
+without it whole records come, which are often cut before they show a table. facet.field: a list \
+of fields to count values of.
 - package_show gives one dataset's whole record, with its description, publisher, refresh rate \
 and resources. id: the dataset's name or ID.
 - datastore_search reads rows of a table. resource_id: the table, needed in every call. filters: \
@@ -57,18 +66,15 @@ with limit 0, or with distinct the number of all different ones.
 - resource_show gives one resource's record. id: the resource.
 - package_list gives the names of all datasets. limit and offset.
 
-A table is a resource whose record says "datastore_active": true, and its ID is the resource's \
-"id". A "datastore_resource_id" may name a table that no longer exists. In res_url, the address of \
-a table usually ends in /datastore/dump/ and the ID, but some of these tables cannot be read; for \
-those the answer is "Page not found".
+In res_url, the address of a table usually ends in /datastore/dump/ and the table's ID. In a whole \
+record, a table is a resource with "datastore_active": true, and its ID is the resource's "id"; a \
+"datastore_resource_id" may name a table that no longer exists. For a table, "Page not found" \
+means that none has this ID or that it cannot be read. Asking again does not help: look in res_url \
+for another table of the dataset.
 
 Answers are cut at {RESULT_CHARACTERS:,} characters, and whole records are often longer. Ask for \
 few rows and only the fields you need."""
-ARGUMENTS = ("action", "params")
-MISPLACED = (
-    "Not run: the tool takes action and params only, and every parameter of the action goes "
-    "inside params. Found outside it:"
-)
+GIVEN_TWICE = "Not run: given both inside params and beside it, with different values:"
 NO_ACTION = f"Not run: action is needed, beside params and not inside it, as in {EXAMPLE}"
 NOT_AN_OBJECT = f"Not run: params must be an object of names and values, as in {EXAMPLE}"
 # Parameters that take several names, which the API expects with commas between them.
@@ -95,18 +101,37 @@ def cut(text: str) -> str:
     return text[: RESULT_CHARACTERS - len(notice)] + notice
 
 
-def _is_object(params: Any) -> bool:
-    """Say whether the SDK can take this for the parameters: it also reads an object in a text."""
+def in_place(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Return a call's arguments where the tool takes them, if they can be read in one way only.
+
+    A model often writes the action inside `params`, or a parameter beside it.
+    No action has a parameter of the name action, so either way it is clear what
+    is meant. The object may also come as JSON text, as the SDK allows.
+    """
+    params = arguments.get("params")
     if isinstance(params, str):
         try:
             params = json.loads(params)
         except ValueError:
-            return False
-    return params is None or isinstance(params, dict)
+            raise ToolError(NOT_AN_OBJECT) from None
+    if params is None:
+        params = {}
+    if not isinstance(params, dict):
+        raise ToolError(NOT_AN_OBJECT)
+    beside = {
+        name: value for name, value in arguments.items() if name != "params" and value is not None
+    }
+    if twice := [name for name, value in beside.items() if params.get(name, value) != value]:
+        raise ToolError(f"{GIVEN_TWICE} {', '.join(twice)}")
+    given = params | beside
+    action = given.pop("action", None)
+    if not isinstance(action, str):
+        raise ToolError(NO_ACTION)
+    return {"action": action, "params": given}
 
 
 class _PassthroughServer(MCPServer):
-    """A server that says what is wrong with a call, as the designed server does.
+    """A server that takes a call whose meaning is clear, and says what is wrong with any other.
 
     The SDK drops arguments that the tool does not have without a word. A model
     that writes the portal's parameters beside `params` would then get the
@@ -117,17 +142,10 @@ class _PassthroughServer(MCPServer):
     async def call_tool(
         self, name: str, arguments: dict[str, Any], context: Context[Any, Any] | None = None
     ) -> CallToolResult | InputRequiredResult:
-        """Call the tool if its arguments are the ones it has."""
+        """Call the tool with its arguments put in their places."""
         if name != TOOL_NAME:
             raise unknown_tool(name, [TOOL_NAME])
-        misplaced = [argument for argument in arguments if argument not in ARGUMENTS]
-        if misplaced:
-            raise ToolError(f"{MISPLACED} {', '.join(misplaced)}")
-        if not isinstance(arguments.get("action"), str):
-            raise ToolError(NO_ACTION)
-        if not _is_object(arguments.get("params")):
-            raise ToolError(NOT_AN_OBJECT)
-        return await super().call_tool(name, arguments, context)
+        return await super().call_tool(name, in_place(arguments), context)
 
 
 def build_passthrough_server(portal: Portal) -> MCPServer:

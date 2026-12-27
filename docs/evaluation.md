@@ -10,7 +10,7 @@ The question is whether a model answers questions about open data better with th
 | `passthrough` | one tool, `ckan_api(action, params)`, which returns the portal's raw JSON |
 | `no_tools` | the question alone, to see whether it can be answered without the data |
 
-Everything else is the same: the model and its settings, the system prompt, at most 8 tool calls, at most 4,000 characters shown of a result, and the [recorded copy](frozen-portal.md) of Toronto's portal behind both sets of tools. The description of `ckan_api` is written with the same care as those of the five tools, and names the traps of the API.
+Everything else is the same: the model and its settings, the system prompt, at most 8 tool calls, at most 4,000 characters shown of a result, and the [recorded copy](frozen-portal.md) of Toronto's portal behind both sets of tools. The description of `ckan_api` is written with the same care as those of the five tools: it shows a whole call for each step of the usual way and names the traps of the API. A call with `action` or a parameter in the wrong place is carried out if it can be read in one way only.
 
 ## Questions and scoring
 

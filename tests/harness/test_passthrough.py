@@ -11,6 +11,9 @@ from eval.harness.agent import RESULT_CHARACTERS, WatchedPortal
 from eval.harness.passthrough import (
     DESCRIPTION,
     EXAMPLE,
+    FIND_TABLES,
+    GIVEN_TWICE,
+    LOOK_AT_A_ROW,
     NO_ACTION,
     NOT_AN_OBJECT,
     TOOL_NAME,
@@ -23,6 +26,8 @@ pytestmark = pytest.mark.anyio
 LICENCES_TABLE = "4d985c1d-9c7e-4f74-9864-73214f45eb4a"
 MEETINGS_TABLE = "947a2b82-4062-4f82-a29c-ae55665d95e7"
 PILLARS_TABLE = "2ee41858-5bbd-4073-98bf-7d46430bb1b9"
+FOUNTAINS_TABLE = "446a7745-78fb-4e37-b6c8-71f9967e09eb"
+DEAD_FOUNTAINS_TABLE = "b470ba3d-9510-4277-aa13-c3b75fde7c56"
 ONE_ROW = {"resource_id": LICENCES_TABLE, "limit": 1}
 
 
@@ -142,9 +147,15 @@ async def test_parameters_may_come_as_json_text_and_empty_ones_are_left_out() ->
 @pytest.mark.parametrize(
     ("arguments", "says"),
     [
-        ({"params": {"action": "package_search", "q": "parks"}}, NO_ACTION),
+        ({"params": {"q": "parks"}}, NO_ACTION),
         ({"action": None, "params": {}}, NO_ACTION),
         ({"action": 7}, NO_ACTION),
+        ({"params": {"action": ["package_search"]}}, NO_ACTION),
+        ({"action": "datastore_search", "params": ONE_ROW, "limit": 2}, f"{GIVEN_TWICE} limit"),
+        (
+            {"action": "package_show", "params": {"action": "package_search", "id": "x"}},
+            f"{GIVEN_TWICE} action",
+        ),
         ({"action": "package_search", "params": '{"q": parks}'}, NOT_AN_OBJECT),
         ({"action": "package_search", "params": '["parks"]'}, NOT_AN_OBJECT),
         ({"action": "package_search", "params": ["parks"]}, NOT_AN_OBJECT),
@@ -167,39 +178,68 @@ async def test_a_call_of_the_wrong_shape_is_told_the_right_one(
     assert watched.failure is None
 
 
-async def test_the_example_in_the_description_is_a_call_the_tool_takes() -> None:
-    call = json.loads(EXAMPLE)
-    call["params"] |= {
-        "resource_id": LICENCES_TABLE,
-        "filters": {"CIVIC_CENTRE": "SC"},
-        "fields": "CIVIC_CENTRE,TIME_PERIOD",
-        "limit": 0,
-    }
-
-    text, is_error = await ask(**call)
-
-    assert EXAMPLE in DESCRIPTION
+async def ask_example(example: str, **filled_in: Any) -> str:
+    """Make a call the description shows, with its placeholders filled in."""
+    assert example in DESCRIPTION
+    call = json.loads(example)
+    text, is_error = await ask(call["action"], call["params"] | filled_in)
     assert not is_error
-    assert json.loads(text)["result"]["total"] == 126
+    return text
 
 
-async def test_an_argument_beside_params_is_refused_by_name() -> None:
-    arguments = {"action": "datastore_search", "resource_id": LICENCES_TABLE, "limit": 1}
-    watched = WatchedPortal(toronto_portal())
+async def test_the_three_steps_in_the_description_lead_from_words_to_rows() -> None:
+    found = await ask_example(FIND_TABLES, q="marriage licence")
+    first_address = re.search(r"/datastore/dump/([0-9a-f-]{36})", found)
+    assert first_address is not None
+    table = first_address.group(1)
+    assert table == LICENCES_TABLE
 
-    async with Client(build_passthrough_server(watched)) as client:
+    looked_at = await ask_example(LOOK_AT_A_ROW, resource_id=table)
+    (row,) = json.loads(looked_at)["result"]["records"]
+    assert {"CIVIC_CENTRE", "TIME_PERIOD"} < set(row)
+
+    scarborough = {"filters": {"CIVIC_CENTRE": "SC"}, "fields": "CIVIC_CENTRE,TIME_PERIOD"}
+    read = await ask_example(EXAMPLE, resource_id=table, **scarborough, limit=0)
+    assert json.loads(read)["result"]["total"] == 126
+
+
+async def test_the_short_search_shows_the_table_that_a_whole_record_hides() -> None:
+    """A record can begin with old files whose tables are gone, and be cut before the right one."""
+    words = "parks drinking water"
+    whole, _ = await ask("package_search", {"q": words, "rows": 3})
+    short = await ask_example(FIND_TABLES, q=words)
+
+    assert DEAD_FOUNTAINS_TABLE in whole
+    assert FOUNTAINS_TABLE not in whole
+    assert DEAD_FOUNTAINS_TABLE not in short
+    assert FOUNTAINS_TABLE in short
+
+    text, is_error = await ask("datastore_search", {"resource_id": DEAD_FOUNTAINS_TABLE})
+    assert is_error
+    assert "Page not found" in text
+    await ask_example(LOOK_AT_A_ROW, resource_id=FOUNTAINS_TABLE)
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"params": {"action": "datastore_search", **ONE_ROW}},
+        {"params": json.dumps({"action": "datastore_search", **ONE_ROW})},
+        {"action": "datastore_search", **ONE_ROW},
+        {"action": "datastore_search", "params": {"resource_id": LICENCES_TABLE}, "limit": 1},
+        {"action": "datastore_search", "params": {"action": "datastore_search", **ONE_ROW}},
+        {"action": "datastore_search", "params": ONE_ROW, "limit": 1, "q": None},
+    ],
+)
+async def test_a_call_that_can_be_read_in_one_way_only_is_taken(arguments: dict[str, Any]) -> None:
+    """Models mix up what goes inside `params`; that is no fault of the portal's API."""
+    async with Client(build_passthrough_server(toronto_portal())) as client:
         result = await client.call_tool(TOOL_NAME, arguments)
-        in_part = await client.call_tool(
-            TOOL_NAME, {"action": "datastore_search", "params": ONE_ROW, "sort": "_id desc"}
-        )
 
     (block,) = result.content
     assert block.type == "text"
-    assert result.is_error
-    assert in_part.is_error
-    assert block.text.startswith("Not run: ")
-    assert block.text.endswith(" resource_id, limit")
-    assert watched.tables_read == []
+    assert (block.text, bool(result.is_error)) == await ask("datastore_search", ONE_ROW)
+    assert not result.is_error
 
 
 async def result_of(action: str, **params: Any) -> dict[str, Any]:

@@ -28,7 +28,7 @@ from eval.harness.agent import (
     attempt_question,
 )
 from eval.harness.conditions import SERVERS
-from eval.harness.passthrough import MISPLACED, NO_ACTION, NOT_AN_OBJECT, TOOL_NAME
+from eval.harness.passthrough import GIVEN_TWICE, NO_ACTION, NOT_AN_OBJECT, TOOL_NAME
 from eval.harness.questions import SPLITS, Question, load_questions
 from eval.harness.scoring import NUMBER_WORDS, is_mentioned, numbers_in, plain_text
 from eval.harness.transcript import ToolCall
@@ -41,18 +41,19 @@ TABLE = QUESTIONS[0].support.tables[0]
 QUESTION_MARK = "<the question>"
 # The numbers the standing text of any condition may hold.
 LOOP_LIMITS = {0, CALL_LIMIT, RESULT_CHARACTERS}
-# Those of each condition's tools: page sizes, defaults and bounds.
+# Those of each condition's tools: page sizes, defaults and bounds. The baseline's
+# examples ask for one row and for a few datasets.
 STATED_LIMITS = {
     "designed": LOOP_LIMITS | {1, 5, 10, 50, 100_000},
-    "passthrough": LOOP_LIMITS | {100},
+    "passthrough": LOOP_LIMITS | {1, 3, 100},
 }
 # Beside those, messages may hold the depth allowed, and for the designed tools
 # the longest text, the length of a table's ID and the highest offset; for the
-# baseline the statuses of refusals, a count of one wrong argument, and the 3 in
-# the addresses of the portal's API.
+# baseline the statuses of refusals. The 3 also stands in the addresses of the
+# portal's API.
 MESSAGE_NUMBERS = {
     "designed": STATED_LIMITS["designed"] | {NESTING_LIMIT, 200, 36, 10_000_000},
-    "passthrough": STATED_LIMITS["passthrough"] | {NESTING_LIMIT, 400, 403, 404, 409, 1, 3},
+    "passthrough": STATED_LIMITS["passthrough"] | {NESTING_LIMIT, 400, 403, 404, 409},
 }
 # Calls that fail, each with a part of the message about it.
 FAILING_CALLS: dict[str, list[tuple[str, object, str]]] = {
@@ -86,7 +87,11 @@ FAILING_CALLS: dict[str, list[tuple[str, object, str]]] = {
     "passthrough": [
         (TOOL_NAME, ["package_list"], ARGUMENTS_NOT_NAMED),
         ("open_table", {}, f"Unknown tool: open_table. This server has: {TOOL_NAME}."),
-        (TOOL_NAME, {"action": "package_list", "limit": 100}, f"{MISPLACED} limit"),
+        (
+            TOOL_NAME,
+            {"action": "package_list", "params": {"limit": 1}, "limit": 100},
+            f"{GIVEN_TWICE} limit",
+        ),
         (TOOL_NAME, {"params": {}}, NO_ACTION),
         (TOOL_NAME, {"action": "package_list", "params": "{limit}"}, NOT_AN_OBJECT),
         (TOOL_NAME, {"action": "package_delete"}, "Action name not known"),
