@@ -1,6 +1,6 @@
-# A demo in two minutes
+# A short demo
 
-One question, from an empty machine to an answer that can be checked. It needs [uv](https://docs.astral.sh/uv/), Git and [Claude Code](https://code.claude.com/docs); [Clients](clients.md) has the steps for VS Code.
+One question, from installing the server to an answer that can be checked. It needs [uv](https://docs.astral.sh/uv/), Git and [Claude Code](https://code.claude.com/docs), signed in; [Clients](clients.md) has the steps for VS Code.
 
 **1. Install.** This builds the server and prints its version:
 

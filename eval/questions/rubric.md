@@ -1,6 +1,6 @@
 # Rubric
 
-This page says what a question in this set must be, which answers count as correct, and how a failed run is labelled. It was written before the questions, and the questions before the tools they measure.
+This page says what a question in this set must be, which answers count as correct, and how a failed run is labelled. It was written before the questions, and the questions before the tools they measure. What it says about their review was added when that took place.
 
 ## What is asked
 

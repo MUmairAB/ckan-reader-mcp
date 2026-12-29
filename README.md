@@ -7,7 +7,7 @@ A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for
 
 **With the designed tools, qwen3.5:9b answered 31 of 36 held-out questions; with the passthrough baseline, 17 of 36. The designed tools did better.** The baseline offers the portal's API as one tool, described with the same care. [What this shows, and what it does not](#does-it-help) is below.
 
-**Status: in development.** The server runs and its tools are tested, but there is no release yet.
+**Status: working, not yet released.** It is installed from this repository, as shown next.
 
 ## Quick start
 
@@ -17,7 +17,7 @@ It needs [uv](https://docs.astral.sh/uv/) and Git. uv fetches Python 3.12 or lat
 uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp --version
 ```
 
-This builds the server and prints its version. Run it once before you set up a client: the first start takes longer than some clients wait.
+This builds the server and prints its version. Run it once before you set up a client: the first start can take longer than a client waits.
 
 Then give it to an MCP client, which starts the server by itself. In Claude Code:
 
@@ -25,7 +25,7 @@ Then give it to an MCP client, which starts the server by itself. In Claude Code
 claude mcp add ckan-reader -- uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp
 ```
 
-Ask something like *How many drinking water sources in Toronto's parks are open?* Two clients were checked, Claude Code and VS Code with GitHub Copilot; [Clients](docs/clients.md) has the versions and dates, and how to set each one up. [The demo](docs/demo.md) goes from here to an answer you can check, in two minutes.
+Ask something like *How many drinking water sources in Toronto's parks are open?* Two clients were checked, Claude Code and VS Code with GitHub Copilot; [Clients](docs/clients.md) has the versions and dates, and how to set each one up. [The demo](docs/demo.md) goes from here to an answer you can check.
 
 The server supports revision 2026-07-28 of the protocol, and clients that still open with `initialize`, up to revision 2025-11-25.
 
@@ -63,7 +63,7 @@ The difference is 14 questions, with a 95% interval from 6 to 21 (p = 0.003). Th
 
 Most of the difference comes from finding a row, counting and calculating, and calculating favours the five tools by construction. In the other three kinds of question the two were within one question of each other, and with questions that take two steps both did badly: 3 of 6 answered, against 2.
 
-This is one 9-billion-parameter model on one laptop, with a recorded copy of one portal. The questions and the tools have the same author. Language models proposed the questions and reviewed them; no person has. A result shows at most 4,000 characters, which often cut the raw answers of the baseline.
+This is one 9-billion-parameter model on one laptop, with a recorded copy of one portal. The questions and the tools were made in the same project. Language models proposed the questions and reviewed them; no person has. A result shows at most 4,000 characters, which often cut the raw answers of the baseline.
 
 [How the tools are evaluated](docs/evaluation.md) has the method, the limits and the runs before this one, and [the report](eval/reports/held-out.md) every question. The report is made from the recorded attempts, without a model:
 
