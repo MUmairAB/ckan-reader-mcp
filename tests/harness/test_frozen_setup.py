@@ -2,7 +2,7 @@
 
 A change of a tool, the baseline, a prompt or a setting fails here until the
 page is changed too, and then the development questions have to be run again.
-The question files are not covered: a person's review may still correct them.
+The question files are not covered: the review could still correct them.
 """
 
 import anyio

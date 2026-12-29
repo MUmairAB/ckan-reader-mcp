@@ -1,6 +1,8 @@
 # How the tools are evaluated
 
-The question is whether a model answers questions about open data better with this server's five tools than with the portal's API offered as one tool. This page says how that is measured. **There is no result yet.** One model has been run on the [development questions](#development-runs), and a second has been tried on six of them. The tools, the baseline, the prompts and the settings are now [frozen](#what-is-frozen). The held-out questions have not been run.
+The question is whether a model answers questions about open data better with this server's five tools than with the portal's API offered as one tool. This page says how that was measured, and what came out for one model.
+
+With the designed tools, qwen3.5:9b answered 31 of 36 questions; with the passthrough baseline, 17 of 36. The designed tools did better. These are the held-out questions, asked once with a setup that had been [frozen](#what-was-frozen) before. [The result](#the-result) says how sure this is and what it does not show.
 
 ## What is compared
 
@@ -50,6 +52,32 @@ The report is made from these files and comes out the same every time. It shows 
 
 Three questions share each dataset and can succeed or fail together, so the report works out the interval and a test a second time with the dataset as the unit. It says that one side did better, without adding that this can be chance, only if both intervals leave out 0 and both p-values are below 0.05. This rule was set after the development runs and before any held-out question was run. It refuses a run that is not complete, a pilot, a second run of the same condition, and conditions that were not run with the same settings on the same code. It can only refuse what it is given; the `run` command does not start the same run twice in one directory.
 
+## The result
+
+`qwen3.5:9b` was asked the 36 held-out questions on 29 December 2026, three times under each condition. [The report](../eval/reports/held-out.md) has every question, category and setting.
+
+| Condition | Answered | Correct in repeat 1, 2, 3 | Answered, lenient score |
+| --- | ---: | ---: | ---: |
+| Designed tools | 31 of 36 | 32, 31, 32 | 33 |
+| Passthrough baseline | 17 of 36 | 16, 18, 21 | 19 |
+| No tools | 1 of 36 | 0, 1, 1 | 3 |
+
+The difference is 14 questions, with a 95% interval from 6 to 21 (p = 0.003 in the exact paired test). With the 12 datasets as the units it is from 7 to 20 (p = 0.008). So by the rule above the designed tools did better, and chance is an unlikely reason.
+
+Where the difference comes from:
+
+- **The baseline ran out of calls.** That ended 35 of its 53 failed attempts, against 7 of 13 with the designed tools. An attempt with the baseline took 5.6 calls on average, of which 0.9 failed, and the tools returned 12,493 characters. With the designed tools it was 4.5 calls, of which 3 failed in all 108 attempts together, and 6,292 characters.
+- **Counting, calculating and finding a row gained most.** The designed tools answered all 18 of these questions and the baseline 6. In looking up a dataset the two were level, with 5 of 6 each.
+
+What it does not show:
+
+- **The designed tools are not better at everything.** They answered only 3 of 6 questions that take two steps, against 2 with the baseline. Three questions were answered only with the baseline, and with the designed tools none of the nine attempts at these was correct.
+- **It is one small model on one machine, with one recorded portal.** Another model can gain more or less. A larger one may need the designed tools less.
+- **No person has reviewed the questions or their answers.** Language models proposed and reviewed them, and the tools have the same author as the questions.
+- **Questions that ask for a calculation favour the designed tools by construction,** because one of the five tools calculates over a whole table and the baseline has no action that does. Without them the count is 25 of 30 against 15, with an interval from 3 to 17 (p = 0.02, and 0.03 with the datasets as the units). This was worked out after the run.
+- **Two attempts of the baseline ended in a call that Ollama could not read.** They count as failed. Had both been correct, the baseline would have answered 19 questions, and the difference would still be 12 (p = 0.008, and 0.02 with the datasets as the units).
+- **The run was not made in one go.** It was stopped by hand after an hour, with the designed tools finished and 44 of 108 attempts of the baseline made, and went on eleven hours later with the same setup. One attempt of the baseline was cut off and made again. It failed the second time, and its question was answered correctly in one of three attempts, so this may have cost the baseline one question. Counting that one and the two unreadable calls as correct gives 19 as well.
+
 ## Development runs
 
 `qwen3.5:9b` (Ollama's MLX build with `nvfp4` weights, thinking off) was asked all 18 development questions three times with each set of tools. A question counts as answered if at least two of the three answers are correct. After a run the failed attempts are read, and both sets of tools may be changed before the next one. There were three such rounds; in the first, only the baseline was changed. The third also asked the questions without tools. The run with 12 calls was not one of them: it checked a setting. Dates are in UTC, as in the reports.
@@ -82,7 +110,7 @@ What the runs decided:
 
 `gemma4:12b` was tried on six of the questions, once with each setting. The designed tools gave 4 correct answers of 6 with thinking on and with it off, and the baseline, still with its earlier description, 2 and 2. Five of these 24 attempts ended because Ollama could not read the call that the model wrote. The model was asked 30 more times at those five places, and its raw text was kept: Ollama refused 20 calls. In 17 of them the call was clear, but a filter named a column with a space, `Decision Body`, which Ollama cannot read in the form this model writes; the other three were written wrongly. So with this version of Ollama, runs of `gemma4:12b` would measure its reading of calls as well.
 
-This shows where the work stands and is not the result of the evaluation. No person has reviewed the questions, and it is one model on one machine. Nine more things limit what it says:
+These runs show how the work went and are not the result of the evaluation. No person has reviewed the questions, and it is one model on one machine. Nine more things limit what it says:
 
 - **Until round 3 the baseline was told less than it should have been.** After the first four runs a review of the code found that the description of `ckan_api` was wrong about one kind of search: it did not say that the portal ignores common words such as "no" or "other". It also did not name the setting `language: "simple"`, without which a search in whole rows misses about a third of the words, although the five tools send it with every search. And it did not say that numbers in a text column sort as text, or that the total is lost when an answer is cut. The description was corrected before round 3, and each of its statements about searching, sorting and counting is tested against the recorded portal. The baseline did not answer more questions with it. The model set `language: "simple"` in only 1 of its 10 searches for words in rows.
 - **Some calls of the baseline could not be read at all.** Ollama refused a call, which ends the attempt, once in round 1, three times with 12 calls and six times in round 3, and never in the 270 attempts with the designed tools. Such attempts count as failed. A host that repairs these calls could give the baseline more: had all six attempts of round 3 been correct, it would have answered 13 questions and not 10, and the difference could be chance (p = 0.06).
@@ -98,19 +126,19 @@ This shows where the work stands and is not the result of the evaluation. No per
 - **Some calls failed on their form.** In the first run `action` was missing or misplaced in three attempts, and the model got only the SDK's plain message about a missing field; two of them failed. In round 1 the model wrote `action` inside `params` in two attempts, 15 times in all, and was told each time where it belongs. It never corrected itself, and both failed. Such calls are carried out since round 2.
 - **Three of the runs were interrupted.** In the first run the machine ran out of memory three times during one attempt with the baseline, which was made again. A first try of round 1 ended after 97 of 108 attempts, when the machine crashed and came back with a newer Ollama. The round was run again from the beginning, and only the new run counts; the 97 attempts had 49 of 54 correct with the designed tools and 24 of 43 with the baseline. The new run was stopped five times to leave memory to other programs, during two attempts with the designed tools, which were then made again. Long attempts are stopped more often and also fail more often, so up to two of the 51 correct attempts may be owed to this. No question's result is, because the other two attempts at it were correct. The run with 12 calls was stopped four times when memory ran low, each time during an attempt with the baseline. Two of the four were correct when made again, and one of them decided its question, so the baseline's 11 may owe one question to this. The records of these runs count only starts within one command, so the reports show none of this; later records count every start. Round 3 ran without an interruption.
 
-## What is frozen
+## What was frozen
 
-The held-out questions will be run with exactly this, once:
+The held-out questions were run with exactly this, once for each condition:
 
 ```
 uv run python -m scripts.held_out_run designed
 ```
 
-This command takes no option but the condition. It compares the installed model, the version of Ollama, every setting, the prompts, the tools and the recorded portal with round 3, and the code with this table, and starts only if all are the same; `--check` only compares. A test also fails when the code, the prompts, the tools or a default setting no longer agree with the table.
+This command takes no option but the condition and does not start a finished run again. It compares the installed model, the version of Ollama, every setting, the prompts, the tools and the recorded portal with round 3, and the code with this table, and starts only if all are the same; `--check` only compares. A test also fails when the code, the prompts, the tools or a default setting no longer agree with the table.
 
-The question files are not part of it, because the review could still correct them. If it corrects a development question, the development runs it affects are made again. The records of the held-out run will name a later commit than the table, the one that holds the reviewed questions; the hash of the code stays the same.
+The question files are not part of it, because the review could still correct them. It corrected no development question. The records of the held-out run name a later commit than the table, `280f3b4`, the one that holds the reviewed questions.
 
-Since round 3 the code that a run uses has changed in one respect: it tells a review by a model from one by a person, and accepts either. The hash of the code is the one after that change. The prompts, the tools, the settings and the scoring are those of round 3.
+Between round 3 and the held-out run the code that a run uses changed in one respect: it tells a review by a model from one by a person, and accepts either. The hash of the code is the one after that change. The prompts, the tools, the settings and the scoring are those of round 3.
 
 | What | Frozen value |
 |---|---|

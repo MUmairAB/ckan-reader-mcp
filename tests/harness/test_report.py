@@ -182,7 +182,7 @@ def test_withdrawn_questions_are_listed(runs: Runs) -> None:
     ("split", "stated"),
     [
         ("development", "It is not a result."),
-        ("held_out", "These questions played no part in the design of the tools."),
+        ("held_out", "The tools, the baseline and the prompt were not adjusted on these"),
         ("reserve", "These questions were kept back"),
     ],
 )

@@ -38,7 +38,8 @@ CONDITION_NAMES = {
 STANDING = {
     "development": "The tools, the baseline and the prompt are adjusted on these questions, so "
     "this page shows how that work stands. It is not a result.",
-    "held_out": "These questions played no part in the design of the tools.",
+    "held_out": "The tools, the baseline and the prompt were not adjusted on these questions. "
+    "The questions and the tools have the same author.",
     "reserve": "These questions were kept back for a run after a change to the tools.",
 }
 NOT_KNOWN = "not reported"

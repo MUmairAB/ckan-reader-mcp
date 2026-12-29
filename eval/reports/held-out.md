@@ -1,6 +1,6 @@
 # Evaluation on the held-out questions
 
-Written by `eval/harness/report.py` from the run records. These questions played no part in the design of the tools.
+Written by `eval/harness/report.py` from the run records. The tools, the baseline and the prompt were not adjusted on these questions. The questions and the tools have the same author.
 
 A local model tries to answer 36 questions from a recorded copy of the City of Toronto Open Data portal: with this project's five tools, and with a baseline that offers the portal's API as one tool. Everything else is the same. It is also asked without any tools, to answer from memory. That shows whether the questions need the data. Each question is asked 3 times and counts as answered if at least 2 answers are correct. [The rubric](../questions/rubric.md) says which answers are, and what the reasons for a failure mean. The lenient score also accepts the right value anywhere in the final message.
 
