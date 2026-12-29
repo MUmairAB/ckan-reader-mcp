@@ -136,7 +136,8 @@ def test_the_settings_are_stated(runs: Runs) -> None:
         "Q4_K_M",
     ):
         assert value in text
-    assert "A person had reviewed 0 of the 18 when they were run" in text
+    reviewed = f"A person had reviewed {settings.questions_reviewed} of the 18 when they were run"
+    assert reviewed in text
 
 
 @pytest.mark.parametrize(

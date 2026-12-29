@@ -28,6 +28,7 @@ from tests.harness.fake_ollama import MODEL, FakeOllama, run_command
 from tests.support.recorded_answers import PROJECT_ROOT, SNAPSHOT_DIRECTORY
 
 DEVELOPMENT = load_questions("development")
+FIRST, SECOND = DEVELOPMENT[0], DEVELOPMENT[1]
 COMMIT = "c0" * 20
 
 
@@ -84,7 +85,7 @@ def test_the_settings_name_what_was_measured(ollama: FakeOllama, tmp_path: Path)
     assert settings.model_settings.thinks is None
     assert (settings.code_commit, settings.machine) == (COMMIT, "A test machine")
     assert (settings.call_limit, settings.characters_per_result) == (8, 4_000)
-    assert settings.questions_reviewed == 0
+    assert settings.questions_reviewed == (FIRST.provenance == "human_reviewed")
     assert settings.questions == ("dev-01",)
     assert all(body["options"]["num_ctx"] == 9_000 for body in ollama.chats)
 
@@ -348,16 +349,20 @@ def test_time_spent_on_a_failed_try_is_not_counted() -> None:
 
 @pytest.mark.parametrize("split", ["held_out", "reserve"])
 def test_questions_nobody_has_reviewed_are_not_run(
-    ollama: FakeOllama, tmp_path: Path, capsys: pytest.CaptureFixture[str], split: str
+    ollama: FakeOllama,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    split: str,
 ) -> None:
+    # Whatever a person has decided by now, the record of it is empty here.
+    monkeypatch.setattr(run, "load_record", ReviewRecord)
+
     assert run.main(command(tmp_path, "--split", split)) == 1
 
     assert "after a person has reviewed them" in capsys.readouterr().err
     assert ollama.chats == []
     assert not (tmp_path / "run.jsonl").exists()
-
-
-FIRST, SECOND = DEVELOPMENT[0], DEVELOPMENT[1]
 
 
 def as_reviewed(monkeypatch: pytest.MonkeyPatch, changed: dict[str, Question]) -> None:

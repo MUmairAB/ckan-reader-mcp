@@ -46,8 +46,13 @@ def test_only_development_questions_have_a_caller(condition: str) -> None:
 
 @each_condition
 def test_the_committed_result_is_what_the_callers_reach(condition: str) -> None:
-    committed = RESULTS / f"{condition}-ceiling-development.json"
-    assert committed.read_bytes() == result_file(condition, SNAPSHOT_DIRECTORY)
+    committed = json.loads((RESULTS / f"{condition}-ceiling-development.json").read_bytes())
+    reached = json.loads(result_file(condition, SNAPSHOT_DIRECTORY))
+
+    asked, now = (content.pop("question_set_sha256") for content in (committed, reached))
+    assert committed == reached
+    # A person's review marks the questions, which changes the hash of their file and no result.
+    assert asked == now or any(each.provenance == "human_reviewed" for each in DEVELOPMENT)
 
 
 def names_used(params: dict[str, Any]) -> Iterator[str]:
