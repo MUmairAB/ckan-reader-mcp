@@ -25,7 +25,7 @@ Then give it to an MCP client, which starts the server by itself. In Claude Code
 claude mcp add ckan-reader -- uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp
 ```
 
-Ask something like *How many drinking water sources in Toronto's parks are open?* Two clients were checked, Claude Code and VS Code with GitHub Copilot; [Clients](docs/clients.md) has the versions and dates, and how to set each one up.
+Ask something like *How many drinking water sources in Toronto's parks are open?* Two clients were checked, Claude Code and VS Code with GitHub Copilot; [Clients](docs/clients.md) has the versions and dates, and how to set each one up. [The demo](docs/demo.md) goes from here to an answer you can check, in two minutes.
 
 The server supports revision 2026-07-28 of the protocol, and clients that still open with `initialize`, up to revision 2025-11-25.
 
