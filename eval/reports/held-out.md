@@ -12,7 +12,7 @@ A local model tries to answer 36 questions from a recorded copy of the City of T
 | Passthrough baseline | 17 of 36 | 16, 18, 21 | 19 |
 | No tools | 1 of 36 | 0, 1, 1 | 3 |
 
-With the designed tools, qwen3.5:9b answered 31 of 36 questions; with the passthrough baseline, 17 of 36. The designed tools did better.
+With the designed tools, qwen3.5:9b answered 31 of 36 held-out questions; with the passthrough baseline, 17 of 36. The designed tools did better.
 
 The difference is +14 questions, with a 95% interval from +6 to +21 (paired bootstrap over questions, 10,000 resamples). 17 questions were answered only with the designed tools and 3 only with the baseline; the exact paired test gives p = 0.003.
 

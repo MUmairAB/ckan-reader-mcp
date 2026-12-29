@@ -187,6 +187,11 @@ def differences_by_dataset(first: Mapping[str, bool], second: Mapping[str, bool]
     return list(within.values())
 
 
+def split_name(split: str) -> str:
+    """Return the name of a split as a reader sees it."""
+    return split.replace("_", "-")
+
+
 def difference_text(model: str, runs: Runs) -> str:
     """Say what the difference between the two sets of tools is, and how sure it is."""
     designed, baseline = answered(runs[DESIGNED]), answered(runs[BASELINE])
@@ -202,7 +207,8 @@ def difference_text(model: str, runs: Runs) -> str:
     only_baseline = sum(second and not first for first, second in pairs)
     return (
         f"With the designed tools, {model} answered {sum(designed.values())} of {len(pairs)} "
-        f"questions; with the passthrough baseline, {sum(baseline.values())} of {len(pairs)}. "
+        f"{split_name(runs[DESIGNED].settings.split)} questions; with the passthrough baseline, "
+        f"{sum(baseline.values())} of {len(pairs)}. "
         f"{said}\n\n"
         f"The difference is {signed(difference)} questions, with a 95% interval from "
         f"{signed(low)} to {signed(high)} (paired bootstrap over questions, {RESAMPLES:,} "
@@ -386,7 +392,7 @@ def report(runs: Iterable[tuple[str, Run]]) -> str:
     models = grouped_runs(runs)
     settings = next(iter(models.values()))[DESIGNED].settings
     asked = len(settings.questions)
-    split = settings.split.replace("_", "-")
+    split = split_name(settings.split)
     withdrawn = [f"- {name}: {reason}" for name, reason in settings.withdrawn.items()]
     # One run of each condition; in what it was given, every model's is the same.
     conditions = _in_order(

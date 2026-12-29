@@ -5,7 +5,7 @@
 
 A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for CKAN open-data portals. It gives an AI assistant three steps for answering a question from a portal: find a dataset, inspect it, query its rows. The City of Toronto's and the Government of Canada's portals are built in, and neither needs a key.
 
-**With the designed tools, qwen3.5:9b answered 31 of 36 questions; with the passthrough baseline, 17 of 36. The designed tools did better.** The baseline offers the portal's API as one tool, described with the same care. [What this shows, and what it does not](#does-it-help) is below.
+**With the designed tools, qwen3.5:9b answered 31 of 36 held-out questions; with the passthrough baseline, 17 of 36. The designed tools did better.** The baseline offers the portal's API as one tool, described with the same care. [What this shows, and what it does not](#does-it-help) is below.
 
 **Status: in development.** The server runs and its tools are tested, but there is no release yet.
 
@@ -25,7 +25,9 @@ Then give it to an MCP client, which starts the server by itself. In Claude Code
 claude mcp add ckan-reader -- uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp
 ```
 
-Ask something like *How many drinking water sources in Toronto's parks are open?* [Clients](docs/clients.md) shows how to set up the two that were checked, Claude Code and VS Code with GitHub Copilot, with versions and dates.
+Ask something like *How many drinking water sources in Toronto's parks are open?* Two clients were checked, Claude Code and VS Code with GitHub Copilot; [Clients](docs/clients.md) has the versions and dates, and how to set each one up.
+
+The server supports revision 2026-07-28 of the protocol, and clients that still open with `initialize`, up to revision 2025-11-25.
 
 | Option | |
 |---|---|
@@ -43,7 +45,7 @@ Ask something like *How many drinking water sources in Toronto's parks are open?
 | `query_table` | reads or counts the rows that match filters or words |
 | `aggregate_table` | calculates a count, sum, average, minimum or maximum over all matching rows, for the whole table or per group |
 
-Asked how many drinking water sources in Toronto's parks are open, a model can search for the dataset, read its record, and look at the table. The column `Status` holds 0, 1 or 2, and only the publisher's remark beside it says that 1 means open. So it counts the rows with that value: 30 of 802 in the copy recorded on 20 December 2026. The result names the dataset's page, its licence and the time it was read.
+Asked how many drinking water sources in Toronto's parks are open, a model can search for the dataset, read its record, and look at the table. The column `Status` holds a number, and only the publisher's remark beside it says that 1 means open. So it counts the rows with that value: 30 of 802 in the copy recorded on 20 December 2026. The result names the dataset's page, its licence and the time it was read.
 
 No tool changes anything on a portal. A result is at most 4,000 characters. It says so when a list in it is not complete, and a text that was cut ends in `…`. [The tool reference](docs/tools.md) has every parameter, with an example of each call and its result.
 
@@ -57,7 +59,7 @@ A local model was asked 36 questions about Toronto's open data, three times each
 | Passthrough baseline | 17 of 36 |
 | No tools | 1 of 36 |
 
-The difference is 14 questions, with a 95% interval from 6 to 21 (p = 0.003). The tools were not adjusted on these questions.
+The difference is 14 questions, with a 95% interval from 6 to 21 (p = 0.003). The questions were held out: the tools were not adjusted on them.
 
 Most of the difference comes from finding a row, counting and calculating, and calculating favours the five tools by construction. In the other three kinds of question the two were within one question of each other, and with questions that take two steps both did badly: 3 of 6 answered, against 2.
 

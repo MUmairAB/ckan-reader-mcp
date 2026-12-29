@@ -72,7 +72,7 @@ def test_the_figures_are_those_of_the_runs(runs: Runs) -> None:
     assert "| Passthrough baseline | 16 of 18 | 15, 16, 17 | 16 |" in text
     assert "| No tools | 0 of 18 | 0, 0, 0 | 0 |" in text
     assert (
-        f"With the designed tools, {MODEL} answered 18 of 18 questions; "
+        f"With the designed tools, {MODEL} answered 18 of 18 development questions; "
         "with the passthrough baseline, 16 of 18."
     ) in text
     assert "The difference is +2 questions, with a 95% interval from 0 to +5" in text
@@ -305,7 +305,8 @@ def test_a_defeat_is_said_as_plainly_as_a_win(runs: Runs) -> None:
 
     text = page(swapped)
 
-    assert "answered 16 of 18 questions; with the passthrough baseline, 18 of 18." in text
+    assert "answered 16 of 18 development questions; with the passthrough" in text
+    assert "with the passthrough baseline, 18 of 18." in text
     assert "**The baseline did better, but this can be chance.**" in text
     assert "The difference is -2 questions, with a 95% interval from -5 to 0" in text
 

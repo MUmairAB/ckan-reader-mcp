@@ -2,7 +2,7 @@
 
 The question is whether a model answers questions about open data better with this server's five tools than with the portal's API offered as one tool. This page says how that was measured, and what came out for one model.
 
-With the designed tools, qwen3.5:9b answered 31 of 36 questions; with the passthrough baseline, 17 of 36. The designed tools did better. These are the held-out questions, asked once with a setup that had been [frozen](#what-was-frozen) before. [The result](#the-result) says how sure this is and what it does not show.
+With the designed tools, qwen3.5:9b answered 31 of 36 held-out questions; with the passthrough baseline, 17 of 36. The designed tools did better. These are the held-out questions, asked once with a setup that had been [frozen](#what-was-frozen) before. [The result](#the-result) says how sure this is and what it does not show.
 
 ## What is compared
 
