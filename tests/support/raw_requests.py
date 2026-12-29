@@ -35,6 +35,15 @@ DISCOVER_REQUEST: dict[str, Any] = {
         }
     },
 }
+# A current client's request for a stream of notices, which stays open until one side ends it.
+LISTEN_REQUEST: tuple[dict[str, str], dict[str, Any]] = (
+    {"MCP-Protocol-Version": CURRENT_REVISION, "Mcp-Method": "subscriptions/listen"},
+    DISCOVER_REQUEST
+    | {
+        "method": "subscriptions/listen",
+        "params": DISCOVER_REQUEST["params"] | {"notifications": {"toolsListChanged": True}},
+    },
+)
 ACCEPT_HEADERS = {"Accept": "application/json, text/event-stream"}
 # The opening HTTP request of each generation: extra headers and body.
 OPENING_REQUESTS: dict[str, tuple[dict[str, str], dict[str, Any]]] = {

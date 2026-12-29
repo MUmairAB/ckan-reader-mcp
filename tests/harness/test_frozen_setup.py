@@ -1,9 +1,12 @@
-"""What the held-out questions are run with is what the page says was frozen.
+"""What the held-out questions were run with is what the page says, and still is.
 
-A change of a tool, the baseline, a prompt or a setting fails here until the
-page is changed too, and then the development questions have to be run again.
-The question files are not covered: the review could still correct them.
+A change of a tool, the baseline, a prompt or a setting fails here, because the
+published result would no longer describe the server. It needs a new measurement
+first. The question files are not covered: the review could still correct them.
 """
+
+import os
+import subprocess
 
 import anyio
 import pytest
@@ -13,7 +16,8 @@ from eval.harness.agent import CALL_LIMIT, RESULT_CHARACTERS
 from eval.harness.conditions import CONDITIONS, prompt_for, tools_sha256
 from eval.harness.ollama import ModelSettings
 from eval.harness.scoring import REPEATS
-from scripts.held_out_run import code_sha256, frozen_settings, measured_code
+from scripts.held_out_run import COMMAND_LINE, code_sha256, frozen_settings, measured_code
+from tests.support.offline import child_command
 from tests.support.recorded_answers import PROJECT_ROOT, SNAPSHOT_DIRECTORY, toronto_portal
 
 PAGE = (PROJECT_ROOT / "docs" / "evaluation.md").read_text(encoding="utf-8")
@@ -21,7 +25,7 @@ FROZEN_RUN = {condition: frozen_settings(condition) for condition in CONDITIONS}
 
 
 def test_the_code_is_the_frozen_one() -> None:
-    assert f"| Code | `{code_sha256()}` |" in PAGE
+    assert f"| Code without the command line | `{code_sha256()}` |" in PAGE
 
 
 def test_the_code_is_what_a_run_uses_and_nothing_else() -> None:
@@ -34,7 +38,26 @@ def test_the_code_is_what_a_run_uses_and_nothing_else() -> None:
         "eval/harness/system_prompt.md",
     } <= names
     assert not names & {"eval/harness/report.py", "eval/harness/review_packet.html"}
+    assert not names & COMMAND_LINE
     assert not [name for name in names if name.startswith(("eval/questions", "eval/snapshot"))]
+
+
+def test_a_run_loads_nothing_of_the_command_line() -> None:
+    """So that leaving these files out of the hash hides no change of what was measured."""
+    loading = subprocess.run(
+        child_command("eval.harness.run", "--help"),
+        env=os.environ | {"PYTHONPROFILEIMPORTTIME": "1"},
+        capture_output=True,
+        encoding="utf-8",
+        cwd=PROJECT_ROOT,
+        check=True,
+    )
+    loaded = {line.split("|")[-1].strip() for line in loading.stderr.splitlines()}
+
+    assert {"ckan_reader_mcp.server", "ckan_reader_mcp.tables"} <= loaded
+    for name in COMMAND_LINE:
+        assert (PROJECT_ROOT / name).is_file()
+        assert name.removeprefix("src/").removesuffix(".py").replace("/", ".") not in loaded
 
 
 @pytest.mark.parametrize("condition", CONDITIONS)

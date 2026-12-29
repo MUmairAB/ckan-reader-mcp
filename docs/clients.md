@@ -77,6 +77,6 @@ Over HTTP, start the server first, as for Claude Code, and leave it running:
 }
 ```
 
-Then ask in the chat view, in agent mode. When you are done, close the folder in VS Code before you stop the server: as long as VS Code is connected, Ctrl-C does not end it.
+Then ask in the chat view, in agent mode.
 
 Three things come from VS Code's documentation, read on 29 December 2026, and were not tried here. The command `MCP: List Servers` shows whether the server runs, and its output. The same settings in `~/.copilot/mcp-config.json` hold for every folder. The older file `.vscode/mcp.json`, which has `servers` in place of `mcpServers`, is to be removed in February 2027.

@@ -38,8 +38,6 @@ DEFAULT_HTTP_PORT = 8000
 HIGHEST_PORT = 65535
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 EXIT_USAGE = 2
-# What a shell reports for a command stopped with Ctrl-C.
-EXIT_INTERRUPTED = 130
 
 
 def parse_port(text: str) -> int:
@@ -134,11 +132,7 @@ def http_address(host: str, port: int) -> str:
 
 
 class _AnnouncedServer(uvicorn.Server):
-    """A web server that says where it is once it is up.
-
-    By then it takes connections, and Ctrl-C reaches it. An interrupt that
-    came before uvicorn handles signals would end the process with a traceback.
-    """
+    """A web server that says where it is once it takes connections, and leaves signals alone."""
 
     def __init__(self, config: uvicorn.Config, address: str) -> None:
         super().__init__(config)
@@ -147,6 +141,15 @@ class _AnnouncedServer(uvicorn.Server):
     async def startup(self, sockets: list[socket.socket] | None = None) -> None:
         await super().startup(sockets)
         print(f"ckan-reader-mcp: serving on {self._address}", file=sys.stderr, flush=True)
+
+    @contextmanager
+    def capture_signals(self) -> Generator[None]:
+        """Do not wait for open requests when the process is told to stop.
+
+        uvicorn would, and a client may hold a stream open for as long as it
+        runs. Nothing is lost by ending at once: this server only reads.
+        """
+        yield
 
 
 async def serve_http(app: Starlette, host: str, port: int) -> None:
@@ -175,9 +178,10 @@ async def serve(
 def ended_by_interrupt() -> Generator[None]:
     """Let Ctrl-C end the process at once instead of raising `KeyboardInterrupt`.
 
-    The SDK reads standard input in a thread that cannot be interrupted. After
-    an exception the process would wait for the client to close the input. An
-    interrupt that the process was started to ignore stays ignored.
+    Over stdio, the SDK reads standard input in a thread that cannot be
+    interrupted, so after an exception the process would wait for the client to
+    close the input. Over HTTP, the exception would be logged for every open
+    request. An interrupt that the process was started to ignore stays ignored.
     """
     if signal.getsignal(signal.SIGINT) is not signal.default_int_handler:
         yield
@@ -206,10 +210,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (PortalConfigurationError, SnapshotError) as error:
         parser.error(str(error))
     configure_logging(arguments.log_level)
-    try:
-        # Over HTTP, uvicorn ends its open requests first and then raises the interrupt.
-        with ended_by_interrupt() if arguments.transport == "stdio" else nullcontext():
-            anyio.run(serve, opening, arguments.transport, host, port)
-    except KeyboardInterrupt:
-        return EXIT_INTERRUPTED
+    with ended_by_interrupt():
+        anyio.run(serve, opening, arguments.transport, host, port)
     return 0

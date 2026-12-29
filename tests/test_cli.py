@@ -17,7 +17,6 @@ from starlette.applications import Starlette
 from ckan_reader_mcp import __version__, cli
 from ckan_reader_mcp.cli import (
     DEFAULT_HTTP_PORT,
-    EXIT_INTERRUPTED,
     EXIT_USAGE,
     http_address,
     main,
@@ -109,35 +108,26 @@ def test_http_settings_without_the_http_transport_are_a_usage_error(
     assert "apply only with --transport http" in capsys.readouterr().err
 
 
-def test_an_interrupt_over_http_ends_the_command_without_a_traceback(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    async def interrupt(*_args: Any) -> None:
-        raise KeyboardInterrupt
-
-    monkeypatch.setattr(cli, "serve_http", interrupt)
-
-    assert main(["--transport", "http"]) == EXIT_INTERRUPTED
-    assert capsys.readouterr().err == ""
-
-
+@pytest.mark.parametrize("arguments", [[], ["--transport", "http", "--port", "0"]])
 @pytest.mark.parametrize(
     ("before", "while_serving"),
     [(signal.default_int_handler, signal.SIG_DFL), (signal.SIG_IGN, signal.SIG_IGN)],
 )
-def test_over_stdio_an_interrupt_is_left_to_the_system_while_serving(
-    monkeypatch: pytest.MonkeyPatch, before: Any, while_serving: Any
+def test_an_interrupt_is_left_to_the_system_while_serving(
+    monkeypatch: pytest.MonkeyPatch, arguments: list[str], before: Any, while_serving: Any
 ) -> None:
     """That it then ends the process is tested with a real one, in `test_interrupt.py`."""
     seen: list[Any] = []
 
-    async def note(_server: MCPServer) -> None:
+    async def note(_server: MCPServer | uvicorn.Server) -> None:
         seen.append(signal.getsignal(signal.SIGINT))
 
     monkeypatch.setattr(MCPServer, "run_stdio_async", note)
+    # What uvicorn does once it is up, until the process is stopped.
+    monkeypatch.setattr(uvicorn.Server, "main_loop", note)
     of_the_test_run = signal.signal(signal.SIGINT, before)
     try:
-        assert main([]) == 0
+        assert main(arguments) == 0
         seen.append(signal.getsignal(signal.SIGINT))
     finally:
         signal.signal(signal.SIGINT, of_the_test_run)
@@ -182,7 +172,6 @@ def test_announced_address_is_one_a_client_can_use(host: str, address: str) -> N
 
 def test_the_server_is_up_when_it_announces_its_address(monkeypatch: pytest.MonkeyPatch) -> None:
     announced: list[str] = []
-    handlers: list[Any] = []
 
     class ClientAtOnce(io.StringIO):
         """What a client may do as soon as it reads the address."""
@@ -190,7 +179,6 @@ def test_the_server_is_up_when_it_announces_its_address(monkeypatch: pytest.Monk
         def write(self, text: str) -> int:
             if "serving on" in text:
                 announced.append(text)
-                handlers.append(signal.getsignal(signal.SIGINT))
                 port = urlsplit(text.split()[-1]).port
                 socket.create_connection(("127.0.0.1", port), CONNECT_TIMEOUT_SECONDS).close()
             return len(text)
@@ -205,8 +193,6 @@ def test_the_server_is_up_when_it_announces_its_address(monkeypatch: pytest.Monk
 
     assert len(announced) == 1
     assert announced[0].startswith("ckan-reader-mcp: serving on http://127.0.0.1:")
-    (handler,) = handlers
-    assert getattr(handler, "__func__", None) is uvicorn.Server.handle_exit
 
 
 def test_a_server_that_does_not_start_announces_nothing(

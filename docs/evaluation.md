@@ -148,11 +148,14 @@ The question files are not part of it, because the review could still correct th
 
 Between round 3 and the held-out run the code that a run uses changed in one respect, in `e60a191`: it tells a review by a model from one by a person, and accepts either. The table gives the hash of the code before and after that change. The prompts, the tools, the settings and the scoring are those of round 3.
 
+Since the held-out run only the command line has changed: Ctrl-C now ends the server over HTTP while a client is connected. A run does not load the command line, because it builds the server itself. The third hash leaves it out. It was the same at `280f3b4`, and a test compares it with today's code.
+
 | What | Frozen value |
 |---|---|
 | Commit | `28d9ad31234a2e28c9a0d393473838e32f04da54` |
 | Code at that commit | `31f7285671b93662d21da512544fa70e8d156fa2a6921f359f7ca70ac8650ba9` |
 | Code | `dfe4502f9dcb5cb763e198d99fe6c4d8fa45d81c76a8b39e6a63332cfdf4ce4c` |
+| Code without the command line | `668ea978b878cc62d94ce28614291d9ee33b2735873fc41c54d3d13f39601ede` |
 | Tool listing, designed tools | `da34e9131a725fd8ac25a87018483adfeb33e578a4e6cca40fa1aa37dd562ae4` |
 | Tool listing, passthrough baseline | `735b1cc373b9d5f7ff1274770bcb4093808d7ba838ab8c6db48e18990dbb71ba` |
 | System prompt with either set of tools | `a078a4d9032b4c958b45333ed188cb22bbb4bfb6414134007d15d2b6d366a85d` |
@@ -166,4 +169,4 @@ Between round 3 and the held-out run the code that a run uses changed in one res
 | Longest reply | 4,096 tokens |
 | Repeats | 3, with seeds 1 to 3 |
 
-All hashes are SHA-256. The one named "Code" covers `src`, `uv.lock` and the part of `eval/harness` that a run uses; `tests/harness/test_frozen_setup.py` shows how it is made. The rule for calling one side better is in [The report](#the-report) and is frozen as well.
+All hashes are SHA-256. The ones named "Code" cover `src`, `uv.lock` and the part of `eval/harness` that a run uses; `scripts/held_out_run.py` makes them. The rule for calling one side better is in [The report](#the-report) and is frozen as well.
