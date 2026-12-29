@@ -62,7 +62,7 @@ from eval.questions.references.reading import (
 )
 
 TEMPLATE = Path(__file__).with_name("review_packet.html")
-# The held-out questions come first: the measurement waits for them.
+# The held-out questions come first: they are not run without a review.
 ORDER: tuple[Split, ...] = ("held_out", "development", "reserve")
 SPLIT_NAMES = {"held_out": "Held out", "development": "Development", "reserve": "Reserve"}
 MOST_ROWS = 60

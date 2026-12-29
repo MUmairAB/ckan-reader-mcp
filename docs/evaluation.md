@@ -69,21 +69,22 @@ Three questions share each dataset and can succeed or fail together, so the repo
 | Passthrough baseline | 17 of 36 | 16, 18, 21 | 19 |
 | No tools | 1 of 36 | 0, 1, 1 | 3 |
 
-The difference is 14 questions, with a 95% interval from 6 to 21 (p = 0.003 in the exact paired test). With the 12 datasets as the units it is from 7 to 20 (p = 0.008). So by the rule above the designed tools did better, and chance is an unlikely reason.
+The difference is 14 questions, with a 95% interval from 6 to 21 (p = 0.003 in the exact paired test). With the 12 datasets as the units it is from 7 to 20 (p = 0.008); the last digit of an interval can differ by one with other random draws. So by the rule above the designed tools did better, and chance is an unlikely reason.
 
 Where the difference comes from:
 
-- **The baseline ran out of calls.** All 36 questions can be answered with it, in at most 6 calls each (see [above](#what-the-tools-allow)), but the model often did not get there in 8. That ended 35 of its 53 failed attempts, against 7 of 13 with the designed tools. An attempt with the baseline took 5.6 calls on average, of which 0.9 failed, and the tools returned 12,493 characters. With the designed tools it was 4.5 calls, of which 3 failed in all 108 attempts together, and 6,292 characters.
-- **Counting, calculating and finding a row gained most.** The designed tools answered all 18 of these questions and the baseline 6. In looking up a dataset the two were level, with 5 of 6 each.
+- **Most failed attempts of the baseline ended at the limit of 8 calls:** 35 of 53, against 7 of 13 with the designed tools. All 36 questions can be answered with it, in at most 6 calls each (see [above](#what-the-tools-allow)), so it is how the calls were used that counts. 94 of its calls failed: 49 asked for something the portal does not have, 31 were queries it refused, 13 had a fault in their form (see below), and 1 named an action that does not exist. More calls alone may not help: in the [development run with 12](#development-runs) the baseline did not answer more questions. An attempt with the baseline took 5.6 calls on average, of which 0.9 failed, and the tools returned 12,493 characters. With the designed tools it was 4.5 calls, of which 3 failed in all 108 attempts together, and 6,292 characters.
+- **Counting, calculating and finding a row gained most.** The designed tools answered all 18 of these questions and the baseline 6. In the other three kinds the two were within one question of each other: 5 and 5 in looking up a dataset, 5 and 4 in finding the highest or lowest value, 3 and 2 with two steps.
 
 What it does not show:
 
-- **The designed tools are not better at everything.** They answered only 3 of 6 questions that take two steps, against 2 with the baseline. Three questions were answered only with the baseline, and with the designed tools none of the nine attempts at these was correct. One of the three, held-31, cannot be answered with them at all, because they cut off the text that holds the answer. The portal's raw answer shows it.
+- **The designed tools are not better at everything.** They answered only 3 of the 6 questions that take two steps. Three questions were answered only with the baseline, and with the designed tools none of the nine attempts at these was correct. One of the three, held-31, cannot be answered with them at all, because they cut off the text that holds the answer. The portal's raw answer shows it. The lenient score counts it for them all the same, because an accepted spelling happens to stand in two of the messages; without it that score is 32.
 - **It is one small model on one machine, with one recorded portal.** Another model can gain more or less. A larger one may need the designed tools less.
 - **No person has reviewed the questions or their answers.** Language models proposed and reviewed them, and the tools have the same author as the questions.
 - **Questions that ask for a calculation favour the designed tools by construction,** because one of the five tools calculates over a whole table and the baseline has no action that does. Without them the count is 25 of 30 against 15, with an interval from 3 to 17 (p = 0.02, and 0.03 with the datasets as the units). This was worked out after the run.
-- **Two attempts of the baseline ended in a call that Ollama could not read.** They count as failed. Had both been correct, the baseline would have answered 19 questions, and the difference would still be 12 (p = 0.008, and 0.02 with the datasets as the units).
-- **The run was not made in one go.** It was stopped by hand after an hour, with the designed tools finished and 44 of 108 attempts of the baseline made, and went on eleven hours later with the same setup. One attempt of the baseline was cut off and made again. It failed the second time, and its question was answered correctly in one of three attempts, so this may have cost the baseline one question. Counting that one and the two unreadable calls as correct gives 19 as well.
+- **The baseline's answers were often cut.** The limit of 4,000 characters cut 226 of its 507 results that were not errors, in 105 of its 108 attempts. It cut none of the 485 of the designed tools, which keep to it by returning less and saying so. A cut result does not decide an attempt: 54 of the 55 correct ones had at least one. No larger limit was tried, so the baseline may do better with one.
+- **Faults in the form of calls, and a stop, may have cost the baseline up to four questions.** Two of its attempts ended in a call that Ollama could not read. In seven others 13 calls were refused because `params` was not valid JSON, with a quotation mark missing or too many. The refusal does not name that fault, and one attempt lost 6 of its 8 calls this way; 15 calls in four of the development runs were refused for the same reason. One more attempt was cut off by the stop described next, and failed when it was made again. All of these count as they ended. Had every one been correct, the baseline would have answered 21 questions, and the difference would be 10. By the rule the designed tools would still have done better, with intervals from 3 to 17, but with the datasets as the units only just (p = 0.02, and 0.047 by dataset).
+- **The run was not made in one go.** It was stopped by hand after an hour, with the designed tools finished and 44 of 108 attempts of the baseline made, and went on eleven hours later with the same setup.
 
 ## Development runs
 
@@ -145,11 +146,12 @@ This command takes no option but the condition and does not start a finished run
 
 The question files are not part of it, because the review could still correct them. It corrected no development question. The records of the held-out run name a later commit than the table, `280f3b4`, the one that holds the reviewed questions.
 
-Between round 3 and the held-out run the code that a run uses changed in one respect: it tells a review by a model from one by a person, and accepts either. The hash of the code is the one after that change. The prompts, the tools, the settings and the scoring are those of round 3.
+Between round 3 and the held-out run the code that a run uses changed in one respect, in `e60a191`: it tells a review by a model from one by a person, and accepts either. The table gives the hash of the code before and after that change. The prompts, the tools, the settings and the scoring are those of round 3.
 
 | What | Frozen value |
 |---|---|
 | Commit | `28d9ad31234a2e28c9a0d393473838e32f04da54` |
+| Code at that commit | `31f7285671b93662d21da512544fa70e8d156fa2a6921f359f7ca70ac8650ba9` |
 | Code | `dfe4502f9dcb5cb763e198d99fe6c4d8fa45d81c76a8b39e6a63332cfdf4ce4c` |
 | Tool listing, designed tools | `da34e9131a725fd8ac25a87018483adfeb33e578a4e6cca40fa1aa37dd562ae4` |
 | Tool listing, passthrough baseline | `735b1cc373b9d5f7ff1274770bcb4093808d7ba838ab8c6db48e18990dbb71ba` |

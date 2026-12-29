@@ -1,4 +1,4 @@
-"""The review page shows what a reviewer needs, and only a person's decision marks a question."""
+"""The review page shows what a reviewer needs, and only a decision marks a question."""
 
 import json
 import re
