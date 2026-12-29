@@ -4,17 +4,19 @@ Usage: python -m scripts.live_check [toronto] [canada]
 
 The tests run against recorded answers, so they do not notice when a portal
 changes. This command does. It only reads, and it is slow on purpose: requests
-to Toronto's portal start a second apart, and those to Canada's 20 seconds, the
-delay its robots.txt asks for. Run it by hand and never from CI.
+to Toronto's portal start at least a second apart, and those to Canada's 20
+seconds, the delay its robots.txt asks for. That holds for repeats after a
+failure too. Run it by hand and never from CI.
 """
 
 import argparse
 import json
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 import anyio
+import httpx2
 from mcp import Client
 from mcp.types import TextContent
 
@@ -22,7 +24,6 @@ from ckan_reader_mcp.config import BUILT_IN_PORTALS, CANADA, TORONTO, PortalSett
 from ckan_reader_mcp.server import build_server
 from ckan_reader_mcp.upstream.cache import AnswerCache
 from ckan_reader_mcp.upstream.ckan import CkanClient
-from ckan_reader_mcp.upstream.portal import Portal, PortalReply
 from ckan_reader_mcp.upstream.transport import LivePortal, build_http_client
 
 SECONDS_BETWEEN_REQUESTS = {TORONTO.key: 1.0, CANADA.key: 20.0}
@@ -34,20 +35,20 @@ class LiveCheckError(Exception):
     """A portal, or the server over it, did not answer as expected."""
 
 
-class PacedPortal:
-    """A portal that is asked only so often, and counts how often it was."""
+class Pace:
+    """Holds the requests to a portal apart, repeats and redirects included, and counts them."""
 
-    def __init__(self, portal: Portal, pause: float) -> None:
-        self._portal = portal
+    def __init__(self, pause: float) -> None:
         self._pause = pause
+        self._turn = anyio.Lock()
         self.requests = 0
 
-    async def get(self, action: str, params: Mapping[str, str]) -> PortalReply:
-        """Wait, unless this is the first request, and pass it on."""
-        if self.requests:
-            await anyio.sleep(self._pause)
-        self.requests += 1
-        return await self._portal.get(action, params)
+    async def wait(self, _request: httpx2.Request) -> None:
+        """Wait before a request is sent, unless it is the first."""
+        async with self._turn:
+            if self.requests:
+                await anyio.sleep(self._pause)
+            self.requests += 1
 
 
 def expect(is_so: bool, otherwise: str) -> None:
@@ -88,12 +89,13 @@ async def check(client: Client, settings: PortalSettings, words: str) -> str:
 
 async def check_live(settings: PortalSettings) -> str:
     """Check one live portal at its own pace."""
+    pace = Pace(SECONDS_BETWEEN_REQUESTS[settings.key])
     async with build_http_client(settings) as http:
-        portal = PacedPortal(LivePortal(settings, http), SECONDS_BETWEEN_REQUESTS[settings.key])
-        server = build_server({settings.key: CkanClient(settings, portal, AnswerCache())})
-        async with Client(server) as client:
+        http.event_hooks = {"request": [pace.wait], "response": []}
+        portal = CkanClient(settings, LivePortal(settings, http), AnswerCache())
+        async with Client(build_server({settings.key: portal})) as client:
             said = await check(client, settings, WORDS[settings.key])
-    return f"{said} ({portal.requests} requests)"
+    return f"{said} ({pace.requests} requests)"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
