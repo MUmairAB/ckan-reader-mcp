@@ -83,7 +83,7 @@ cd ckan-reader-mcp
 uv run pytest
 ```
 
-The tests need no network and no model, and the suite itself blocks connections to other machines. [CI](.github/workflows/ci.yml) runs them on Linux, macOS and Windows with Python 3.12 and 3.14.
+The tests need no network and no model, and the suite itself blocks connections to other machines. [CI](.github/workflows/ci.yml) runs them on Linux, macOS and Windows with Python 3.12 and 3.15.
 
 ## Licences
 
