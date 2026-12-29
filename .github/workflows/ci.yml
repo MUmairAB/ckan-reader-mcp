@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # By hand, for the install job: making the repository public starts no run.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -48,3 +50,33 @@ jobs:
         run: uv build
       - name: Check distribution contents
         run: uv run python scripts/check_dist.py dist
+
+  # What the README tells a new user to do, on a machine without the project.
+  install:
+    name: Install from GitHub, ${{ matrix.os }}
+    needs: test
+    # The command signs in nowhere, so it works only while the repository is
+    # public. It installs the newest commit of the main branch.
+    if: github.event_name != 'pull_request' && !github.event.repository.private
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      # Runners come with Python. This makes uv fetch its own, as it does where there is none.
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.7"
+          enable-cache: false
+      - name: Run the README's first command
+        run: uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp --version
+      # Only now, for the recorded portal and the scripts that ask the questions.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Answer the scripted questions with the installed server
+        run: >-
+          uv run --locked python -m scripts.check_installed
+          uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp

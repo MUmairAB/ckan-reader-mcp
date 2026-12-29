@@ -39,6 +39,12 @@ So with one exception a model that fails does not fail because the answer is out
 uv run python -m eval.harness.scripted --condition designed --split held_out --snapshot eval/snapshot/toronto --out eval/results/designed-ceiling-held-out.json
 ```
 
+The same callers check an installed server. This starts it as a client does, and fails if the tools it lists or what the callers get differ from what is recorded here:
+
+```
+uv run python -m scripts.check_installed uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp
+```
+
 ## Running a model
 
 The model runs in [Ollama](https://ollama.com) on the same machine and must be installed already; the command downloads nothing and refuses models that run in Ollama's cloud. It has been used with Ollama 0.40.25 and 0.40.26.
