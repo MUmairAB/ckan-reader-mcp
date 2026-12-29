@@ -14,8 +14,9 @@ def test_the_reference_is_what_the_server_lists_and_answers() -> None:
 
 
 def test_the_example_in_the_readme_is_the_one_in_the_reference() -> None:
-    (figure, centre) = re.findall(r"says ([\d,]+) for the centre `(\w+)`", README)[0]
+    ((matching, rows),) = re.findall(r"rows with that value: (\d+) of (\d+) in the copy", README)
 
-    first = PAGE.read_text(encoding="utf-8").partition('"groups": [')[2].partition("}")[0]
-    assert f'"group": "{centre}"' in first
-    assert f'"value": {figure.replace(",", "")},' in first
+    page = PAGE.read_text(encoding="utf-8")
+    assert "0 = closed * 1 = open * 2 = service alert" in page
+    assert f'"rows": {rows},\n  "columns"' in page
+    assert f'"total": {matching},\n  "rows"' in page

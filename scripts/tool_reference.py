@@ -26,32 +26,31 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PAGE = PROJECT_ROOT / "docs" / "tools.md"
 SNAPSHOT = PROJECT_ROOT / "eval" / "snapshot" / "toronto"
 
-QUESTION = "Which of Toronto's civic centres has issued the most marriage licences?"
-DATASET = "marriage-licence-statistics"
-TABLE = "4d985c1d-9c7e-4f74-9864-73214f45eb4a"
+QUESTION = "How many drinking water sources in Toronto's parks are open, and of which kinds?"
+DATASET = "parks-drinking-fountains"
+TABLE = "446a7745-78fb-4e37-b6c8-71f9967e09eb"
 # One call of each tool, in the order a model needs them for the question.
 EXAMPLES: Mapping[str, dict[str, Any]] = {
-    "search_datasets": {"query": "marriage licence statistics", "limit": 1},
+    "search_datasets": {"query": "parks drinking water", "limit": 2},
     "get_dataset": {"dataset_id": DATASET},
     "describe_table": {"table_id": TABLE},
     "query_table": {
         "table_id": TABLE,
-        "filters": {"CIVIC_CENTRE": "TO"},
-        "sort_by": "MARRIAGE_LICENSES",
-        "descending": True,
+        "filters": {"Status": "1"},
+        "columns": ["LOCATION", "TYPE", "Status"],
         "limit": 2,
     },
     "aggregate_table": {
         "table_id": TABLE,
-        "operation": "sum",
-        "column": "MARRIAGE_LICENSES",
-        "group_by": "CIVIC_CENTRE",
+        "operation": "count",
+        "group_by": "TYPE",
+        "filters": {"Status": "1"},
     },
 }
 # Calls that are refused, to show what a model is told.
 REFUSED: tuple[tuple[str, dict[str, Any]], ...] = (
-    ("describe_table", {"table_id": "Marriage Licence Statistics"}),
-    ("query_table", {"table_id": TABLE, "filters": {"CENTRE": "TO"}}),
+    ("describe_table", {"table_id": "Parks Drinking Fountains"}),
+    ("query_table", {"table_id": TABLE, "filters": {"Open": "1"}}),
     ("aggregate_table", {"table_id": TABLE, "operation": "median"}),
 )
 
@@ -113,6 +112,18 @@ def text_of(result: CallToolResult) -> str:
     return block.text
 
 
+def as_lines(answer: Mapping[str, Any]) -> str:
+    """Write a result with one field, and one item of a list, to a line."""
+    fields = []
+    for name, value in answer.items():
+        shown = json.dumps(value, ensure_ascii=False)
+        if isinstance(value, list) and value:
+            items = ",\n".join(f"    {json.dumps(item, ensure_ascii=False)}" for item in value)
+            shown = f"[\n{items}\n  ]"
+        fields.append(f'  "{name}": {shown}')
+    return "{\n" + ",\n".join(fields) + "\n}"
+
+
 def as_code(name: str, arguments: Mapping[str, Any]) -> str:
     """Write a call the way a client sends it."""
     return json.dumps({"name": name, "arguments": arguments}, ensure_ascii=False)
@@ -125,7 +136,7 @@ def example(tool: Tool, result: CallToolResult) -> str:
         del answer["source"]
     return (
         f"```json\n{as_code(tool.name, EXAMPLES[tool.name])}\n```\n\n"
-        f"```json\n{json.dumps(answer, indent=2, ensure_ascii=False)}\n```"
+        f"```json\n{as_lines(answer)}\n```"
     )
 
 

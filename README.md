@@ -19,7 +19,13 @@ uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp --ver
 
 This builds the server and prints its version. Run it once before you set up a client: the first start takes longer than some clients wait.
 
-An MCP client then starts the server by itself, over stdio, with the same command without `--version`.
+Then give it to an MCP client, which starts the server by itself. In Claude Code:
+
+```
+claude mcp add ckan-reader -- uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp
+```
+
+Ask something like *How many drinking water sources in Toronto's parks are open?* [Clients](docs/clients.md) lists the clients that were checked, with versions and dates, and how to set each one up.
 
 | Option | |
 |---|---|
@@ -37,7 +43,7 @@ An MCP client then starts the server by itself, over stdio, with the same comman
 | `query_table` | reads or counts the rows that match filters or words |
 | `aggregate_table` | calculates a count, sum, average, minimum or maximum over all matching rows, for the whole table or per group |
 
-Asked which of Toronto's civic centres has issued the most marriage licences, a model can search for the dataset, read its record, look at the table's columns, and add up one column per centre. The last result says 131,016 for the centre `TO`, and names the dataset's page, its licence and the time it was read.
+Asked how many drinking water sources in Toronto's parks are open, a model can search for the dataset, read its record, and look at the table. The column `Status` holds 0, 1 or 2, and only the publisher's remark beside it says that 1 means open. So it counts the rows with that value: 30 of 802 in the copy recorded on 20 December 2026. The result names the dataset's page, its licence and the time it was read.
 
 No tool changes anything on a portal. A result is at most 4,000 characters. It says so when a list in it is not complete, and a text that was cut ends in `…`. [The tool reference](docs/tools.md) has every parameter, with an example of each call and its result.
 
