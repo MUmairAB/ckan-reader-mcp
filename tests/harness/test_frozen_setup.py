@@ -5,9 +5,6 @@ page is changed too, and then the development questions have to be run again.
 The question files are not covered: a person's review may still correct them.
 """
 
-import hashlib
-from pathlib import Path
-
 import anyio
 import pytest
 
@@ -15,48 +12,29 @@ from ckan_reader_mcp.upstream.snapshot import MANIFEST_FILE, sha256_hex
 from eval.harness.agent import CALL_LIMIT, RESULT_CHARACTERS
 from eval.harness.conditions import CONDITIONS, prompt_for, tools_sha256
 from eval.harness.ollama import ModelSettings
-from eval.harness.records import Run
-from eval.harness.run import MEASURED_PATHS, NOT_MEASURED
 from eval.harness.scoring import REPEATS
+from scripts.held_out_run import code_sha256, frozen_settings, measured_code
 from tests.support.recorded_answers import PROJECT_ROOT, SNAPSHOT_DIRECTORY, toronto_portal
 
 PAGE = (PROJECT_ROOT / "docs" / "evaluation.md").read_text(encoding="utf-8")
-RECORDS = PROJECT_ROOT / "eval" / "results"
-FROZEN_RUN = {
-    condition: Run.read(RECORDS / f"qwen3.5-9b-{condition}-development-round-3.jsonl").settings
-    for condition in CONDITIONS
-}
-
-
-def measured_code() -> list[Path]:
-    """Return the files whose code or text decides what a run measures, without the questions."""
-    left_out = {name.removeprefix(":(exclude)") for name in NOT_MEASURED}
-    listed = []
-    for name in MEASURED_PATHS:
-        if name in {"eval/questions", "eval/snapshot"}:
-            continue
-        path = PROJECT_ROOT / name
-        listed += [path] if path.is_file() else [each for each in path.rglob("*") if each.is_file()]
-    return sorted(
-        path
-        for path in listed
-        if "__pycache__" not in path.parts
-        and path.relative_to(PROJECT_ROOT).as_posix() not in left_out
-    )
-
-
-def code_sha256() -> str:
-    """Return one hash of those files, the same whatever line endings a checkout has."""
-    lines = [
-        f"{hashlib.sha256(path.read_text(encoding='utf-8').encode()).hexdigest()}  "
-        f"{path.relative_to(PROJECT_ROOT).as_posix()}\n"
-        for path in measured_code()
-    ]
-    return hashlib.sha256("".join(lines).encode()).hexdigest()
+FROZEN_RUN = {condition: frozen_settings(condition) for condition in CONDITIONS}
 
 
 def test_the_code_is_the_frozen_one() -> None:
     assert f"| Code | `{code_sha256()}` |" in PAGE
+
+
+def test_the_code_is_what_a_run_uses_and_nothing_else() -> None:
+    names = {path.relative_to(PROJECT_ROOT).as_posix() for path in measured_code()}
+
+    assert {
+        "uv.lock",
+        "src/ckan_reader_mcp/tables.py",
+        "eval/harness/passthrough.py",
+        "eval/harness/system_prompt.md",
+    } <= names
+    assert not names & {"eval/harness/report.py", "eval/harness/review_packet.html"}
+    assert not [name for name in names if name.startswith(("eval/questions", "eval/snapshot"))]
 
 
 @pytest.mark.parametrize("condition", CONDITIONS)
@@ -87,6 +65,7 @@ def test_the_settings_are_those_of_the_frozen_run(condition: str) -> None:
         f"| Repeats | {REPEATS}, with seeds 1 to {REPEATS} |",
         f"| Model | `{ran_with.model.name}`, digest `{ran_with.model.digest}`, thinking off |",
         f"| Recorded portal | manifest `{manifest}` |",
+        f"| Ollama | {ran_with.ollama_version} |",
         f"| Commit | `{ran_with.code_commit}` |",
     ):
         assert stated in PAGE

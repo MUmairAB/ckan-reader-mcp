@@ -20,7 +20,7 @@ There are 72 questions about 24 datasets, drawn at random: 18 to develop the too
 
 The questions were proposed by a language model, and a script recomputes every answer from the recorded data. No person has reviewed them yet. The held-out questions cannot be run until that has happened: the run checks for each question that its exact wording and answer were accepted.
 
-The questions and the tools have the same author, so the held-out questions were not unknown to whoever designed the tools. Since the first development run, changes to the tools and to the baseline rest on the development questions alone.
+The questions and the tools have the same author, so the held-out questions were not unknown to whoever designed the tools. Since the first development run, changes to the tools and to the baseline rest on the development questions and on a review of the code, never on the held-out questions.
 
 ## What the tools allow
 
@@ -78,14 +78,18 @@ What the runs decided:
 - **The table's ID in search results was taken out again.** It was to stay only if the designed tools answered at least 17 questions with at most 209 calls, a tenth fewer than in round 1. They needed 224, because in 25 of the 35 attempts where the first match had only one table the model read the dataset's record all the same.
 - **A fault in the baseline was found and corrected.** When the model wrote a whole call inside `params`, the inner `params` went to the portal as if it were a parameter. One attempt lost all eight calls that way. It did not decide its question, which was answered in the other two.
 - **The limit stays at 8 calls.** Before the run with 12 calls, which used the baseline's earlier description, the rule was set that the held-out questions would get 12 if the baseline then answered more than the 11 questions of round 2. It answered 11 again. One more correct attempt would have made it 12, but the number of correct attempts did not rise either, and of the 14 attempts that used more than 8 calls only one was correct.
-- **Nothing was changed after round 3.** Before it was run, the rule was set that the corrected description stays whatever the score, and that only a fault would lead to another change. The six attempts that ended in a call Ollama could not read were examined as a possible fault, and none was found in the harness or in Ollama (see below).
+- **Nothing was changed after round 3.** Before it was run, the rule was set that the corrected description stays whatever the score, and that only a fault would lead to another change. The six attempts that ended in a call Ollama could not read were examined as a possible fault. None was found in the harness or in the way Ollama reads calls; the rest is not settled (see below).
 
 `gemma4:12b` was tried on six of the questions, once with each setting. The designed tools gave 4 correct answers of 6 with thinking on and with it off, and the baseline, still with its earlier description, 2 and 2. Five of these 24 attempts ended because Ollama could not read the call that the model wrote. The model was asked 30 more times at those five places, and its raw text was kept: Ollama refused 20 calls. In 17 of them the call was clear, but a filter named a column with a space, `Decision Body`, which Ollama cannot read in the form this model writes; the other three were written wrongly. So with this version of Ollama, runs of `gemma4:12b` would measure its reading of calls as well.
 
 This shows where the work stands and is not the result of the evaluation. No person has reviewed the questions, and it is one model on one machine. Nine more things limit what it says:
 
-- **Until round 3 the baseline was told less than it should have been.** After the first four runs a review of the code found that the description of `ckan_api` was wrong about one kind of search: it did not say that the portal ignores common words such as "no" or "other". It also did not name the setting `language: "simple"`, without which a search in whole rows misses most words, although the five tools send it with every search. And it did not say that numbers in a text column sort as text, or that the total is lost when an answer is cut. The description was corrected before round 3, and each of its statements about searching, sorting and counting is tested against the recorded portal. The baseline did not answer more questions with it. The model set `language: "simple"` in only 1 of its 10 searches for words in rows.
-- **Some calls of the baseline could not be read at all.** Ollama refused a call, which ends the attempt, once in round 1, three times with 12 calls and six times in round 3, and never in the 270 attempts with the designed tools. To see whether Ollama was at fault, the model was asked 75 more times at the places of three of the refused calls of round 3, and its raw text was kept. All 14 calls that Ollama refused were written wrongly, nearly always because the tag that ends the parameter `action` was missing, and all 60 that were written correctly were read. So such attempts count as failed. A host that repairs these calls could give the baseline more: had all six attempts of round 3 been correct, it would have answered 13 questions and not 10, and the difference could be chance (p = 0.06).
+- **Until round 3 the baseline was told less than it should have been.** After the first four runs a review of the code found that the description of `ckan_api` was wrong about one kind of search: it did not say that the portal ignores common words such as "no" or "other". It also did not name the setting `language: "simple"`, without which a search in whole rows misses about a third of the words, although the five tools send it with every search. And it did not say that numbers in a text column sort as text, or that the total is lost when an answer is cut. The description was corrected before round 3, and each of its statements about searching, sorting and counting is tested against the recorded portal. The baseline did not answer more questions with it. The model set `language: "simple"` in only 1 of its 10 searches for words in rows.
+- **Some calls of the baseline could not be read at all.** Ollama refused a call, which ends the attempt, once in round 1, three times with 12 calls and six times in round 3, and never in the 270 attempts with the designed tools. Such attempts count as failed. A host that repairs these calls could give the baseline more: had all six attempts of round 3 been correct, it would have answered 13 questions and not 10, and the difference could be chance (p = 0.06).
+
+  Ollama's reading of calls is not the cause. The model was asked 75 more times at the places of three of the refused calls of round 3, and its raw text was kept. All 14 calls that Ollama refused were malformed, nearly always because the tag that ends the parameter `action` was missing, and all 60 well-formed ones were read.
+
+  Whether the model leaves the tag out or the engine that Ollama runs it with is not known. All six places were also tried 90 times in two ways with the same seeds. The calls were unreadable in 15 replies asked for as in a run, and malformed in 7 asked for as plain text; 9 pairs failed only in the first way and 1 only in the second (p = 0.02). This difference is not explained. The engine guesses up to three tokens ahead to be faster. With that turned off, 14 of 20 replies at one place were unreadable, against 10 of 20 with it on, so nothing points to it so far; the other places have not been tried.
 - **The designed tools are at or near the ceiling.** These questions can hardly show whether a change makes the tools better, nor how large the difference is on harder questions. The pilot had already given 6 of 6 with the designed tools, although it was meant to show that neither set of tools answers all six. The full run was made all the same, because the baseline had room and twelve questions had not been tried.
 - **The search for rows finds whole words only.** One question is about a fountain that is "leaking". Up to round 2 the model found it whenever it searched for that word, and got stuck when it searched for "leak"; the note added in round 2 did not change that. In the run with 12 calls it began with "leak" each time and found the fountain all the same, twice within 8 calls. The designed tools answered this question in 3, 1, 0, 3 and 2 of 3 attempts, and the baseline never.
 - **The baseline mostly ran out of calls.** That ended 22 of its 26 failed attempts in the first run, 18 of 28 in round 1, 17 of 21 in round 2, 13 of 22 in round 3, and still 11 of 22 when 12 calls were allowed. The scripted caller needs at most 5, with either set of tools. No higher limit was tried: one attempt had filled the model's context of 16,384 tokens after 11 calls, and another came close to that.
@@ -96,7 +100,15 @@ This shows where the work stands and is not the result of the evaluation. No per
 
 ## What is frozen
 
-The held-out questions will be run with exactly this, once. A test fails when the code no longer agrees with this table, so nothing in it can change unnoticed. The question files are not part of it, because a person's review may still correct them; if it corrects a development question, the development runs it affects are made again.
+The held-out questions will be run with exactly this, once:
+
+```
+uv run python -m scripts.held_out_run designed
+```
+
+This command takes no option but the condition. It compares the installed model, the version of Ollama, every setting, the prompts, the tools and the recorded portal with round 3, and the code with this table, and starts only if all are the same; `--check` only compares. A test also fails when the code, the prompts, the tools or a default setting no longer agree with the table.
+
+The question files are not part of it, because a person's review may still correct them. If it corrects a development question, the development runs it affects are made again. The records of the held-out run will name a later commit than the table, the one that holds the reviewed questions; the hash of the code stays the same.
 
 | What | Frozen value |
 |---|---|
@@ -108,6 +120,7 @@ The held-out questions will be run with exactly this, once. A test fails when th
 | System prompt without tools | `8aa55cc7c17343626a54bf6fde7a036b5f92436e76eee864016d602c166c4e1d` |
 | Recorded portal | manifest `d15d823aaf759fe9e4fbb38e94d8b79f23ad8c912f9a15bc7f602a2a964c3061` |
 | Model | `qwen3.5:9b`, digest `d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911`, thinking off |
+| Ollama | 0.40.26 |
 | Tool calls allowed | 8 |
 | Characters shown of a result | 4,000 |
 | Context | 16,384 tokens |
