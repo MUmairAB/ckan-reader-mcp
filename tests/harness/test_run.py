@@ -4,6 +4,7 @@ import ast
 import json
 import platform
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,15 @@ from eval.harness import run
 from eval.harness.agent import CALL_LIMIT, RESULT_CHARACTERS, system_prompt
 from eval.harness.conditions import CONDITIONS
 from eval.harness.questions import Question, load_questions
-from eval.harness.records import RecordError, Run, open_run, require_complete
+from eval.harness.records import (
+    RecordError,
+    Run,
+    note_start,
+    open_run,
+    require_complete,
+    starts_file,
+)
+from eval.harness.review_record import Reviewed, ReviewRecord, content_sha256
 from tests.harness.fake_ollama import MODEL, FakeOllama, run_command
 from tests.support.recorded_answers import PROJECT_ROOT, SNAPSHOT_DIRECTORY
 
@@ -348,19 +357,65 @@ def test_questions_nobody_has_reviewed_are_not_run(
     assert not (tmp_path / "run.jsonl").exists()
 
 
-def reviewed(split: str) -> list[Question]:
-    changed = {"split": split, "provenance": "human_reviewed"}
-    return [question.model_copy(update=changed) for question in DEVELOPMENT]
+FIRST, SECOND = DEVELOPMENT[0], DEVELOPMENT[1]
+
+
+def as_reviewed(monkeypatch: pytest.MonkeyPatch, changed: dict[str, Question]) -> None:
+    """Let every question but the second be accepted as it was, and the second be removed."""
+    decided_at = datetime(2027, 1, 2, tzinfo=UTC)
+    record = {
+        question.id: Reviewed(
+            question_sha256=content_sha256(question.model_copy(update={"split": "held_out"})),
+            decision="remove" if question == SECOND else "accept",
+            decided_at=decided_at,
+        )
+        for question in DEVELOPMENT
+    }
+    now = [
+        changed.get(
+            question.id,
+            question.model_copy(
+                update={"provenance": "human_reviewed"}
+                if question != SECOND
+                else {"removed": "two rows fit"}
+            ),
+        ).model_copy(update={"split": "held_out"})
+        for question in DEVELOPMENT
+    ]
+    monkeypatch.setattr(run, "load_questions", lambda _split: now)
+    monkeypatch.setattr(run, "load_record", lambda: ReviewRecord(questions=record))
 
 
 def test_a_reviewed_split_can_be_run_in_full_but_not_piloted(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(run, "load_questions", reviewed)
+    as_reviewed(monkeypatch, {})
 
-    assert len(run.questions_to_ask("held_out", [])) == 18
-    with pytest.raises(run.NotAllowedError, match="in full"):
+    asked = [question.id for question in run.questions_to_ask("held_out", [])]
+
+    assert asked == [question.id for question in DEVELOPMENT if question != SECOND]
+    with pytest.raises(run.NotAllowedError, match=r"in full.* 0 of 18 wait"):
         run.questions_to_ask("held_out", ["dev-01"])
+
+
+@pytest.mark.parametrize(
+    "by_hand",
+    [
+        FIRST.model_copy(update={"provenance": "machine_proposed"}),
+        FIRST.model_copy(update={"provenance": "human_reviewed", "question": "Reworded?"}),
+        FIRST.model_copy(update={"provenance": "human_reviewed", "removed": "too hard"}),
+        SECOND.model_copy(update={"provenance": "human_reviewed"}),
+        SECOND.model_copy(update={"question": "Reworded?", "removed": "two rows fit"}),
+    ],
+    ids=["mark taken away", "reworded", "left out", "put back", "reworded and left out"],
+)
+def test_a_question_changed_by_hand_after_the_review_stops_the_run(
+    monkeypatch: pytest.MonkeyPatch, by_hand: Question
+) -> None:
+    as_reviewed(monkeypatch, {by_hand.id: by_hand})
+
+    with pytest.raises(run.NotAllowedError, match="1 of 18 wait"):
+        run.questions_to_ask("held_out", [])
 
 
 def test_a_withdrawn_question_is_not_asked_and_is_named(
@@ -491,6 +546,22 @@ def test_a_new_record_file_starts_with_its_settings(ollama: FakeOllama, tmp_path
     assert started.missing == (("dev-01", 1),)
     assert Run.read(tmp_path / "new" / "other.jsonl") == started
     assert not left_over.exists()
+
+
+@pytest.mark.parametrize(
+    ("before", "count"),
+    [("", 1), ("dev-01 1\n", 2), ("dev-01 1", 2), ("dev-01 1\ndev-0", 2), ("dev-01 11\n", 1)],
+)
+def test_a_start_is_counted_also_after_a_line_that_a_crash_cut_off(
+    tmp_path: Path, before: str, count: int
+) -> None:
+    records = tmp_path / "run.jsonl"
+    if before:
+        starts_file(records).write_text(before, encoding="utf-8")
+
+    assert note_start(records, ("dev-01", 1)) == count
+    assert note_start(records, ("dev-01", 1)) == count + 1
+    assert note_start(records, ("dev-02", 1)) == 1
 
 
 def test_the_machine_is_described_without_its_name(monkeypatch: pytest.MonkeyPatch) -> None:

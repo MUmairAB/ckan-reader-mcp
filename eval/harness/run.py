@@ -58,6 +58,7 @@ from eval.harness.records import (
     open_run,
     starts_file,
 )
+from eval.harness.review_record import load_record, was_decided
 from eval.harness.scoring import REPEATS, score
 from eval.harness.transcript import Transcript
 
@@ -97,13 +98,24 @@ class RememberingModel:
 
 def questions_to_ask(split: Split, pilot: Sequence[str]) -> list[Question]:
     """Return the questions of a run, or refuse it."""
-    questions = [question for question in load_questions(split) if question.removed is None]
+    everything = load_questions(split)
+    questions = [question for question in everything if question.removed is None]
     if split != "development":
-        waiting = sum(question.provenance != "human_reviewed" for question in questions)
+        # The mark in the question file is not enough: the record says what was decided about
+        # which exact question, and a question is left out only if a person decided that too.
+        record = load_record().questions
+        waiting = sum(
+            question.provenance != "human_reviewed" or not was_decided(question, "accept", record)
+            for question in questions
+        ) + sum(
+            not was_decided(question, "remove", record)
+            for question in everything
+            if question.removed is not None
+        )
         if waiting or pilot:
             raise NotAllowedError(
                 f"the {split} questions are run once, in full, after a person has reviewed them; "
-                f"{waiting} of {len(questions)} wait for that"
+                f"{waiting} of {len(everything)} wait for that"
             )
     if unknown := set(pilot) - {question.id for question in questions}:
         raise NotAllowedError(f"no such question: {', '.join(sorted(unknown))}")

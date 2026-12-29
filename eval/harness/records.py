@@ -200,9 +200,13 @@ def note_start(path: Path, key: tuple[str, int]) -> int:
     written before, so that the attempt's record can still say so.
     """
     line = f"{key[0]} {key[1]}"
-    with starts_file(path).open("a", encoding="utf-8", newline="\n") as file:
-        file.write(f"{line}\n")
-    return starts_file(path).read_text(encoding="utf-8").splitlines().count(line)
+    file = starts_file(path)
+    before = file.read_text(encoding="utf-8") if file.exists() else ""
+    # A crash can leave a line without its end; what follows must not be glued to it.
+    ended = "" if before.endswith("\n") or not before else "\n"
+    with file.open("a", encoding="utf-8", newline="\n") as notes:
+        notes.write(f"{ended}{line}\n")
+    return before.splitlines().count(line) + 1
 
 
 def require_complete(run: Run, name: str) -> None:
