@@ -87,10 +87,10 @@ def packet() -> str:
 
 @pytest.fixture
 def copied_questions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Question files that a test may change, none of them reviewed."""
+    """Question files that a test may change, none of them reviewed or withdrawn."""
     proposed = {
         split: [
-            question.model_copy(update={"provenance": "machine_proposed"})
+            question.model_copy(update={"provenance": "machine_proposed", "removed": None})
             for question in load_questions(split)
         ]
         for split in SPLITS
@@ -384,6 +384,25 @@ def test_a_withdrawn_question_is_not_asked_about(copied_questions: Path) -> None
     page = out.read_text(encoding="utf-8")
     assert 'id="dev-01"' not in page
     assert page.count('<section class="question"') == 71
+
+
+def test_a_remark_on_a_withdrawn_question_is_left_out(
+    copied_questions: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first, *others = load_questions("development")
+    write_questions("development", [first.model_copy(update={"removed": "Two answers."}), *others])
+    notes, out = copied_questions / "notes.json", copied_questions / "packet.html"
+    asked = ["packet", "--snapshot", str(SNAPSHOT_DIRECTORY), "--split", "development"]
+    asked += ["--notes", str(notes), "--out", str(out)]
+
+    notes.write_text('{"dev-01": "Is this right?", "dev-02": "And this?"}', encoding="utf-8")
+    assert main(asked) == 0
+    page = out.read_text(encoding="utf-8")
+    assert ("Is this right?" in page, "And this?" in page) == (False, True)
+
+    notes.write_text('{"dev-99": "Is this right?"}', encoding="utf-8")
+    assert main(asked) == 1
+    assert "dev-99" in capsys.readouterr().err
 
 
 def test_a_remark_stands_with_its_question() -> None:

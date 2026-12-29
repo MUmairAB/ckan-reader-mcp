@@ -614,6 +614,8 @@ def main(argv: list[str] | None = None) -> int:
             splits = [split for split in ORDER if split in (arguments.split or ORDER)]
             questions = [question for split in splits for question in load_questions(split)]
             kept = [question for question in questions if question.removed is None]
+            withdrawn = {question.id for question in questions if question.removed is not None}
+            notes = {name: note for name, note in notes.items() if name not in withdrawn}
             page = build_packet(kept, Snapshot(arguments.snapshot), notes)
             arguments.out.parent.mkdir(parents=True, exist_ok=True)
             arguments.out.write_bytes(page.encode())
