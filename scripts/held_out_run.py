@@ -30,9 +30,22 @@ PAGE = PROJECT_ROOT / "docs" / "evaluation.md"
 SNAPSHOT = PROJECT_ROOT / "eval" / "snapshot" / "toronto"
 RESULTS = PROJECT_ROOT / "eval" / "results"
 HELD_OUT_QUESTIONS = 36
-# These start the server for a client. A run builds the server itself and loads
-# neither, so a change of them leaves its figures as they are.
-COMMAND_LINE = frozenset({"src/ckan_reader_mcp/__main__.py", "src/ckan_reader_mcp/cli.py"})
+# No run loads these, so a change of them leaves its figures as they are: the
+# command line, because a run builds the server itself, and the scripts that
+# recorded the portals. What they recorded is compared by its own hash.
+NOT_LOADED = frozenset(
+    {
+        "src/ckan_reader_mcp/__main__.py",
+        "src/ckan_reader_mcp/cli.py",
+        "eval/harness/build_answers.py",
+        "eval/harness/build_snapshot.py",
+        "eval/harness/draw_datasets.py",
+        "eval/harness/polite_client.py",
+        "eval/harness/record.py",
+        "eval/harness/record_portals.py",
+        "eval/harness/screening.py",
+    }
+)
 # What the review and another set of questions change. The commit changes with
 # the question files; the code is compared by its hash. The machine is told, not compared.
 MAY_DIFFER = frozenset(
@@ -51,7 +64,7 @@ MAY_DIFFER = frozenset(
 
 def measured_code() -> list[Path]:
     """Return the files whose code or text decides what a run measures, without the questions."""
-    left_out = COMMAND_LINE | {name.removeprefix(":(exclude)") for name in run.NOT_MEASURED}
+    left_out = NOT_LOADED | {name.removeprefix(":(exclude)") for name in run.NOT_MEASURED}
     listed = []
     for name in run.MEASURED_PATHS:
         if name in {"eval/questions", "eval/snapshot"}:
@@ -127,9 +140,7 @@ def reasons_not_to_run(condition: str) -> list[str]:
     frozen = frozen_settings(condition)
     current = asyncio.run(current_settings(condition))
     reasons = differences(current, frozen)
-    if f"| Code without the command line | `{code_sha256()}` |" not in PAGE.read_text(
-        encoding="utf-8"
-    ):
+    if f"| Code that a run loads | `{code_sha256()}` |" not in PAGE.read_text(encoding="utf-8"):
         reasons.append(f"the code is not the one that {PAGE.name} names")
     if (listed := len(load_questions("held_out"))) != HELD_OUT_QUESTIONS:
         reasons.append(f"{listed} held-out questions with withdrawn ones, not {HELD_OUT_QUESTIONS}")

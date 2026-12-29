@@ -22,7 +22,7 @@ There are 72 questions about 24 datasets, drawn at random: 18 to develop the too
 
 The questions were proposed by a language model, and a script recomputes every answer from the recorded data. No person has reviewed them. A language model did it instead, in two runs that took no part in making the tools. It worked out every answer from the recorded data before it looked at the proposed one. It found no wrong answer and asked for changes to seven questions, four held out and three in reserve: a clearer wording for three, more accepted spellings for four. They were made before any held-out question was run. That finds wrong answers and second readings, but this reviewer can share the blind spots of the model that proposed the questions. The held-out questions cannot be run without a review: the run checks for each question that its exact wording and answer were accepted, and the report says by whom.
 
-The questions and the tools have the same author, so the held-out questions were not unknown to whoever designed the tools. Since the first development run, changes to the tools and to the baseline rest on the development questions and on a review of the code, never on the held-out questions.
+The questions and the tools were made in the same project, so the held-out questions were not unknown when the tools were designed. Since the first development run, changes to the tools and to the baseline rest on the development questions and on a review of the code, never on the held-out questions.
 
 ## What the tools allow
 
@@ -39,7 +39,7 @@ So with one exception a model that fails does not fail because the answer is out
 uv run python -m eval.harness.scripted --condition designed --split held_out --snapshot eval/snapshot/toronto --out eval/results/designed-ceiling-held-out.json
 ```
 
-The same callers check an installed server. This starts it as a client does, and fails if the tools it lists or what the callers get differ from what is recorded here:
+The same callers check an installed server. This starts it as a client does, and fails if it lists other tools than the measured ones, or if any result differs from what the code in this repository gives:
 
 ```
 uv run python -m scripts.check_installed uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp
@@ -86,7 +86,7 @@ What it does not show:
 
 - **The designed tools are not better at everything.** They answered only 3 of the 6 questions that take two steps. Three questions were answered only with the baseline, and with the designed tools none of the nine attempts at these was correct. One of the three, held-31, cannot be answered with them at all, because they cut off the text that holds the answer. The portal's raw answer shows it. The lenient score counts it for them all the same, because an accepted spelling happens to stand in two of the messages; without it that score is 32.
 - **It is one small model on one machine, with one recorded portal.** Another model can gain more or less. A larger one may need the designed tools less.
-- **No person has reviewed the questions or their answers.** Language models proposed and reviewed them, and the tools have the same author as the questions.
+- **No person has reviewed the questions or their answers.** Language models proposed and reviewed them, in the same project that made the tools.
 - **Questions that ask for a calculation favour the designed tools by construction,** because one of the five tools calculates over a whole table and the baseline has no action that does. Without them the count is 25 of 30 against 15, with an interval from 3 to 17 (p = 0.02, and 0.03 with the datasets as the units). This was worked out after the run.
 - **The baseline's answers were often cut.** The limit of 4,000 characters cut 226 of its 507 results that were not errors, in 105 of its 108 attempts. It cut none of the 485 of the designed tools, which keep to it by returning less and saying so. A cut result does not decide an attempt: 54 of the 55 correct ones had at least one. No larger limit was tried, so the baseline may do better with one.
 - **Faults in the form of calls, and a stop, may have cost the baseline up to four questions.** Two of its attempts ended in a call that Ollama could not read. In seven others 13 calls were refused because `params` was not valid JSON, with a quotation mark missing or too many. The refusal does not name that fault, and one attempt lost 6 of its 8 calls this way; 15 calls in four of the development runs were refused for the same reason. One more attempt was cut off by the stop described next, and failed when it was made again. All of these count as they ended. Had every one been correct, the baseline would have answered 21 questions, and the difference would be 10. By the rule the designed tools would still have done better, with intervals from 3 to 17, but with the datasets as the units only just (p = 0.02, and 0.047 by dataset).
@@ -154,14 +154,14 @@ The question files are not part of it, because the review could still correct th
 
 Between round 3 and the held-out run the code that a run uses changed in one respect, in `e60a191`: it tells a review by a model from one by a person, and accepts either. The table gives the hash of the code before and after that change. The prompts, the tools, the settings and the scoring are those of round 3.
 
-Since the held-out run only the command line has changed: Ctrl-C now ends the server over HTTP while a client is connected. A run does not load the command line, because it builds the server itself. The third hash leaves it out. It was the same at `280f3b4`, and a test compares it with today's code.
+Since the held-out run nothing that a run loads has changed. Two other files have: the command line, so that Ctrl-C ends the server over HTTP while a client is connected, and the script that writes the notice of the recorded copy. The third hash covers only what a run loads. It was the same at `280f3b4`, and a test compares it with today's code.
 
 | What | Frozen value |
 |---|---|
 | Commit | `28d9ad31234a2e28c9a0d393473838e32f04da54` |
 | Code at that commit | `31f7285671b93662d21da512544fa70e8d156fa2a6921f359f7ca70ac8650ba9` |
 | Code | `dfe4502f9dcb5cb763e198d99fe6c4d8fa45d81c76a8b39e6a63332cfdf4ce4c` |
-| Code without the command line | `668ea978b878cc62d94ce28614291d9ee33b2735873fc41c54d3d13f39601ede` |
+| Code that a run loads | `c74ff4d96355584ccf84d1121844a4c6af3b01e90b67641f6cd36c6744418749` |
 | Tool listing, designed tools | `da34e9131a725fd8ac25a87018483adfeb33e578a4e6cca40fa1aa37dd562ae4` |
 | Tool listing, passthrough baseline | `735b1cc373b9d5f7ff1274770bcb4093808d7ba838ab8c6db48e18990dbb71ba` |
 | System prompt with either set of tools | `a078a4d9032b4c958b45333ed188cb22bbb4bfb6414134007d15d2b6d366a85d` |
@@ -175,4 +175,4 @@ Since the held-out run only the command line has changed: Ctrl-C now ends the se
 | Longest reply | 4,096 tokens |
 | Repeats | 3, with seeds 1 to 3 |
 
-All hashes are SHA-256. The ones named "Code" cover `src`, `uv.lock` and the part of `eval/harness` that a run uses; `scripts/held_out_run.py` makes them. The rule for calling one side better is in [The report](#the-report) and is frozen as well.
+All hashes are SHA-256. The first two named "Code" cover `src`, `uv.lock` and most of `eval/harness`; `scripts/held_out_run.py` makes the third and lists what it leaves out. The rule for calling one side better is in [The report](#the-report) and is frozen as well.

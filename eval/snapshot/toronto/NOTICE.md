@@ -18,3 +18,7 @@ The licence of this repository's code does not apply to these files. The City of
 - A resource is marked datastore_active only if its table is included.
 
 The copy holds 528 dataset records and 188 tables; 313 tables were left out. `manifest.json` lists every table, with the reason for each one left out.
+
+## What was kept
+
+The tables were screened by the names of their columns, by what their dataset is about and for e-mail addresses, not cell by cell. A name can still stand in a cell: in `chemical-tracking-chemtrac` some workplaces carry what reads as a person's name, as the City publishes them. Statistics are kept as published, including counts of a single death.

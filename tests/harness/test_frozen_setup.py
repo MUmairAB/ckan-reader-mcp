@@ -16,7 +16,7 @@ from eval.harness.agent import CALL_LIMIT, RESULT_CHARACTERS
 from eval.harness.conditions import CONDITIONS, prompt_for, tools_sha256
 from eval.harness.ollama import ModelSettings
 from eval.harness.scoring import REPEATS
-from scripts.held_out_run import COMMAND_LINE, code_sha256, frozen_settings, measured_code
+from scripts.held_out_run import code_sha256, frozen_settings, measured_code
 from tests.support.offline import child_command
 from tests.support.recorded_answers import PROJECT_ROOT, SNAPSHOT_DIRECTORY, toronto_portal
 
@@ -25,25 +25,11 @@ FROZEN_RUN = {condition: frozen_settings(condition) for condition in CONDITIONS}
 
 
 def test_the_code_is_the_frozen_one() -> None:
-    assert f"| Code without the command line | `{code_sha256()}` |" in PAGE
+    assert f"| Code that a run loads | `{code_sha256()}` |" in PAGE
 
 
-def test_the_code_is_what_a_run_uses_and_nothing_else() -> None:
-    names = {path.relative_to(PROJECT_ROOT).as_posix() for path in measured_code()}
-
-    assert {
-        "uv.lock",
-        "src/ckan_reader_mcp/tables.py",
-        "eval/harness/passthrough.py",
-        "eval/harness/system_prompt.md",
-    } <= names
-    assert not names & {"eval/harness/report.py", "eval/harness/review_packet.html"}
-    assert not names & COMMAND_LINE
-    assert not [name for name in names if name.startswith(("eval/questions", "eval/snapshot"))]
-
-
-def test_a_run_loads_nothing_of_the_command_line() -> None:
-    """So that leaving these files out of the hash hides no change of what was measured."""
+def test_the_hash_covers_what_a_run_loads_and_nothing_else() -> None:
+    """So that no change of what was measured is hidden by a file left out."""
     loading = subprocess.run(
         child_command("eval.harness.run", "--help"),
         env=os.environ | {"PYTHONPROFILEIMPORTTIME": "1"},
@@ -52,12 +38,23 @@ def test_a_run_loads_nothing_of_the_command_line() -> None:
         cwd=PROJECT_ROOT,
         check=True,
     )
-    loaded = {line.split("|")[-1].strip() for line in loading.stderr.splitlines()}
+    modules = {line.split("|")[-1].strip() for line in loading.stderr.splitlines()}
+    loaded = {name for name in modules if name.startswith(("ckan_reader_mcp", "eval."))}
 
-    assert {"ckan_reader_mcp.server", "ckan_reader_mcp.tables"} <= loaded
-    for name in COMMAND_LINE:
-        assert (PROJECT_ROOT / name).is_file()
-        assert name.removeprefix("src/").removesuffix(".py").replace("/", ".") not in loaded
+    hashed = {path.relative_to(PROJECT_ROOT).as_posix() for path in measured_code()}
+    scripts = {name for name in hashed if name.endswith(".py")}
+    # The command itself runs as a script and is not among the imports.
+    assert {_module_of(name) for name in scripts} == loaded | {"eval.harness.run"}
+    assert hashed - scripts == {
+        "uv.lock",
+        "eval/harness/system_prompt.md",
+        "eval/harness/system_prompt_without_tools.md",
+        "src/ckan_reader_mcp/py.typed",
+    }
+
+
+def _module_of(name: str) -> str:
+    return name.removeprefix("src/").removesuffix(".py").removesuffix("/__init__").replace("/", ".")
 
 
 @pytest.mark.parametrize("condition", CONDITIONS)

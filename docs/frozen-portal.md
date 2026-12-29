@@ -13,7 +13,7 @@ It imitates the live portal, including behaviour that looks like a defect. The m
 | `datastore_search_sql` | always 404, as on the live portal |
 | any other action | 400, the live portal's answer to an action it does not know |
 
-The records and tables are in `eval/snapshot/toronto/`, recorded on 20 December 2026, 3.6 MB compressed. Its `NOTICE.md` gives the licence and what was left out.
+The records and tables are in `eval/snapshot/toronto/`, recorded on 20 December 2026, 3.6 MB compressed. Its `NOTICE.md` gives the licence, what was left out, and where a person's name can still stand.
 
 ## How closely it agrees
 
@@ -26,6 +26,8 @@ The records and tables are in `eval/snapshot/toronto/`, recorded on 20 December 
 | Dataset search, every match listed | 118 | 114 find exactly the recorded datasets within the snapshot; 4 differ for the reasons below |
 | Dataset search, one page or a count | 35 | all 35 find every dataset the recorded page shows |
 | Order of ranked dataset searches | 73 lists | the same first dataset in all 73; 98% of the pairs with different scores are in the same order (384,776 of 392,436) |
+
+The other 37 are requests for single records, table descriptions and lists, refused dataset searches, and actions the frozen portal does not have.
 
 Four searches find other datasets. In two (`on-street`, and `311 service requests`) the words also stand in contact addresses, which the snapshot leaves out; 28 and 6 datasets are missing. The other two filter by date and were recorded three days after the snapshot, when some datasets had been updated; 4 are missing and 7 are extra.
 
