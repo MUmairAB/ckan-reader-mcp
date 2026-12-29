@@ -26,10 +26,17 @@ The questions and the tools have the same author, so the held-out questions were
 
 ## What the tools allow
 
-A scripted caller makes the calls a careful person would make for each development question. It goes through the same loop as a model. Both sets of tools allow all 18 questions to be answered (`eval/results/`). So a model that fails with either set does not fail because the answer is out of reach.
+A scripted caller makes the calls a careful person would make for one question. It goes through the same loop as a model, with the same limits. The number of questions answered this way says what a set of tools allows, not what a model manages with it.
+
+| Questions | Designed tools | Passthrough baseline |
+|---|---:|---:|
+| Development | 18 of 18 | 18 of 18 |
+| Held out | 35 of 36 | 36 of 36 |
+
+So with one exception a model that fails does not fail because the answer is out of reach. The exception is held-31: its answer stands in a part of a long text that the designed tools cut off, and none of them shows the rest. No script needs more than 6 of the 8 calls. Those for the held-out questions were written after the held-out run, by a language model that took no part in the tuning and did not look at how the model had done.
 
 ```
-uv run python -m eval.harness.scripted --condition designed --snapshot eval/snapshot/toronto --out eval/results/designed-ceiling-development.json
+uv run python -m eval.harness.scripted --condition designed --split held_out --snapshot eval/snapshot/toronto --out eval/results/designed-ceiling-held-out.json
 ```
 
 ## Running a model
@@ -66,12 +73,12 @@ The difference is 14 questions, with a 95% interval from 6 to 21 (p = 0.003 in t
 
 Where the difference comes from:
 
-- **The baseline ran out of calls.** That ended 35 of its 53 failed attempts, against 7 of 13 with the designed tools. An attempt with the baseline took 5.6 calls on average, of which 0.9 failed, and the tools returned 12,493 characters. With the designed tools it was 4.5 calls, of which 3 failed in all 108 attempts together, and 6,292 characters.
+- **The baseline ran out of calls.** All 36 questions can be answered with it, in at most 6 calls each (see [above](#what-the-tools-allow)), but the model often did not get there in 8. That ended 35 of its 53 failed attempts, against 7 of 13 with the designed tools. An attempt with the baseline took 5.6 calls on average, of which 0.9 failed, and the tools returned 12,493 characters. With the designed tools it was 4.5 calls, of which 3 failed in all 108 attempts together, and 6,292 characters.
 - **Counting, calculating and finding a row gained most.** The designed tools answered all 18 of these questions and the baseline 6. In looking up a dataset the two were level, with 5 of 6 each.
 
 What it does not show:
 
-- **The designed tools are not better at everything.** They answered only 3 of 6 questions that take two steps, against 2 with the baseline. Three questions were answered only with the baseline, and with the designed tools none of the nine attempts at these was correct.
+- **The designed tools are not better at everything.** They answered only 3 of 6 questions that take two steps, against 2 with the baseline. Three questions were answered only with the baseline, and with the designed tools none of the nine attempts at these was correct. One of the three, held-31, cannot be answered with them at all, because they cut off the text that holds the answer. The portal's raw answer shows it.
 - **It is one small model on one machine, with one recorded portal.** Another model can gain more or less. A larger one may need the designed tools less.
 - **No person has reviewed the questions or their answers.** Language models proposed and reviewed them, and the tools have the same author as the questions.
 - **Questions that ask for a calculation favour the designed tools by construction,** because one of the five tools calculates over a whole table and the baseline has no action that does. Without them the count is 25 of 30 against 15, with an interval from 3 to 17 (p = 0.02, and 0.03 with the datasets as the units). This was worked out after the run.

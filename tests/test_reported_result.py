@@ -1,5 +1,6 @@
 """The reports are what the committed records give, and the pages tell the result as reported."""
 
+import json
 import re
 from pathlib import Path
 
@@ -49,6 +50,19 @@ def test_the_headline_is_the_reports(page: str) -> None:
     assert HEADLINE in page
     assert f"95% interval from {int(low)} to {int(high)}" in page
     assert chance in page
+
+
+@pytest.mark.parametrize(
+    ("split", "said"), [("development", "Development"), ("held-out", "Held out")]
+)
+def test_the_page_says_what_the_tools_allow(split: str, said: str) -> None:
+    ceilings = [
+        json.loads((RESULTS / f"{condition}-ceiling-{split}.json").read_bytes())
+        for condition in ("designed", "passthrough")
+    ]
+
+    designed, baseline = (f"{each['answered']} of {each['questions']}" for each in ceilings)
+    assert f"| {said} | {designed} | {baseline} |" in PAGE
 
 
 @pytest.mark.parametrize("name", ["Designed tools", "Passthrough baseline", "No tools"])

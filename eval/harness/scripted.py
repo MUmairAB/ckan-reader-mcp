@@ -1,6 +1,7 @@
 """Find out what a set of tools can answer at all, with scripts in place of a model.
 
 Usage: python -m eval.harness.scripted --condition CONDITION --snapshot DIRECTORY --out FILE
+           [--split development|held_out]
 
 A scripted caller makes the calls a careful person would make for one question
 and reads its answer out of the results. It has the same number of calls and
@@ -10,8 +11,9 @@ through the loop a model goes through, against the same server.
 The number of questions answered this way is a condition's ceiling: it says
 what the tools allow, not what a model manages with them.
 
-Development questions only. Callers for the other splits are written after the
-tools are frozen.
+The development and the held-out questions have callers. Those for the held-out
+questions were written after the tools were frozen. The reserve questions have
+none.
 """
 
 import argparse
@@ -25,7 +27,7 @@ from typing import Any
 from ckan_reader_mcp.upstream.frozen import FrozenPortal
 from ckan_reader_mcp.upstream.portal import Portal
 from ckan_reader_mcp.upstream.snapshot import MANIFEST_FILE, Snapshot, sha256_hex
-from eval.callers import designed, passthrough
+from eval.callers import designed, designed_held_out, passthrough, passthrough_held_out
 from eval.harness.agent import (
     CALL_LIMIT,
     RESULT_CHARACTERS,
@@ -36,7 +38,7 @@ from eval.harness.agent import (
     attempt_question,
 )
 from eval.harness.conditions import SERVERS, BuildServer
-from eval.harness.questions import Question, load_questions, question_set_sha256
+from eval.harness.questions import Question, Split, load_questions, question_set_sha256
 from eval.harness.scoring import Score, score
 from eval.harness.transcript import Transcript
 
@@ -45,9 +47,11 @@ type Caller = Callable[[], Script]
 
 # The callers written for each condition, by question.
 CALLERS: Mapping[str, Mapping[str, Caller]] = {
-    "designed": designed.CALLERS,
-    "passthrough": passthrough.CALLERS,
+    "designed": designed.CALLERS | designed_held_out.CALLERS,
+    "passthrough": passthrough.CALLERS | passthrough_held_out.CALLERS,
 }
+# The splits whose questions have callers.
+SPLITS_WITH_CALLERS: tuple[Split, ...] = ("development", "held_out")
 
 
 class ScriptedModel:
@@ -94,12 +98,12 @@ def summary(question: Question, transcript: Transcript, result: Score) -> dict[s
     }
 
 
-async def measure_ceiling(condition: str, snapshot: Snapshot) -> list[dict[str, Any]]:
-    """Run the callers of every development question and score them."""
+async def measure_ceiling(condition: str, split: Split, snapshot: Snapshot) -> list[dict[str, Any]]:
+    """Run the callers of every question of a split and score them."""
     portal = FrozenPortal(snapshot)
     titles = {dataset["name"]: dataset["title"] for dataset in snapshot.datasets}
     results = []
-    for question in load_questions("development"):
+    for question in load_questions(split):
         if question.removed is not None:
             continue
         transcript = await follow_condition(condition, question, portal)
@@ -108,14 +112,14 @@ async def measure_ceiling(condition: str, snapshot: Snapshot) -> list[dict[str, 
     return results
 
 
-def result_file(condition: str, snapshot_directory: Path) -> bytes:
-    """Return the content of the file that records a condition's ceiling."""
-    questions = asyncio.run(measure_ceiling(condition, Snapshot(snapshot_directory)))
+def result_file(condition: str, split: Split, snapshot_directory: Path) -> bytes:
+    """Return the content of the file that records a condition's ceiling on a split."""
+    questions = asyncio.run(measure_ceiling(condition, split, Snapshot(snapshot_directory)))
     content = {
         "condition": condition,
         "caller": "scripted",
-        "split": "development",
-        "question_set_sha256": question_set_sha256("development"),
+        "split": split,
+        "question_set_sha256": question_set_sha256(split),
         "snapshot_manifest_sha256": sha256_hex((snapshot_directory / MANIFEST_FILE).read_bytes()),
         "call_limit": CALL_LIMIT,
         "characters_per_result": RESULT_CHARACTERS,
@@ -130,10 +134,11 @@ def main() -> int:
     """Measure a condition's ceiling and write it down."""
     parser = argparse.ArgumentParser(description="Run the scripted callers.")
     parser.add_argument("--condition", choices=CALLERS, required=True)
+    parser.add_argument("--split", choices=SPLITS_WITH_CALLERS, default="development")
     parser.add_argument("--snapshot", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
-    content = result_file(arguments.condition, arguments.snapshot)
+    content = result_file(arguments.condition, arguments.split, arguments.snapshot)
     arguments.out.write_bytes(content)
     outcome = json.loads(content)
     print(f"{outcome['answered']} of {outcome['questions']} questions answered")

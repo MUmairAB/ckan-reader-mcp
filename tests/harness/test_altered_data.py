@@ -6,8 +6,10 @@ data is.
 """
 
 import copy
+import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -15,16 +17,20 @@ import pytest
 from ckan_reader_mcp.upstream.frozen import FrozenPortal
 from ckan_reader_mcp.upstream.portal import PortalReply
 from ckan_reader_mcp.upstream.snapshot import RecordedTable, Snapshot
-from eval.harness.questions import Question, from_ranges, load_questions
-from eval.harness.scoring import given_answer
-from eval.harness.scripted import CALLERS, follow_condition
+from eval.harness.questions import Answer, Question, from_ranges, load_questions
+from eval.harness.scoring import given_answer, is_accepted
+from eval.harness.scripted import CALLERS, SPLITS_WITH_CALLERS, follow_condition
 from eval.questions.references import REFERENCES, Source
 from eval.questions.references.reading import NO_VALUE, rows_of
 from tests.support.recorded_answers import toronto_portal, toronto_snapshot
 
 pytestmark = pytest.mark.anyio
-DEVELOPMENT = load_questions("development")
+QUESTIONS = [question for split in SPLITS_WITH_CALLERS for question in load_questions(split)]
+# What a condition's tools do not show, so that its caller can only say it does not know.
+OUT_OF_REACH = {("designed", "held-31")}
 MARK = " II"
+# What a text that holds a day, with or without a time after it, begins with.
+DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9])")
 
 type Tables = dict[str, RecordedTable]
 
@@ -49,13 +55,15 @@ class AlteredSnapshot(Snapshot):
 class SearchedAsRecorded:
     """Answers from altered data, but finds datasets as before.
 
-    Indexing the whole catalogue again takes far longer than all the rest.
+    Indexing the whole catalogue again takes far longer than all the rest. It is
+    done only for a search that counts the values of a field.
     """
 
     altered: FrozenPortal
 
     async def get(self, action: str, params: Mapping[str, str]) -> PortalReply:
-        portal = toronto_portal() if action == "package_search" else self.altered
+        finds = action == "package_search" and "facet.field" not in params
+        portal = toronto_portal() if finds else self.altered
         return await portal.get(action, params)
 
 
@@ -63,6 +71,9 @@ def changed(value: Any) -> Any:
     """Return another value of the same kind; different values stay different."""
     if value in NO_VALUE:
         return value
+    if isinstance(value, str) and DAY.match(value):
+        next_day = date.fromisoformat(value[:10]) + timedelta(days=1)
+        return next_day.isoformat() + value[10:]
     if isinstance(value, str):
         return str(int(value) + 1) if value.isdigit() else value + MARK
     return value + 1
@@ -76,7 +87,7 @@ def alterations(question: Question) -> Iterator[tuple[dict[str, Any], Tables]]:
     if question.support.table is None:
         (field,) = question.support.fields
         answer = str(question.answer.value)
-        yield {**dataset, field: dataset[field].replace(answer, answer + MARK)}, {}
+        yield {**dataset, field: dataset[field].replace(answer, changed(answer))}, {}
         return
     tables: Tables = {}
     for resource_id in question.support.tables:
@@ -97,7 +108,7 @@ def alterations(question: Question) -> Iterator[tuple[dict[str, Any], Tables]]:
         yield dataset, altered
 
 
-def with_another_answer(question: Question) -> tuple[AlteredSnapshot, str]:
+def with_another_answer(question: Question) -> tuple[AlteredSnapshot, Answer]:
     """Return changed data to which the reference script gives another answer, and that answer."""
     for dataset, tables in alterations(question):
         table_id = question.support.table
@@ -108,16 +119,23 @@ def with_another_answer(question: Question) -> tuple[AlteredSnapshot, str]:
             # The change left no row that fits, or made two rows tie.
             continue
         if answer != question.answer.value:
-            return AlteredSnapshot(dataset, tables), str(answer)
+            other = question.answer.model_copy(update={"value": answer, "forms": ()})
+            return AlteredSnapshot(dataset, tables), other
     raise AssertionError(f"no change to the data gives {question.id} another answer")
 
 
 @pytest.mark.parametrize("condition", CALLERS)
-@pytest.mark.parametrize("question", DEVELOPMENT, ids=lambda question: question.id)
+@pytest.mark.parametrize("question", QUESTIONS, ids=lambda question: question.id)
 async def test_a_callers_answer_follows_the_data(question: Question, condition: str) -> None:
     snapshot, answer = with_another_answer(question)
     portal = SearchedAsRecorded(FrozenPortal(snapshot))
 
     transcript = await follow_condition(condition, question, portal)
 
-    assert given_answer(transcript.final_message) == answer
+    line = given_answer(transcript.final_message)
+    if (condition, question.id) in OUT_OF_REACH:
+        assert line == "unknown"
+        return
+    assert line is not None
+    assert is_accepted(answer, line)
+    assert not is_accepted(question.answer, line)
