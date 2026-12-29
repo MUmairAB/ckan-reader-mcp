@@ -140,6 +140,17 @@ def test_the_settings_are_stated(runs: Runs) -> None:
     assert reviewed in text
 
 
+@pytest.mark.parametrize("number", [0, 17])
+def test_a_models_review_is_told_apart_from_a_persons(runs: Runs, number: int) -> None:
+    review = {"questions_reviewed": 0, "questions_reviewed_by_model": number}
+
+    text = page(with_settings(run, **review) for run in runs.values())
+
+    assert "A person had reviewed 0 of the 18 when they were run." in text
+    said = "A language model that took no part in the tuning had reviewed 17;"
+    assert (said in text) is (number == 17)
+
+
 @pytest.mark.parametrize(
     ("can_think", "thinks", "stated"),
     [

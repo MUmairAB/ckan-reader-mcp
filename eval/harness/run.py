@@ -13,7 +13,7 @@ published.
 do this at all. The report does not take a pilot.
 
 Only development questions can be run until every question of a split has been
-reviewed by a person. The code, the questions and the snapshot must be
+reviewed. The code, the questions and the snapshot must be
 committed, so that a record names exactly what it measured.
 """
 
@@ -58,7 +58,7 @@ from eval.harness.records import (
     open_run,
     starts_file,
 )
-from eval.harness.review_record import load_record, was_decided
+from eval.harness.review_record import load_record, provenance, was_decided
 from eval.harness.scoring import REPEATS, score
 from eval.harness.transcript import Transcript
 
@@ -102,10 +102,11 @@ def questions_to_ask(split: Split, pilot: Sequence[str]) -> list[Question]:
     questions = [question for question in everything if question.removed is None]
     if split != "development":
         # The mark in the question file is not enough: the record says what was decided about
-        # which exact question, and a question is left out only if a person decided that too.
+        # which exact question and by whom, and a question is left out only if that was decided too.
         record = load_record().questions
         waiting = sum(
-            question.provenance != "human_reviewed" or not was_decided(question, "accept", record)
+            question.provenance == "machine_proposed"
+            or question.provenance != provenance(question, record)
             for question in questions
         ) + sum(
             not was_decided(question, "remove", record)
@@ -114,7 +115,7 @@ def questions_to_ask(split: Split, pilot: Sequence[str]) -> list[Question]:
         )
         if waiting or pilot:
             raise NotAllowedError(
-                f"the {split} questions are run once, in full, after a person has reviewed them; "
+                f"the {split} questions are run once, in full, after a review; "
                 f"{waiting} of {len(everything)} wait for that"
             )
     if unknown := set(pilot) - {question.id for question in questions}:
@@ -177,6 +178,9 @@ async def run_settings(
             question.id: question.removed for question in load_questions(split) if question.removed
         },
         questions_reviewed=sum(question.provenance == "human_reviewed" for question in asked),
+        questions_reviewed_by_model=sum(
+            question.provenance == "model_reviewed" for question in asked
+        ),
         model=model,
         model_settings=model_settings,
         ollama_version=await host_version(http),

@@ -39,7 +39,9 @@ class RunSettings(BaseModel):
     repeats: int = Field(gt=0)
     questions: tuple[str, ...] = Field(min_length=1)
     withdrawn: dict[str, str]
+    # By a person. Records from before a model's review do not name the other number.
     questions_reviewed: int
+    questions_reviewed_by_model: int = 0
     model: ModelDescription
     model_settings: ModelSettings
     ollama_version: str

@@ -89,7 +89,7 @@ This shows where the work stands and is not the result of the evaluation. No per
 
   Ollama's reading of calls is not the cause. The model was asked 75 more times at the places of three of the refused calls of round 3, and its raw text was kept. All 14 calls that Ollama refused were malformed, nearly always because the tag that ends the parameter `action` was missing, and all 60 well-formed ones were read.
 
-  Whether the model leaves the tag out or the engine that Ollama runs it with is not known. All six places were also tried 90 times in two ways with the same seeds. The calls were unreadable in 15 replies asked for as in a run, and malformed in 7 asked for as plain text; 9 pairs failed only in the first way and 1 only in the second (p = 0.02). This difference is not explained. The engine guesses up to three tokens ahead to be faster. With that turned off, 14 of 20 replies at one place were unreadable, against 10 of 20 with it on, so nothing points to it so far; the other places have not been tried.
+  Whether the model leaves the tag out or the engine that Ollama runs it with is not known. All six places were also tried 90 times in two ways with the same seeds. The calls were unreadable in 15 replies asked for as in a run, and malformed in 7 asked for as plain text; 9 pairs failed only in the first way and 1 only in the second (p = 0.02). This difference is not explained. The engine guesses up to three tokens ahead to be faster, which could be a cause. Asking for this to be turned off, 80 times at four of the places, gave 21 unreadable replies against 14 without that request, but the replies came no slower, so it probably had no effect and the test decides nothing.
 - **The designed tools are at or near the ceiling.** These questions can hardly show whether a change makes the tools better, nor how large the difference is on harder questions. The pilot had already given 6 of 6 with the designed tools, although it was meant to show that neither set of tools answers all six. The full run was made all the same, because the baseline had room and twelve questions had not been tried.
 - **The search for rows finds whole words only.** One question is about a fountain that is "leaking". Up to round 2 the model found it whenever it searched for that word, and got stuck when it searched for "leak"; the note added in round 2 did not change that. In the run with 12 calls it began with "leak" each time and found the fountain all the same, twice within 8 calls. The designed tools answered this question in 3, 1, 0, 3 and 2 of 3 attempts, and the baseline never.
 - **The baseline mostly ran out of calls.** That ended 22 of its 26 failed attempts in the first run, 18 of 28 in round 1, 17 of 21 in round 2, 13 of 22 in round 3, and still 11 of 22 when 12 calls were allowed. The scripted caller needs at most 5, with either set of tools. No higher limit was tried: one attempt had filled the model's context of 16,384 tokens after 11 calls, and another came close to that.
@@ -108,12 +108,14 @@ uv run python -m scripts.held_out_run designed
 
 This command takes no option but the condition. It compares the installed model, the version of Ollama, every setting, the prompts, the tools and the recorded portal with round 3, and the code with this table, and starts only if all are the same; `--check` only compares. A test also fails when the code, the prompts, the tools or a default setting no longer agree with the table.
 
-The question files are not part of it, because a person's review may still correct them. If it corrects a development question, the development runs it affects are made again. The records of the held-out run will name a later commit than the table, the one that holds the reviewed questions; the hash of the code stays the same.
+The question files are not part of it, because the review could still correct them. If it corrects a development question, the development runs it affects are made again. The records of the held-out run will name a later commit than the table, the one that holds the reviewed questions; the hash of the code stays the same.
+
+Since round 3 the code that a run uses has changed in one respect: it tells a review by a model from one by a person, and accepts either. The hash of the code is the one after that change. The prompts, the tools, the settings and the scoring are those of round 3.
 
 | What | Frozen value |
 |---|---|
 | Commit | `28d9ad31234a2e28c9a0d393473838e32f04da54` |
-| Code | `31f7285671b93662d21da512544fa70e8d156fa2a6921f359f7ca70ac8650ba9` |
+| Code | `dfe4502f9dcb5cb763e198d99fe6c4d8fa45d81c76a8b39e6a63332cfdf4ce4c` |
 | Tool listing, designed tools | `da34e9131a725fd8ac25a87018483adfeb33e578a4e6cca40fa1aa37dd562ae4` |
 | Tool listing, passthrough baseline | `735b1cc373b9d5f7ff1274770bcb4093808d7ba838ab8c6db48e18990dbb71ba` |
 | System prompt with either set of tools | `a078a4d9032b4c958b45333ed188cb22bbb4bfb6414134007d15d2b6d366a85d` |

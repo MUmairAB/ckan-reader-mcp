@@ -48,7 +48,7 @@ Questions whose correct answer is "the data does not say" are not part of the se
 | `question` | The text a model is given, in full |
 | `answer` | The type, the value, other accepted forms, and a tolerance for a `number` |
 | `support` | The table and the rows the answer rests on (their `_id` values, as ranges), and the columns or record fields involved. `same_answer_in` names other tables of the dataset that give the same answer |
-| `provenance` | `machine_proposed` until the reviewer has accepted the question, then `human_reviewed` |
+| `provenance` | `machine_proposed` until the question has been accepted, then `human_reviewed` if a person did it, or `model_reviewed` if a language model did |
 | `removed` | The reason, if the question was withdrawn. It stays in the file, and reports list it |
 
 Every answer has a reference script in `references/`, found by the question's `id`, that computes it from the snapshot. A test runs all of them and compares the value and the supporting rows with the file.
@@ -57,7 +57,7 @@ Every answer has a reference script in `references/`, found by the question's `i
 
 The model is told to end its reply with a line `ANSWER: <value>`. The last such line with a value in it is read. Capital letters do not matter, and bold, quotation marks and code marks around it are ignored. A reply without that line has no answer.
 
-A reply is read as if it had been typed on a keyboard. Typographic hyphens, spaces and digits count as the ordinary ones, characters that do not show are dropped, as are raised and lowered ones, `&amp;` is `&`, and LaTeX around an answer, such as `\boxed{12}`, is taken off. A typographic space between groups of three digits is dropped too. An ordinary one is not, because `7 613` can be two numbers.
+A reply is read as if it had been typed on a keyboard. Typographic hyphens, spaces and digits count as the ordinary ones, characters that do not show are dropped, as are raised and lowered ones, `&amp;` is `&`, and LaTeX around an answer, such as `\boxed{12}`, is taken off. A typographic space between groups of three digits is dropped too. An ordinary one is not, because `4 205` can be two numbers.
 
 | Type | Accepted if |
 |---|---|
@@ -93,8 +93,8 @@ A run that ends because the harness, the recorded portal, a tool's server or the
 
 ## Review
 
-One person reviews every question against the supporting rows, without seeing how any model answered. Until then a question is `machine_proposed`, and the held-out split is not run. A report states how many of its questions had been reviewed.
+Every question is reviewed against the supporting rows, without seeing how any model answered. Until then it is `machine_proposed`, and the held-out split is not run. The review was meant for a person and was done by a language model instead: two runs of it that took no part in making the tools, each for a part of the questions. They worked out every answer from the recorded data before they looked at the proposed one. Such a question is `model_reviewed`. That finds wrong answers and second readings, but the reviewer can share the blind spots of the model that proposed the questions, so it does not replace a person. A person's later decision replaces the model's. A report states how many of its questions had been reviewed, and by whom.
 
-`python -m eval.harness.review packet` writes the page the review is done in. For each question it shows the proposed answer, the steps of the reference script and the rows. `apply` takes in the decisions the page saves. `review.json` then says which questions were accepted, which need a change, which are to be removed, and when, with the hash of the exact question. A decision can be taken back, and a file with an older decision than the record is refused. A question that is changed after its review has to be reviewed again: a run of the held-out questions starts only if the last decision about each of them, as it stands, was to accept it, or to remove it if it is left out.
+`python -m eval.harness.review packet` writes a page for a person's review. For each question it shows the proposed answer, the steps of the reference script and the rows. `apply` takes in the decisions the page saves, or those a model wrote in the same form, and has to be told which of the two decided. `review.json` then says which questions were accepted, which need a change, which are to be removed, by whom and when, with the hash of the exact question. A decision can be taken back, and a file with an older decision than the record is refused. A question that is changed after its review has to be reviewed again: a run of the held-out questions starts only if the last decision about each of them, as it stands, was to accept it, or to remove it if it is left out.
 
 A question is withdrawn only for a defect in the question or its reference answer, never because models fail on it.

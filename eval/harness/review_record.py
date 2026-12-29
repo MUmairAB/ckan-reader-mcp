@@ -1,4 +1,4 @@
-"""The record of the review: what a person last decided about which exact question."""
+"""The record of the review: what was last decided about which exact question, and by whom."""
 
 import hashlib
 from collections.abc import Mapping
@@ -8,11 +8,12 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from eval.harness import questions as question_files
-from eval.harness.questions import Question
+from eval.harness.questions import Provenance, Question
 
 RECORD_FILE = "review.json"
 # "open" is a decision that was taken back: an earlier acceptance no longer counts.
 Verdict = Literal["accept", "change", "remove", "open"]
+Reviewer = Literal["person", "model"]
 
 
 class Reviewed(BaseModel):
@@ -23,6 +24,7 @@ class Reviewed(BaseModel):
     question_sha256: str
     decision: Verdict
     decided_at: AwareDatetime
+    by: Reviewer
 
 
 class ReviewRecord(BaseModel):
@@ -30,7 +32,6 @@ class ReviewRecord(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    reviewers: Literal[1] = 1
     questions: dict[str, Reviewed] = {}
 
 
@@ -59,3 +60,10 @@ def was_decided(question: Question, verdict: Verdict, record: Mapping[str, Revie
         and reviewed.decision == verdict
         and reviewed.question_sha256 == content_sha256(question)
     )
+
+
+def provenance(question: Question, record: Mapping[str, Reviewed]) -> Provenance:
+    """Return a question's status: reviewed only if it was accepted as it stands now."""
+    if not was_decided(question, "accept", record):
+        return "machine_proposed"
+    return "human_reviewed" if record[question.id].by == "person" else "model_reviewed"

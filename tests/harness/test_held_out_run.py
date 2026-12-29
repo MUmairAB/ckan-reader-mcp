@@ -1,5 +1,6 @@
 """The held-out questions are asked with the frozen setup, or not at all."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -8,7 +9,7 @@ import pytest
 from eval.harness import run
 from eval.harness.questions import load_questions
 from eval.harness.records import Run
-from eval.harness.review_record import ReviewRecord
+from eval.harness.review_record import Reviewed, ReviewRecord, content_sha256
 from scripts import held_out_run
 from tests.harness.fake_ollama import FakeOllama
 
@@ -42,11 +43,19 @@ def ollama(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeOllama:
 def held_out_is(monkeypatch: pytest.MonkeyPatch, number: int) -> None:
     """Put reviewed development questions in the place of the held-out ones."""
     reviewed = [
-        question.model_copy(update={"provenance": "human_reviewed"}) for question in DEVELOPMENT
+        question.model_copy(update={"provenance": "model_reviewed"}) for question in DEVELOPMENT
     ]
+    accepted = {
+        question.id: Reviewed(
+            question_sha256=content_sha256(question),
+            decision="accept",
+            decided_at=datetime(2027, 1, 2, tzinfo=UTC),
+            by="model",
+        )
+        for question in reviewed
+    }
     monkeypatch.setattr(run, "load_questions", lambda _split: reviewed)
-    monkeypatch.setattr(run, "load_record", ReviewRecord)
-    monkeypatch.setattr(run, "was_decided", lambda *_: True)
+    monkeypatch.setattr(run, "load_record", lambda: ReviewRecord(questions=accepted))
     monkeypatch.setattr(held_out_run, "HELD_OUT_QUESTIONS", number)
     monkeypatch.setattr(held_out_run, "load_questions", lambda _split: reviewed)
 
@@ -84,6 +93,7 @@ def test_a_run_is_recorded_with_the_frozen_settings(
         54,
     )
     assert held_out_run.differences(made.settings, held_out_run.frozen_settings(condition)) == []
+    assert (made.settings.questions_reviewed, made.settings.questions_reviewed_by_model) == (0, 18)
     asked = [body for body in ollama.chats if body["messages"]]
     assert {body["think"] for body in asked} == {False}
     assert {body["options"]["num_ctx"] for body in asked} == {16_384}
@@ -149,7 +159,7 @@ def test_questions_nobody_has_reviewed_are_not_asked(
 
     assert held_out_run.main(["designed"]) == 1
 
-    assert "after a person has reviewed them" in capsys.readouterr().err
+    assert "run once, in full, after a review" in capsys.readouterr().err
     assert ollama.chats == []
 
 

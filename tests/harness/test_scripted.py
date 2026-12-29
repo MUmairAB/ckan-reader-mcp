@@ -51,8 +51,8 @@ def test_the_committed_result_is_what_the_callers_reach(condition: str) -> None:
 
     asked, now = (content.pop("question_set_sha256") for content in (committed, reached))
     assert committed == reached
-    # A person's review marks the questions, which changes the hash of their file and no result.
-    assert asked == now or any(each.provenance == "human_reviewed" for each in DEVELOPMENT)
+    # A review marks the questions, which changes the hash of their file and no result.
+    assert asked == now or any(each.provenance != "machine_proposed" for each in DEVELOPMENT)
 
 
 def names_used(params: dict[str, Any]) -> Iterator[str]:

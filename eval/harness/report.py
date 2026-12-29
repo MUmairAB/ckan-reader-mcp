@@ -26,7 +26,7 @@ from eval.harness.comparison import (
 )
 from eval.harness.conditions import CONDITIONS, NO_TOOLS
 from eval.harness.questions import CATEGORIES, SPLITS, load_questions
-from eval.harness.records import Attempt, RecordError, Run, require_complete
+from eval.harness.records import Attempt, RecordError, Run, RunSettings, require_complete
 from eval.harness.scoring import FEWEST_CORRECT_REPEATS, LABELS, is_answered
 
 DESIGNED, BASELINE = "designed", "passthrough"
@@ -369,6 +369,17 @@ def model_section(model: str, runs: Runs) -> str:
     )
 
 
+def reviewed_by_a_model(settings: RunSettings) -> str:
+    """Say it if a language model did the review, and what that is worth."""
+    if not settings.questions_reviewed_by_model:
+        return ""
+    return (
+        " A language model that took no part in the tuning had reviewed "
+        f"{settings.questions_reviewed_by_model}; it can have the same blind spots as the one that "
+        "proposed them."
+    )
+
+
 def report(runs: Iterable[tuple[str, Run]]) -> str:
     """Return the whole page as Markdown."""
     models = grouped_runs(runs)
@@ -402,7 +413,8 @@ def report(runs: Iterable[tuple[str, Run]]) -> str:
             [
                 "- A language model proposed the questions and their reference answers, and a "
                 "script recomputes every answer from the recorded data. A person had reviewed "
-                f"{settings.questions_reviewed} of the {asked} when they were run.",
+                f"{settings.questions_reviewed} of the {asked} when they were run."
+                + reviewed_by_a_model(settings),
                 "- Aggregate questions favour the designed tools by construction. They are one "
                 "category in six.",
                 "- The recorded portal ranks search results by simple rules of its own, so their "

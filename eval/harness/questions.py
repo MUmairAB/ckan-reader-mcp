@@ -16,6 +16,8 @@ Split = Literal["development", "held_out", "reserve"]
 Category = Literal[
     "catalogue_lookup", "row_lookup", "filtered_count", "extreme", "aggregate", "two_step"
 ]
+# Who accepted a question as it stands: nobody yet, a language model, or a person.
+Provenance = Literal["machine_proposed", "model_reviewed", "human_reviewed"]
 SPLITS: tuple[Split, ...] = ("development", "held_out", "reserve")
 CATEGORIES: tuple[Category, ...] = (
     "catalogue_lookup",
@@ -70,7 +72,7 @@ class Question(BaseModel):
     question: str
     answer: Answer
     support: Support
-    provenance: Literal["machine_proposed", "human_reviewed"]
+    provenance: Provenance
     removed: str | None = None
 
 

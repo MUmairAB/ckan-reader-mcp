@@ -23,7 +23,7 @@ from eval.harness.records import (
     require_complete,
     starts_file,
 )
-from eval.harness.review_record import Reviewed, ReviewRecord, content_sha256
+from eval.harness.review_record import Reviewed, Reviewer, ReviewRecord, content_sha256
 from tests.harness.fake_ollama import MODEL, FakeOllama, run_command
 from tests.support.recorded_answers import PROJECT_ROOT, SNAPSHOT_DIRECTORY
 
@@ -86,6 +86,7 @@ def test_the_settings_name_what_was_measured(ollama: FakeOllama, tmp_path: Path)
     assert (settings.code_commit, settings.machine) == (COMMIT, "A test machine")
     assert (settings.call_limit, settings.characters_per_result) == (8, 4_000)
     assert settings.questions_reviewed == (FIRST.provenance == "human_reviewed")
+    assert settings.questions_reviewed_by_model == (FIRST.provenance == "model_reviewed")
     assert settings.questions == ("dev-01",)
     assert all(body["options"]["num_ctx"] == 9_000 for body in ollama.chats)
 
@@ -360,12 +361,14 @@ def test_questions_nobody_has_reviewed_are_not_run(
 
     assert run.main(command(tmp_path, "--split", split)) == 1
 
-    assert "after a person has reviewed them" in capsys.readouterr().err
+    assert "run once, in full, after a review" in capsys.readouterr().err
     assert ollama.chats == []
     assert not (tmp_path / "run.jsonl").exists()
 
 
-def as_reviewed(monkeypatch: pytest.MonkeyPatch, changed: dict[str, Question]) -> None:
+def as_reviewed(
+    monkeypatch: pytest.MonkeyPatch, changed: dict[str, Question], by: Reviewer = "person"
+) -> None:
     """Let every question but the second be accepted as it was, and the second be removed."""
     decided_at = datetime(2027, 1, 2, tzinfo=UTC)
     record = {
@@ -373,6 +376,7 @@ def as_reviewed(monkeypatch: pytest.MonkeyPatch, changed: dict[str, Question]) -
             question_sha256=content_sha256(question.model_copy(update={"split": "held_out"})),
             decision="remove" if question == SECOND else "accept",
             decided_at=decided_at,
+            by=by,
         )
         for question in DEVELOPMENT
     }
@@ -380,7 +384,7 @@ def as_reviewed(monkeypatch: pytest.MonkeyPatch, changed: dict[str, Question]) -
         changed.get(
             question.id,
             question.model_copy(
-                update={"provenance": "human_reviewed"}
+                update={"provenance": "human_reviewed" if by == "person" else "model_reviewed"}
                 if question != SECOND
                 else {"removed": "two rows fit"}
             ),
@@ -391,10 +395,11 @@ def as_reviewed(monkeypatch: pytest.MonkeyPatch, changed: dict[str, Question]) -
     monkeypatch.setattr(run, "load_record", lambda: ReviewRecord(questions=record))
 
 
+@pytest.mark.parametrize("by", ["person", "model"])
 def test_a_reviewed_split_can_be_run_in_full_but_not_piloted(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, by: Reviewer
 ) -> None:
-    as_reviewed(monkeypatch, {})
+    as_reviewed(monkeypatch, {}, by)
 
     asked = [question.id for question in run.questions_to_ask("held_out", [])]
 
@@ -407,12 +412,20 @@ def test_a_reviewed_split_can_be_run_in_full_but_not_piloted(
     "by_hand",
     [
         FIRST.model_copy(update={"provenance": "machine_proposed"}),
+        FIRST.model_copy(update={"provenance": "model_reviewed"}),
         FIRST.model_copy(update={"provenance": "human_reviewed", "question": "Reworded?"}),
         FIRST.model_copy(update={"provenance": "human_reviewed", "removed": "too hard"}),
         SECOND.model_copy(update={"provenance": "human_reviewed"}),
         SECOND.model_copy(update={"question": "Reworded?", "removed": "two rows fit"}),
     ],
-    ids=["mark taken away", "reworded", "left out", "put back", "reworded and left out"],
+    ids=[
+        "mark taken away",
+        "other reviewer",
+        "reworded",
+        "left out",
+        "put back",
+        "reworded and left out",
+    ],
 )
 def test_a_question_changed_by_hand_after_the_review_stops_the_run(
     monkeypatch: pytest.MonkeyPatch, by_hand: Question

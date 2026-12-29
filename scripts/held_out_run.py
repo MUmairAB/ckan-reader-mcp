@@ -30,7 +30,7 @@ PAGE = PROJECT_ROOT / "docs" / "evaluation.md"
 SNAPSHOT = PROJECT_ROOT / "eval" / "snapshot" / "toronto"
 RESULTS = PROJECT_ROOT / "eval" / "results"
 HELD_OUT_QUESTIONS = 36
-# What a person's review and another set of questions change. The commit changes with
+# What the review and another set of questions change. The commit changes with
 # the question files; the code is compared by its hash. The machine is told, not compared.
 MAY_DIFFER = frozenset(
     {
@@ -38,6 +38,7 @@ MAY_DIFFER = frozenset(
         "questions",
         "withdrawn",
         "questions_reviewed",
+        "questions_reviewed_by_model",
         "question_set_sha256",
         "code_commit",
         "machine",

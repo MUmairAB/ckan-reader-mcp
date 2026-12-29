@@ -105,6 +105,7 @@ def apply(
     directory: Path,
     decisions: dict[str, dict[str, str]],
     saved_at: str = "2027-01-02T23:30:00-04:00",
+    by: str = "person",
 ) -> int:
     path = directory / "decisions.json"
     for name, decision in decisions.items():
@@ -112,7 +113,7 @@ def apply(
             decision["question_sha256"] = content_sha256(question(name))
     file = {"format": 1, "saved_at": saved_at, "decisions": decisions}
     path.write_text(json.dumps(file), encoding="utf-8")
-    return main(["apply", "--decisions", str(path)])
+    return main(["apply", "--decisions", str(path), "--by", by])
 
 
 def status(identifier: str) -> str:
@@ -648,6 +649,33 @@ def test_only_an_accepted_question_is_marked(
     assert list(json.loads(record)["questions"]) == ["held-01", "dev-02", "res-03"]
     assert json.loads(record)["questions"]["held-01"]["decided_at"] == "2027-01-03T03:30:00Z"
     assert "Name the term" not in record
+
+
+def test_a_models_review_is_never_a_persons(
+    copied_questions: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    both = {"dev-01": {"decision": "accept"}, "dev-02": {"decision": "accept"}}
+    assert apply(copied_questions, both, by="model") == 0
+
+    assert (status("dev-01"), status("dev-02")) == ("model_reviewed", "model_reviewed")
+    told = capsys.readouterr().out
+    assert "development: 2 of 18 accepted, 2 of them by a language model; not accepted:" in told
+
+    later, latest = "2027-01-03T12:00:00Z", "2027-01-04T12:00:00Z"
+    assert apply(copied_questions, {"dev-01": {"decision": "accept"}}, later) == 0
+    assert (status("dev-01"), status("dev-02")) == ("human_reviewed", "model_reviewed")
+    record = (copied_questions / "review.json").read_bytes()
+    assert [each["by"] for each in json.loads(record)["questions"].values()] == ["person", "model"]
+
+    changed = {name: {"decision": "remove", "comment": "Two answers."} for name in both}
+    assert apply(copied_questions, changed, latest, by="model") == 1
+    assert "a person has decided: dev-01" in capsys.readouterr().err
+    assert (copied_questions / "review.json").read_bytes() == record
+
+
+def test_who_decided_has_to_be_said(copied_questions: Path) -> None:
+    with pytest.raises(SystemExit):
+        main(["apply", "--decisions", str(copied_questions / "decisions.json")])
 
 
 def test_decisions_can_come_in_parts_and_be_taken_back(copied_questions: Path) -> None:

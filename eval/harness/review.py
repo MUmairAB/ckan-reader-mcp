@@ -1,18 +1,20 @@
-"""Prepare the questions for a person's review, and take the decisions in.
+"""Prepare the questions for a review, and take the decisions in.
 
 Usage: python -m eval.harness.review packet --snapshot DIRECTORY --out FILE [--notes FILE]
-       python -m eval.harness.review apply --decisions FILE
+       python -m eval.harness.review apply --decisions FILE --by person|model
 
 `packet` writes one web page that needs no network. For each question it shows
 the proposed answer, how the reference script came to it, and the rows it rests
 on. It reads no results, so nothing in it tells how a model answered. The
 reviewer decides in the page and saves a file.
 
-`apply` reads that file. An accepted question becomes `human_reviewed`, and
-`review.json` keeps what was decided about which exact question. A decision
-about a question that has changed since is refused, and so is a file that holds
-an older decision than the record. Comments are printed and not kept, because
-the file with the decisions is the reviewer's own.
+`apply` reads that file, or one of the same form that a language model wrote. An
+accepted question becomes `human_reviewed` or `model_reviewed`, and
+`review.json` keeps what was decided about which exact question, and by whom. A
+decision about a question that has changed since is refused, and so is a file
+that holds an older decision than the record, or a model's about a question a
+person has decided. Comments are printed and not kept, because the file with
+the decisions is the reviewer's own.
 """
 
 import argparse
@@ -35,12 +37,13 @@ from ckan_reader_mcp.upstream.snapshot import RecordedTable, Snapshot
 from eval.harness.questions import Question, Split, from_ranges, load_questions, write_questions
 from eval.harness.review_record import (
     Reviewed,
+    Reviewer,
     ReviewRecord,
     Verdict,
     content_sha256,
     load_record,
+    provenance,
     record_file,
-    was_decided,
 )
 from eval.questions.references import REFERENCES
 from eval.questions.references.reading import (
@@ -512,11 +515,6 @@ def build_packet(
     return page
 
 
-def provenance(question: Question, record: Mapping[str, Reviewed]) -> str:
-    """Return a question's status: reviewed only if it was accepted as it stands now."""
-    return "human_reviewed" if was_decided(question, "accept", record) else "machine_proposed"
-
-
 def superseded(new: Reviewed, kept: Reviewed | None) -> bool:
     """Tell whether the record holds a later decision, or another one of the same moment."""
     if kept is None or new == kept:
@@ -524,7 +522,7 @@ def superseded(new: Reviewed, kept: Reviewed | None) -> bool:
     return new.decided_at <= kept.decided_at
 
 
-def take_in(decisions: Decisions) -> list[str]:
+def take_in(decisions: Decisions, by: Reviewer) -> list[str]:
     """Mark the accepted questions, keep the record, and return what is left to do."""
     record = dict(load_record().questions)
     splits = {split: load_questions(split) for split in ORDER}
@@ -549,9 +547,14 @@ def take_in(decisions: Decisions) -> list[str]:
             question_sha256=decision.question_sha256,
             decision=decision.decision,
             decided_at=(decision.decided_at or decisions.saved_at).astimezone(UTC),
+            by=by,
         )
         for name, decision in decisions.decisions.items()
     }
+    if by == "model" and (
+        decided := [name for name in new if name in record and record[name].by == "person"]
+    ):
+        raise ReviewError(f"a person has decided: {', '.join(sorted(decided))}")
     if late := [name for name in new if superseded(new[name], record.get(name))]:
         raise ReviewError(
             f"decided again after this file: {', '.join(sorted(late))}. Take in the newest file; "
@@ -580,8 +583,12 @@ def standing() -> list[str]:
     lines = []
     for split in ORDER:
         questions = [question for question in load_questions(split) if question.removed is None]
-        waiting = [question.id for question in questions if question.provenance != "human_reviewed"]
+        waiting = [
+            question.id for question in questions if question.provenance == "machine_proposed"
+        ]
+        by_model = sum(question.provenance == "model_reviewed" for question in questions)
         line = f"{split}: {len(questions) - len(waiting)} of {len(questions)} accepted"
+        line += f", {by_model} of them by a language model" if by_model else ""
         lines.append(f"{line}; not accepted: {', '.join(waiting)}" if waiting else line)
     return lines
 
@@ -590,7 +597,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Describe the command line."""
     parser = argparse.ArgumentParser(
         prog="python -m eval.harness.review",
-        description="Prepare the questions for a person's review, and take the decisions in.",
+        description="Prepare the questions for a review, and take the decisions in.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     packet = commands.add_parser("packet", help="write the page to review the questions in")
@@ -600,6 +607,7 @@ def build_parser() -> argparse.ArgumentParser:
     packet.add_argument("--split", choices=ORDER, action="append", help="only this split")
     apply = commands.add_parser("apply", help="take in the file the page saved")
     apply.add_argument("--decisions", type=Path, required=True, help="the file the page saved")
+    apply.add_argument("--by", choices=get_args(Reviewer), required=True, help="who decided")
     return parser
 
 
@@ -622,7 +630,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{len(kept)} questions written to {arguments.out}")
             return 0
         decisions = Decisions.model_validate_json(arguments.decisions.read_bytes())
-        for line in take_in(decisions):
+        for line in take_in(decisions, arguments.by):
             print(line)
     except (ReviewError, ValidationError) as error:
         print(f"review: {error}", file=sys.stderr)
