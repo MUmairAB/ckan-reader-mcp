@@ -27,6 +27,8 @@ LICENCES_TABLE = "4d985c1d-9c7e-4f74-9864-73214f45eb4a"
 MEETINGS_TABLE = "947a2b82-4062-4f82-a29c-ae55665d95e7"
 PILLARS_TABLE = "2ee41858-5bbd-4073-98bf-7d46430bb1b9"
 FOUNTAINS_TABLE = "446a7745-78fb-4e37-b6c8-71f9967e09eb"
+SCHOOLS_TABLE = "199bba5c-242e-4968-ae7f-2e2147eaf235"
+PERSONNEL_TABLE = "87cb1925-2dda-423c-a047-8989d908841f"
 DEAD_FOUNTAINS_TABLE = "b470ba3d-9510-4277-aa13-c3b75fde7c56"
 ONE_ROW = {"resource_id": LICENCES_TABLE, "limit": 1}
 
@@ -90,7 +92,43 @@ async def test_a_long_answer_is_cut_to_the_size_allowed_and_says_so() -> None:
     assert len(text) == RESULT_CHARACTERS
     kept, _, notice = text.partition("\n[Cut here. ")
     assert whole.startswith(kept)
-    assert f"The whole answer has {len(whole):,} characters" in notice
+    assert notice == (
+        f"The whole answer has {len(whole):,} characters; at most 4,000 are shown. "
+        "Ask for fewer rows or fields. For the total, ask with limit 0.]"
+    )
+    assert '"total"' in whole
+    assert '"total"' not in text
+
+
+async def test_a_record_that_is_cut_says_how_to_get_its_tables() -> None:
+    name = "parks-drinking-fountains"
+    record, _ = await ask("package_show", {"id": name})
+    example = re.search(r"call package_search with (\{.*\})\.\]$", record)
+    assert example is not None
+    assert FOUNTAINS_TABLE not in record
+
+    params = json.loads(example.group(1).replace("NAME OF THE DATASET", name))
+    as_told, is_error = await ask("package_search", params)
+
+    assert not is_error
+    assert FOUNTAINS_TABLE in as_told
+    assert "[Cut here." not in as_told
+
+
+@pytest.mark.parametrize(
+    ("action", "params", "advice"),
+    [
+        ("package_search", {"q": "parks"}, "Ask for fewer rows, or for only the fields you need"),
+        ("package_list", {}, "are shown. Ask for less.]"),
+    ],
+)
+async def test_every_answer_that_is_cut_says_what_to_do(
+    action: str, params: dict[str, Any], advice: str
+) -> None:
+    text, _ = await ask(action, params)
+
+    assert len(text) == RESULT_CHARACTERS
+    assert advice in text.partition("[Cut here.")[2]
 
 
 @pytest.mark.parametrize(
@@ -263,6 +301,11 @@ async def result_of(action: str, **params: Any) -> dict[str, Any]:
 
 async def test_what_the_description_warns_of_is_so() -> None:
     """The portal's surprises are told to the model, so they have to be real."""
+    says(
+        "distinct: true to drop repeated rows, but only within the page returned",
+        "or with distinct the number of all different ones",
+        "q: words, most of which a dataset must contain, so use few",
+    )
     as_text = await result_of(
         "datastore_search", resource_id=MEETINGS_TABLE, q="committee", limit=0
     )
@@ -284,7 +327,166 @@ async def test_what_the_description_warns_of_is_so() -> None:
     assert few["count"] == many["count"] > none["count"] == 0
 
 
+def says(*statements: str) -> None:
+    """Check that the description still makes the statements that a test shows to be true."""
+    for statement in statements:
+        assert " ".join(statement.split()) in " ".join(DESCRIPTION.split())
+
+
+async def rows_found(table: str, **params: Any) -> int:
+    return (await result_of("datastore_search", resource_id=table, **params, limit=0))["total"]
+
+
+async def test_a_search_for_rows_works_as_the_description_says() -> None:
+    """The portal keeps words as written but looks for their stems, unless it is told not to."""
+    says(
+        "q: words that a row must all have.",
+        'As plain text it looks in whole rows; always give language: "simple" with that, or it '
+        "misses many words the rows contain.",
+        "As an object from column name to words, as one text and not a list, it looks in that "
+        "column, and also finds other forms of the words, such as the plural.",
+        'Without language: "simple", common words',
+        "with it, only the words as written are found.",
+    )
+    in_rows = "Executive Committee"
+    assert await rows_found(MEETINGS_TABLE, q=in_rows) == 0
+    assert await rows_found(MEETINGS_TABLE, q=in_rows, language="simple") == 44
+    # Every word has to be there, in any order.
+    assert await rows_found(MEETINGS_TABLE, q="Committee Executive", language="simple") == 44
+    assert await rows_found(MEETINGS_TABLE, q=f"{in_rows} zebra", language="simple") == 0
+
+    # In one column other forms are found, and with language "simple" they are not.
+    plural = {"Decision Body": "committees"}
+    assert await rows_found(MEETINGS_TABLE, q=plural) == 325
+    assert await rows_found(MEETINGS_TABLE, q=plural, language="simple") == 0
+    elsewhere = {"Term": "committee"}
+    assert await rows_found(MEETINGS_TABLE, q=elsewhere) == 0
+
+
+@pytest.mark.parametrize("word", ["S", "no", "other", "all"])
+async def test_common_words_are_ignored_as_the_description_says(word: str) -> None:
+    says(
+        "common words such as no, other or all and some single letters are ignored, and a search "
+        "for them alone finds nothing"
+    )
+    table, column = SCHOOLS_TABLE, "TCDSB_LEVEL"
+    secondary = await rows_found(table, filters={column: "S"})
+    assert secondary == 31
+
+    assert await rows_found(table, q={column: word}) == 0
+    if word == "S":
+        assert await rows_found(table, q={column: word}, language="simple") == secondary
+    # Beside another word it makes no difference: the search is not narrowed by it.
+    alone = await rows_found(MEETINGS_TABLE, q={"Decision Body": "executive"})
+    assert await rows_found(MEETINGS_TABLE, q={"Decision Body": f"executive {word}"}) == alone > 0
+
+
+async def test_a_filter_takes_the_exact_value_or_a_list_as_the_description_says() -> None:
+    says(
+        "filters: an object from column name to exact value, upper and lower case included, or to "
+        "a list of values."
+    )
+    column = "TCDSB_LEVEL"
+    assert await rows_found(SCHOOLS_TABLE, filters={column: "s"}) == 0
+    levels = await result_of(
+        "datastore_search", resource_id=SCHOOLS_TABLE, fields=column, distinct=True, limit=10
+    )
+    first, second = [row[column] for row in levels["records"] if row[column]][:2]
+    one = await rows_found(SCHOOLS_TABLE, filters={column: first})
+    other = await rows_found(SCHOOLS_TABLE, filters={column: second})
+    assert await rows_found(SCHOOLS_TABLE, filters={column: [first, second]}) == one + other
+
+
+async def test_numbers_in_a_text_column_sort_as_text_as_the_description_says() -> None:
+    says(
+        "A column of type text sorts as text even if it holds numbers, so the largest number does "
+        "not come first."
+    )
+    column = "COUNT_"
+    recorded = toronto_snapshot().table(PERSONNEL_TABLE)
+    assert recorded is not None
+    (place,) = [n for n, field in enumerate(recorded.fields) if field["id"] == column]
+    assert recorded.fields[place]["type"] == "text"
+    largest = max(int(row[place]) for row in recorded.records if (row[place] or "").isdigit())
+
+    sort = f"{column} desc nulls last"
+    found = await result_of(
+        "datastore_search", resource_id=PERSONNEL_TABLE, sort=sort, limit=1, fields=column
+    )
+
+    assert (found["records"], largest) == ([{column: "94"}], 5031)
+
+
+async def test_the_forms_of_rows_are_as_the_description_says() -> None:
+    says(
+        "csv is usually the shortest, but has no header, and its values stand in the order of "
+        "fields."
+    )
+    request = {"resource_id": MEETINGS_TABLE, "limit": 5, "fields": "Term,Decision Body"}
+    sizes = {}
+    for form in ("objects", "lists", "csv"):
+        text, is_error = await ask("datastore_search", {**request, "records_format": form})
+        assert not is_error
+        sizes[form] = len(text)
+    assert sizes["csv"] < sizes["lists"] < sizes["objects"]
+
+    rows = await result_of("datastore_search", **request)
+    as_csv = await result_of("datastore_search", **request, records_format="csv")
+    (first, *_) = rows["records"]
+    assert as_csv["records"].splitlines()[0] == f"{first['Term']},{first['Decision Body']}"
+
+
+async def test_a_page_starts_and_ends_as_the_description_says() -> None:
+    says(
+        "limit and offset: page size (100 if not given) and offset.",
+        "rows and start: page size and offset.",
+    )
+    table = {"resource_id": LICENCES_TABLE, "fields": "_id", "sort": "_id"}
+    whole = await result_of("datastore_search", **table)
+    second = await result_of("datastore_search", **table, limit=2, offset=1)
+    assert len(whole["records"]) == 100
+    assert second["records"] == whole["records"][1:3]
+
+    names = {"fl": "name", "q": "parks"}
+    several = await result_of("package_search", **names, rows=4)
+    middle = await result_of("package_search", **names, rows=2, start=1)
+    assert middle["results"] == several["results"][1:3]
+
+
+async def test_the_catalogue_is_searched_as_the_description_says() -> None:
+    says(
+        "no colon, which would make the word before it the name of a field.",
+        "fq: a filter such as title:parks.",
+        'sort: such as "metadata_modified desc".',
+        "facet.field: a list of fields to count values of.",
+    )
+    in_title = await result_of("package_search", fq="title:parks", fl="name,title", rows=50)
+    assert in_title["count"] == len(in_title["results"]) > 1
+    assert all("park" in found["title"].casefold() for found in in_title["results"])
+
+    newest = await result_of(
+        "package_search", sort="metadata_modified desc", fl="name,metadata_modified", rows=5
+    )
+    moments = [found["metadata_modified"] for found in newest["results"]]
+    assert moments == sorted(moments, reverse=True)
+    changed_last = max(toronto_snapshot().datasets, key=lambda each: each["metadata_modified"])
+    assert newest["results"][0]["name"] == changed_last["name"]
+
+    fields = {"facet.field": ["organization", "res_format"]}
+    counted = await result_of("package_search", q="drinking water", rows=0, **fields)
+    assert set(counted["search_facets"]) == {"organization", "res_format"}
+
+    title = "Parks Drinking Water Sources"
+    assert (await result_of("package_search", q=title, rows=0))["count"] > 0
+    with_colon = title.replace("Parks", "Parks:")
+    assert (await result_of("package_search", q=with_colon, rows=0))["count"] == 0
+
+
 async def test_empty_values_come_first_in_desc_as_the_description_says() -> None:
+    says(
+        'sort: such as "COLUMN desc nulls last"; without "nulls last", desc puts empty values '
+        "first."
+    )
     snapshot = toronto_snapshot()
     table, column = next(
         (table_id, field["id"])
@@ -339,6 +541,10 @@ async def test_every_action_the_description_lists_is_answered() -> None:
 
 
 async def test_a_count_without_any_row_is_given_and_is_a_reading_of_the_table() -> None:
+    says(
+        '"total" is the number of all matching rows',
+        "It stands at the end and is lost when the answer is cut, so ask for a count with limit 0.",
+    )
     request = {"resource_id": LICENCES_TABLE, "limit": 0}
     watched = WatchedPortal(toronto_portal())
 

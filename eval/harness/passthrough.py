@@ -46,7 +46,8 @@ and then ask for the rows you need:
 Each of these is a whole call, with action beside params and not inside it.
 
 Actions and their parameters:
-- package_search finds datasets. q: words, most of which a dataset must contain, so use few. fq: \
+- package_search finds datasets. q: words, most of which a dataset must contain, so use few, and \
+no colon, which would make the word before it the name of a field. fq: \
 a filter such as title:parks. rows and start: page size and offset. sort: such as \
 "metadata_modified desc". fl: only these fields, such as "name,title,notes,res_name,res_url"; \
 without it whole records come, which are often cut before they show a table. facet.field: a list \
@@ -54,14 +55,20 @@ of fields to count values of.
 - package_show gives one dataset's whole record, with its description, publisher, refresh rate \
 and resources. id: the dataset's name or ID.
 - datastore_search reads rows of a table. resource_id: the table, needed in every call. filters: \
-an object from column name to exact value, or to a list of values. q: an object from column name \
-to words, as one text and not a list, which finds the rows that have all these words, in any form, \
-in that column. q can also be plain text, looked for in whole rows, but that misses many words the \
-rows contain. fields: only these columns. sort: such as "COLUMN desc nulls last"; without "nulls \
-last", desc puts empty values first. limit and offset: page size (100 if not given) and offset. \
-distinct: true to drop repeated rows, but only within the page returned. records_format: objects, \
-lists or csv; csv is the shortest. "total" in the answer is the number of all matching rows, also \
-with limit 0, or with distinct the number of all different ones.
+an object from column name to exact value, upper and lower case included, or to a list of values. \
+q: words that a row must all have. As plain text it looks in whole rows; always give language: \
+"simple" with that, or it misses many words the rows contain. As an object from column name to \
+words, as one text and not a list, it looks in that column, and also finds other forms of the \
+words, such as the plural. Without language: "simple", common words such as no, other or all and \
+some single letters are ignored, and a search for them alone finds nothing; with it, only the \
+words as written are found. fields: only these columns. sort: such as "COLUMN desc nulls last"; \
+without "nulls last", desc puts empty values first. A column of type text sorts as text even if it \
+holds numbers, so the largest number does not come first. limit and offset: page size (100 if not \
+given) and offset. distinct: true to drop repeated rows, but only within the page returned. \
+records_format: objects, lists or csv; csv is usually the shortest, but has no header, and its \
+values stand in the order of fields. "total" is the number of all matching rows, or with distinct \
+the number of all different ones. It stands at the end and is lost when the answer is cut, so ask \
+for a count with limit 0.
 - datastore_info describes a table's columns. id: the table.
 - resource_show gives one resource's record. id: the resource.
 - package_list gives the names of all datasets. limit and offset.
@@ -77,6 +84,13 @@ few rows and only the fields you need."""
 GIVEN_TWICE = "Not run: given both inside params and beside it, with different values:"
 NO_ACTION = f"Not run: action is needed, beside params and not inside it, as in {EXAMPLE}"
 NOT_AN_OBJECT = f"Not run: params must be an object of names and values, as in {EXAMPLE}"
+# What to do about an answer that was cut, by action.
+SHORTER = {
+    "datastore_search": "Ask for fewer rows or fields. For the total, ask with limit 0.",
+    "package_search": "Ask for fewer rows, or for only the fields you need with fl.",
+    "package_show": "For the tables of this dataset, call package_search with "
+    '{"fq": "name:NAME OF THE DATASET", "fl": "name,title,res_name,res_url"}.',
+}
 # Parameters that take several names, which the API expects with commas between them.
 NAME_LISTS = frozenset({"fields", "fl", "sort"})
 
@@ -90,13 +104,14 @@ def query_text(name: str, value: Any) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-def cut(text: str) -> str:
-    """Cut a text to the size allowed, and say so at its end."""
+def cut(text: str, action: str) -> str:
+    """Cut a text to the size allowed, and say at its end how to get what is missing."""
     if len(text) <= RESULT_CHARACTERS:
         return text
+    advice = SHORTER.get(action, "Ask for less.")
     notice = (
         f"\n[Cut here. The whole answer has {len(text):,} characters; "
-        f"at most {RESULT_CHARACTERS:,} are shown. Ask for fewer rows or fields.]"
+        f"at most {RESULT_CHARACTERS:,} are shown. {advice}]"
     )
     return text[: RESULT_CHARACTERS - len(notice)] + notice
 
@@ -174,7 +189,7 @@ def build_passthrough_server(portal: Portal) -> MCPServer:
         reply = await portal.get(action, sent)
         body = reply.body.decode()
         is_error = reply.status != 200
-        text = cut(f"HTTP {reply.status}\n{body}" if is_error else body)
+        text = cut(f"HTTP {reply.status}\n{body}" if is_error else body, action)
         return CallToolResult(content=[TextContent(type="text", text=text)], is_error=is_error)
 
     return server
