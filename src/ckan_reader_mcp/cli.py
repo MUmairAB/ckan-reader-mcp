@@ -5,9 +5,12 @@ import logging
 import signal
 import socket
 import sys
+import time
 from collections.abc import Generator, Sequence
 from contextlib import AbstractAsyncContextManager, contextmanager, nullcontext
 from pathlib import Path
+from types import FrameType
+from typing import override
 
 import anyio
 import uvicorn
@@ -38,6 +41,9 @@ DEFAULT_HTTP_PORT = 8000
 HIGHEST_PORT = 65535
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 EXIT_USAGE = 2
+# Ctrl-C reaches `uvx` as well, which then looks for this process. On macOS it
+# reports an error if the process is gone already.
+SECONDS_BEFORE_THE_END = 0.1
 
 
 def parse_port(text: str) -> int:
@@ -142,12 +148,13 @@ class _AnnouncedServer(uvicorn.Server):
         await super().startup(sockets)
         print(f"ckan-reader-mcp: serving on {self._address}", file=sys.stderr, flush=True)
 
+    @override
     @contextmanager
     def capture_signals(self) -> Generator[None]:
         """Do not wait for open requests when the process is told to stop.
 
         uvicorn would, and a client may hold a stream open for as long as it
-        runs. Nothing is lost by ending at once: this server only reads.
+        runs. Nothing is lost by not waiting: this server only reads.
         """
         yield
 
@@ -174,9 +181,17 @@ async def serve(
             await serve_http(build_http_app(server, host), host, port)
 
 
+def end_by_signal(number: int, _frame: FrameType | None) -> None:
+    """End the process the way the signal does when nothing handles it."""
+    # First, so that a second Ctrl-C does not wait.
+    signal.signal(number, signal.SIG_DFL)
+    time.sleep(SECONDS_BEFORE_THE_END)
+    signal.raise_signal(number)
+
+
 @contextmanager
 def ended_by_interrupt() -> Generator[None]:
-    """Let Ctrl-C end the process at once instead of raising `KeyboardInterrupt`.
+    """Let Ctrl-C end the process instead of raising `KeyboardInterrupt`.
 
     Over stdio, the SDK reads standard input in a thread that cannot be
     interrupted, so after an exception the process would wait for the client to
@@ -186,7 +201,7 @@ def ended_by_interrupt() -> Generator[None]:
     if signal.getsignal(signal.SIGINT) is not signal.default_int_handler:
         yield
         return
-    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    signal.signal(signal.SIGINT, end_by_signal)
     try:
         yield
     finally:

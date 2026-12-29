@@ -1,4 +1,4 @@
-"""Ctrl-C ends the real command at once, also while a client is connected."""
+"""Ctrl-C ends the real command, also while a client is connected."""
 
 import json
 import re
@@ -6,12 +6,14 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 from collections.abc import Generator
 from contextlib import contextmanager
 
 import httpx2
 import pytest
 
+from ckan_reader_mcp.cli import SECONDS_BEFORE_THE_END
 from tests.support.offline import REPOSITORY_ROOT, child_command
 from tests.support.raw_requests import ACCEPT_HEADERS, INITIALIZE_REQUEST, LISTEN_REQUEST
 
@@ -71,8 +73,11 @@ def stopped(process: subprocess.Popen[str], sent: signal.Signals) -> tuple[int, 
 @pytest.mark.parametrize("arguments", [(), OVER_HTTP], ids=["stdio", "http"])
 def test_an_interrupt_ends_a_server_whose_input_stays_open(arguments: tuple[str, ...]) -> None:
     with running_command(*arguments) as (process, _):
+        before = time.monotonic()
         # Ended by the signal itself, which a shell reports as status 130.
         assert stopped(process, signal.SIGINT) == (-signal.SIGINT, "")
+        # Not before `uvx`, which gets the same Ctrl-C, has looked for the process.
+        assert time.monotonic() - before >= SECONDS_BEFORE_THE_END > 0
 
 
 @pytest.mark.parametrize("sent", [signal.SIGINT, signal.SIGTERM])

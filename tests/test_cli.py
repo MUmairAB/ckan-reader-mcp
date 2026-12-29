@@ -111,9 +111,9 @@ def test_http_settings_without_the_http_transport_are_a_usage_error(
 @pytest.mark.parametrize("arguments", [[], ["--transport", "http", "--port", "0"]])
 @pytest.mark.parametrize(
     ("before", "while_serving"),
-    [(signal.default_int_handler, signal.SIG_DFL), (signal.SIG_IGN, signal.SIG_IGN)],
+    [(signal.default_int_handler, cli.end_by_signal), (signal.SIG_IGN, signal.SIG_IGN)],
 )
-def test_an_interrupt_is_left_to_the_system_while_serving(
+def test_an_interrupt_is_not_left_to_uvicorn_while_serving(
     monkeypatch: pytest.MonkeyPatch, arguments: list[str], before: Any, while_serving: Any
 ) -> None:
     """That it then ends the process is tested with a real one, in `test_interrupt.py`."""
