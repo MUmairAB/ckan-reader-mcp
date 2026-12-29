@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-  # By hand, for the install job: making the repository public starts no run.
+  # The install job can run for the first time when the repository becomes public.
+  public:
   workflow_dispatch:
 
 permissions:
@@ -50,6 +51,22 @@ jobs:
         run: uv build
       - name: Check distribution contents
         run: uv run python scripts/check_dist.py dist
+
+  # An installed server does not use uv.lock: it gets the newest libraries that
+  # pyproject.toml allows. The protocol, both transports and Ctrl-C are tried with those.
+  newest:
+    name: Newest libraries allowed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.7"
+      - name: Install the newest versions
+        run: uv sync --upgrade
+      - name: Test
+        run: uv run --no-sync pytest tests/protocol tests/test_cli.py
 
   # What the README tells a new user to do, on a machine without the project.
   install:
