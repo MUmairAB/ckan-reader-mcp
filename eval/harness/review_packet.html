@@ -123,13 +123,14 @@ let decisions = {};
 let current = 0;
 
 // A decision belongs to the exact question it was made about.
-function fitting(stored) {
+function fitting(stored, decidedAt) {
   const kept = {};
   let dropped = 0;
   for (const [id, item] of Object.entries(stored)) {
     const section = sections.find((one) => one.id === id);
-    if (section && item.question_sha256 === section.dataset.sha) kept[id] = item;
-    else dropped += 1;
+    if (!section || item.question_sha256 !== section.dataset.sha) { dropped += 1; continue; }
+    // An earlier page kept no time, and no decision was an empty text.
+    kept[id] = { ...item, decision: item.decision || "open", decided_at: item.decided_at ?? decidedAt };
   }
   return [kept, dropped];
 }
@@ -139,7 +140,7 @@ function keep() {
 }
 function stateOf(id) {
   const item = decisions[id];
-  if (!item || !item.decision) return "";
+  if (!item || item.decision === "open") return "";
   return item.decision !== "accept" && !item.comment.trim() ? "reason" : item.decision;
 }
 function update() {
@@ -163,45 +164,49 @@ function show(index) {
   update();
   window.scrollTo(0, 0);
 }
-function decide(choice) {
-  byId("start").open = false;
+// A decision that is taken back stays as "open", so that the file says so and an earlier one does not return.
+function put(change) {
   const section = sections[current];
-  const item = decisions[section.id] ?? { question_sha256: section.dataset.sha, decision: "", comment: "" };
-  item.decision = item.decision === choice ? "" : choice;
-  if (!item.decision && !item.comment) delete decisions[section.id]; else decisions[section.id] = item;
+  const item = decisions[section.id] ?? { question_sha256: section.dataset.sha, decision: "open", comment: "" };
+  decisions[section.id] = { ...item, ...change, decided_at: now() };
   keep();
   update();
-  if (item.decision && item.decision !== "accept") byId("comment").focus();
 }
-function toSave() {
-  return Object.fromEntries(Object.entries(decisions).filter(([, item]) => item.decision));
+function decide(choice) {
+  byId("start").open = false;
+  const decision = decisions[sections[current].id]?.decision === choice ? "open" : choice;
+  put({ decision });
+  if (decision === "change" || decision === "remove") byId("comment").focus();
 }
 function now() {
   const date = new Date();
   const minutes = -date.getTimezoneOffset();
   const two = (number) => String(Math.floor(Math.abs(number))).padStart(2, "0");
-  const local = new Date(date.getTime() + minutes * 60000).toISOString().slice(0, 19);
+  const local = new Date(date.getTime() + minutes * 60000).toISOString().slice(0, 23);
   return `${local}${minutes < 0 ? "-" : "+"}${two(minutes / 60)}:${two(minutes % 60)}`;
 }
 function save() {
-  const file = { format: 1, saved_at: now(), decisions: toSave() };
+  const file = { format: 1, saved_at: now(), decisions };
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], { type: "application/json" }));
   link.download = "question-review-decisions.json";
   link.click();
   const missing = sections.filter((one) => stateOf(one.id) === "reason").map((one) => one.id);
-  const undecided = Object.keys(decisions).filter((id) => !decisions[id].decision);
-  message(`${Object.keys(file.decisions).length} decisions saved to your downloads folder.`
+  const undecided = sections.filter((one) => !stateOf(one.id) && decisions[one.id]?.comment).map((one) => one.id);
+  message(`${sections.filter((one) => stateOf(one.id)).length} decisions saved to your downloads folder.`
     + (missing.length ? ` A reason is still missing for ${missing.join(", ")}.` : "")
-    + (undecided.length ? ` Not saved, because there is a comment but no decision: ${undecided.join(", ")}.` : ""));
+    + (undecided.length ? ` A comment but no decision yet: ${undecided.join(", ")}.` : ""));
 }
 async function load(file) {
   try {
-    const [kept, dropped] = fitting(JSON.parse(await file.text()).decisions);
-    decisions = { ...decisions, ...kept };
+    const saved = JSON.parse(await file.text());
+    const [kept, dropped] = fitting(saved.decisions, saved.saved_at);
+    const newer = Object.entries(kept).filter(([id, item]) => !(Date.parse(decisions[id]?.decided_at) >= Date.parse(item.decided_at)));
+    const left = Object.keys(kept).length - newer.length;
+    decisions = { ...decisions, ...Object.fromEntries(newer) };
     keep();
     update();
-    message(`${Object.keys(kept).length} decisions loaded.` + (dropped ? ` ${dropped} left out, because those questions have changed.` : ""));
+    message(`${newer.length} decisions loaded.` + (left ? ` ${left} left as they are here, because nothing newer was in the file.` : "") + (dropped ? ` ${dropped} left out, because those questions have changed.` : ""));
   } catch { message("This file does not hold saved decisions."); }
 }
 
@@ -229,14 +234,7 @@ byId("next").addEventListener("click", () => show(current + 1));
 byId("save").addEventListener("click", save);
 byId("load").addEventListener("click", () => byId("file").click());
 byId("file").addEventListener("change", (event) => { if (event.target.files[0]) load(event.target.files[0]); event.target.value = ""; });
-byId("comment").addEventListener("input", (event) => {
-  const section = sections[current];
-  const item = decisions[section.id] ?? { question_sha256: section.dataset.sha, decision: "", comment: "" };
-  item.comment = event.target.value;
-  if (!item.decision && !item.comment) delete decisions[section.id]; else decisions[section.id] = item;
-  keep();
-  update();
-});
+byId("comment").addEventListener("input", (event) => put({ comment: event.target.value }));
 document.addEventListener("keydown", (event) => {
   if (event.target.closest("textarea, input") || event.metaKey || event.ctrlKey || event.altKey) return;
   const act = { a: () => decide("accept"), c: () => decide("change"), r: () => decide("remove"), ArrowRight: () => show(current + 1), ArrowLeft: () => show(current - 1) }[event.key];
@@ -244,7 +242,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 let dropped = 0;
-try { [decisions, dropped] = fitting(JSON.parse(localStorage.getItem(STORE) ?? "{}")); } catch { decisions = {}; }
+try { [decisions, dropped] = fitting(JSON.parse(localStorage.getItem(STORE) ?? "{}"), now()); } catch { decisions = {}; }
 if (Object.keys(decisions).length) byId("start").open = false;
 byId("decide").hidden = false;
 const asked = sections.findIndex((section) => `#at-${section.id}` === location.hash);

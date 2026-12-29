@@ -24,8 +24,6 @@ from eval.harness.review import (
     ReviewError,
     accepted_told,
     build_packet,
-    content_sha256,
-    load_record,
     main,
     passage,
     provenance,
@@ -38,6 +36,7 @@ from eval.harness.review import (
     values_like,
     words_told,
 )
+from eval.harness.review_record import content_sha256, load_record
 from eval.questions.references.reading import (
     Computed,
     Filtered,
@@ -102,12 +101,16 @@ def copied_questions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def apply(directory: Path, decisions: dict[str, dict[str, str]]) -> int:
+def apply(
+    directory: Path,
+    decisions: dict[str, dict[str, str]],
+    saved_at: str = "2027-01-02T23:30:00-04:00",
+) -> int:
     path = directory / "decisions.json"
     for name, decision in decisions.items():
         if "question_sha256" not in decision:
             decision["question_sha256"] = content_sha256(question(name))
-    file = {"format": 1, "saved_at": "2027-01-02T23:30:00-04:00", "decisions": decisions}
+    file = {"format": 1, "saved_at": saved_at, "decisions": decisions}
     path.write_text(json.dumps(file), encoding="utf-8")
     return main(["apply", "--decisions", str(path)])
 
@@ -619,10 +622,12 @@ def test_only_an_accepted_question_is_marked(
     told = capsys.readouterr().out
     assert "dev-02: change: Name the term." in told
     assert "held-01" not in told
-    assert "accept 1, change 1, remove 1" in told
+    assert "accept 1, change 1, remove 1, open 0" in told
+    assert "held_out: 1 of 36 accepted; not accepted: held-02, held-03," in told
+    assert "development: 0 of 18 accepted; not accepted: dev-01, dev-02," in told
     record = (copied_questions / "review.json").read_text(encoding="utf-8")
     assert list(json.loads(record)["questions"]) == ["held-01", "dev-02", "res-03"]
-    assert json.loads(record)["questions"]["held-01"]["reviewed_on"] == "2027-01-02"
+    assert json.loads(record)["questions"]["held-01"]["decided_at"] == "2027-01-03T03:30:00Z"
     assert "Name the term" not in record
 
 
@@ -631,9 +636,67 @@ def test_decisions_can_come_in_parts_and_be_taken_back(copied_questions: Path) -
     apply(copied_questions, {"dev-02": {"decision": "accept"}})
     assert (status("dev-01"), status("dev-02")) == ("human_reviewed", "human_reviewed")
 
-    apply(copied_questions, {"dev-01": {"decision": "change", "comment": "On reflection."}})
+    later = "2027-01-03T08:00:00-04:00"
+    second = {"decision": "change", "comment": "On reflection."}
+    assert apply(copied_questions, {"dev-01": second}, later) == 0
 
     assert (status("dev-01"), status("dev-02")) == ("machine_proposed", "human_reviewed")
+
+
+def test_an_acceptance_that_is_taken_back_no_longer_counts(
+    copied_questions: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    accepted = {"decision": "accept", "decided_at": "2027-01-02T10:00:00.250-04:00"}
+    taken_back = {"decision": "open", "decided_at": "2027-01-02T10:00:00.750-04:00"}
+    assert apply(copied_questions, {"dev-01": dict(accepted)}) == 0
+    assert "development: 1 of 18 accepted; not accepted: dev-02," in capsys.readouterr().out
+
+    assert apply(copied_questions, {"dev-01": dict(taken_back)}) == 0
+
+    assert "development: 0 of 18 accepted; not accepted: dev-01," in capsys.readouterr().out
+    assert status("dev-01") == "machine_proposed"
+    assert apply(copied_questions, {"dev-01": dict(accepted)}) == 1
+    assert status("dev-01") == "machine_proposed"
+
+
+@pytest.mark.parametrize("newest", ["2027-01-02T23:30:00-04:00", "2027-01-03T04:00:00Z"])
+def test_a_file_older_than_the_record_changes_nothing(
+    copied_questions: Path, capsys: pytest.CaptureFixture[str], newest: str
+) -> None:
+    """The second time is later than the first although its clock shows an earlier hour."""
+    old = "2027-01-02T23:30:00-04:00"
+    rejected = {"decision": "change", "comment": "Name the term."}
+    assert apply(copied_questions, {"dev-01": rejected}, newest) == 0
+    before = {path.name: path.read_bytes() for path in copied_questions.iterdir()}
+
+    accepted = {"dev-01": {"decision": "accept"}, "dev-02": {"decision": "accept"}}
+    assert apply(copied_questions, accepted, old) == 1
+
+    assert "decided again after this file: dev-01. Take in the newest" in capsys.readouterr().err
+    after = {path.name: path.read_bytes() for path in copied_questions.iterdir()}
+    assert {**after, "decisions.json": b""} == {**before, "decisions.json": b""}
+
+
+def test_a_file_can_be_taken_in_twice_and_again_with_more_in_it(copied_questions: Path) -> None:
+    first = {"decision": "accept", "decided_at": "2027-01-02T10:00:00-04:00"}
+    assert apply(copied_questions, {"dev-01": dict(first)}) == 0
+    assert apply(copied_questions, {"dev-01": dict(first)}) == 0
+
+    more = {"dev-01": dict(first), "dev-02": {"decision": "accept"}}
+    assert apply(copied_questions, more, "2027-01-04T09:00:00-04:00") == 0
+
+    assert (status("dev-01"), status("dev-02")) == ("human_reviewed", "human_reviewed")
+
+
+def test_when_all_are_accepted_none_is_listed(
+    copied_questions: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    questions = load_questions("development")
+    write_questions("development", [questions[0], questions[1].model_copy(update={"removed": "x"})])
+
+    apply(copied_questions, {"dev-01": {"decision": "accept"}})
+
+    assert "development: 1 of 1 accepted\n" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(

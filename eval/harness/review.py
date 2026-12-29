@@ -10,30 +10,38 @@ reviewer decides in the page and saves a file.
 
 `apply` reads that file. An accepted question becomes `human_reviewed`, and
 `review.json` keeps what was decided about which exact question. A decision
-about a question that has changed since is refused. Comments are printed and
-not kept, because the file with the decisions is the reviewer's own.
+about a question that has changed since is refused, and so is a file that holds
+an older decision than the record. Comments are printed and not kept, because
+the file with the decisions is the reviewer's own.
 """
 
 import argparse
-import hashlib
 import inspect
 import json
 import re
 import sys
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import datetime
+from datetime import UTC
 from difflib import SequenceMatcher
 from html import escape
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
 from ckan_reader_mcp.config import TORONTO
 from ckan_reader_mcp.upstream.snapshot import RecordedTable, Snapshot
-from eval.harness import questions as question_files
 from eval.harness.questions import Question, Split, from_ranges, load_questions, write_questions
+from eval.harness.review_record import (
+    Reviewed,
+    ReviewRecord,
+    Verdict,
+    content_sha256,
+    load_record,
+    record_file,
+    was_decided,
+)
 from eval.questions.references import REFERENCES
 from eval.questions.references.reading import (
     NO_VALUE,
@@ -51,7 +59,6 @@ from eval.questions.references.reading import (
 )
 
 TEMPLATE = Path(__file__).with_name("review_packet.html")
-RECORD_FILE = "review.json"
 # The held-out questions come first: the measurement waits for them.
 ORDER: tuple[Split, ...] = ("held_out", "development", "reserve")
 SPLIT_NAMES = {"held_out": "Held out", "development": "Development", "reserve": "Reserve"}
@@ -89,8 +96,10 @@ class Decision(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     question_sha256: str
-    decision: Literal["accept", "change", "remove"]
+    decision: Verdict
     comment: str = ""
+    # Missing in files that an earlier page saved; the time of the file counts then.
+    decided_at: AwareDatetime | None = None
 
 
 class Decisions(BaseModel):
@@ -99,44 +108,8 @@ class Decisions(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     format: Literal[1]
-    saved_at: datetime
+    saved_at: AwareDatetime
     decisions: dict[str, Decision]
-
-
-class Reviewed(BaseModel):
-    """What is kept of a decision."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    question_sha256: str
-    decision: Literal["accept", "change", "remove"]
-    reviewed_on: str
-
-
-class ReviewRecord(BaseModel):
-    """The public record of the review."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    reviewers: Literal[1] = 1
-    questions: dict[str, Reviewed] = {}
-
-
-def content_sha256(question: Question) -> str:
-    """Return the hash of what a reviewer judges: all of a question but its status."""
-    content = question.model_dump_json(exclude={"provenance", "removed"})
-    return hashlib.sha256(content.encode()).hexdigest()
-
-
-def record_file() -> Path:
-    """Return the file that holds the record of the review."""
-    return question_files.QUESTIONS_DIRECTORY / RECORD_FILE
-
-
-def load_record() -> ReviewRecord:
-    """Return the record of the review, empty if there has been none."""
-    path = record_file()
-    return ReviewRecord.model_validate_json(path.read_bytes()) if path.exists() else ReviewRecord()
 
 
 # The page. Everything that comes from the portal or a question goes through `escape`.
@@ -541,11 +514,14 @@ def build_packet(
 
 def provenance(question: Question, record: Mapping[str, Reviewed]) -> str:
     """Return a question's status: reviewed only if it was accepted as it stands now."""
-    reviewed = record.get(question.id)
-    if reviewed is None or reviewed.decision != "accept":
-        return "machine_proposed"
-    is_the_same = reviewed.question_sha256 == content_sha256(question)
-    return "human_reviewed" if is_the_same else "machine_proposed"
+    return "human_reviewed" if was_decided(question, "accept", record) else "machine_proposed"
+
+
+def superseded(new: Reviewed, kept: Reviewed | None) -> bool:
+    """Tell whether the record holds a later decision, or another one of the same moment."""
+    if kept is None or new == kept:
+        return False
+    return new.decided_at <= kept.decided_at
 
 
 def take_in(decisions: Decisions) -> list[str]:
@@ -565,13 +541,23 @@ def take_in(decisions: Decisions) -> list[str]:
     if silent := [
         name
         for name, decision in decisions.decisions.items()
-        if decision.decision != "accept" and not decision.comment.strip()
+        if decision.decision in ("change", "remove") and not decision.comment.strip()
     ]:
         raise ReviewError(f"no reason given: {', '.join(sorted(silent))}")
-    day = decisions.saved_at.date().isoformat()
-    for name, decision in decisions.decisions.items():
-        kept = decision.model_dump(exclude={"comment"})
-        record[name] = Reviewed.model_validate({**kept, "reviewed_on": day})
+    new = {
+        name: Reviewed(
+            question_sha256=decision.question_sha256,
+            decision=decision.decision,
+            decided_at=(decision.decided_at or decisions.saved_at).astimezone(UTC),
+        )
+        for name, decision in decisions.decisions.items()
+    }
+    if late := [name for name in new if superseded(new[name], record.get(name))]:
+        raise ReviewError(
+            f"decided again after this file: {', '.join(sorted(late))}. Take in the newest file; "
+            "nothing was changed"
+        )
+    record |= new
     for split, questions in splits.items():
         updated = [
             question.model_copy(update={"provenance": provenance(question, record)})
@@ -587,6 +573,17 @@ def take_in(decisions: Decisions) -> list[str]:
         for name, decision in decisions.decisions.items()
         if decision.comment.strip()
     ]
+
+
+def standing() -> list[str]:
+    """Return how far the review is, by set of questions."""
+    lines = []
+    for split in ORDER:
+        questions = [question for question in load_questions(split) if question.removed is None]
+        waiting = [question.id for question in questions if question.provenance != "human_reviewed"]
+        line = f"{split}: {len(questions) - len(waiting)} of {len(questions)} accepted"
+        lines.append(f"{line}; not accepted: {', '.join(waiting)}" if waiting else line)
+    return lines
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -629,7 +626,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"review: {error}", file=sys.stderr)
         return 1
     counts = Counter(decision.decision for decision in decisions.decisions.values())
-    print(", ".join(f"{name} {counts[name]}" for name in ("accept", "change", "remove")))
+    print(", ".join(f"{name} {counts[name]}" for name in get_args(Verdict)))
+    print("\n".join(standing()))
     return 0
 
 
