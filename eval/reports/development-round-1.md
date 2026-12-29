@@ -11,9 +11,11 @@ A local model tries to answer 18 questions from a recorded copy of the City of T
 | Designed tools | 17 of 18 | 16, 18, 17 | 17 |
 | Passthrough baseline | 9 of 18 | 7, 11, 8 | 10 |
 
-With the designed tools, qwen3.5:9b answered 17 of 18 questions; with the passthrough baseline, 9 of 18. The designed tools did better.
+With the designed tools, qwen3.5:9b answered 17 of 18 questions; with the passthrough baseline, 9 of 18. The designed tools did better, but this can be chance.
 
 The difference is +8 questions, with a 95% interval from +4 to +12 (paired bootstrap over questions, 10,000 resamples). 8 questions were answered only with the designed tools and 0 only with the baseline; the exact paired test gives p = 0.008.
+
+That counts every question by itself, but questions about one dataset can succeed or fail together. With the 6 datasets as the units, the interval is from +4 to +11, and an exact sign-flip test gives p = 0.062. Only if both p-values are below 0.05 and both intervals leave out 0 is a difference reported here without the remark that it can be chance.
 
 | Category | Questions | Designed tools | Passthrough baseline |
 | --- | ---: | ---: | ---: |
@@ -89,7 +91,6 @@ Prompt tokens are added up over all replies of an attempt. The model reads the w
 ## What to keep in mind
 
 - A language model proposed the questions and their reference answers, and a script recomputes every answer from the recorded data. A person had reviewed 0 of the 18 when they were run.
-- Three questions share each dataset, so they are less independent than the interval and the test assume.
 - Aggregate questions favour the designed tools by construction. They are one category in six.
 - The recorded portal ranks search results by simple rules of its own, so their order can differ from the live portal's. That holds for both sets of tools.
 - The datasets are a second random draw. The rubric says why the first was discarded.

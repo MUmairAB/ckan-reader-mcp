@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from eval.harness.records import Attempt, RecordError, Run, RunSettings
-from eval.harness.report import main, report
+from eval.harness.report import main, report, verdict
 from tests.harness.fake_ollama import DIGEST, MODEL
 
 type Runs = dict[str, Run]
@@ -78,6 +78,9 @@ def test_the_figures_are_those_of_the_runs(runs: Runs) -> None:
     assert "The difference is +2 questions, with a 95% interval from 0 to +5" in text
     assert "2 questions were answered only with the designed tools and 0 only with" in text
     assert "the exact paired test gives p = 0.500" in text
+    # dev-01 to dev-03 are about one dataset and dev-04 is about another.
+    assert "With the 6 datasets as the units, the interval is from 0 to +4" in text
+    assert "an exact sign-flip test gives p = 0.500" in text
     assert row(text, "`wrong_answer`") == ["0", "2", "0"]
     assert row(text, "`gave_up`") == ["0", "4", "54"]
     assert row(text, "All failed attempts") == ["0 of 54", "6 of 54", "54 of 54"]
@@ -183,9 +186,12 @@ def test_the_standing_of_the_split_is_stated(runs: Runs, split: str, stated: str
     [
         (18, 0, "The designed tools did better."),
         (7, 0, "The designed tools did better."),
-        # The interval is above zero, but the paired test gives p = 0.125.
+        # The intervals are above zero, but both tests give p = 0.125.
         (4, 0, "The designed tools did better, but this can be chance."),
         (2, 1, "The designed tools did better, but this can be chance."),
+        # Two won and one lost in every dataset: each dataset speaks for the designed tools, but
+        # over the questions p = 0.24.
+        (12, 6, "The designed tools did better, but this can be chance."),
         (3, 3, "**The designed tools did not do better.**"),
         (0, 0, "**The designed tools did not do better.**"),
         (1, 3, "**The baseline did better, but this can be chance.**"),
@@ -196,7 +202,9 @@ def test_the_standing_of_the_split_is_stated(runs: Runs, split: str, stated: str
 def test_the_verdict_claims_no_more_than_the_figures(
     runs: Runs, won: int, lost: int, said: str
 ) -> None:
-    questions = runs["designed"].settings.questions
+    # One question of each dataset in turn, so that the wins are spread over the datasets.
+    in_order = runs["designed"].settings.questions
+    questions = [question for start in range(3) for question in in_order[start::3]]
     lost_by = {"designed": questions[:lost], "passthrough": questions[lost : lost + won]}
     played = [
         with_attempts(
@@ -209,6 +217,43 @@ def test_the_verdict_claims_no_more_than_the_figures(
     text = page([played[0], Run(runs["passthrough"].settings, played[1].attempts)])
 
     assert f" {said}\n\nThe difference is {won - lost:+d}".replace("+0", "0") in text
+
+
+CLEAR = ((1, 9), 0.01)
+
+
+@pytest.mark.parametrize(
+    ("over_questions", "over_datasets", "is_sure"),
+    [
+        (CLEAR, CLEAR, True),
+        (((1, 9), 0.05), CLEAR, False),
+        (((0, 9), 0.01), CLEAR, False),
+        (CLEAR, ((1, 9), 0.05), False),
+        (CLEAR, ((0, 9), 0.01), False),
+    ],
+)
+def test_every_figure_has_to_speak_for_a_win(
+    over_questions: tuple[tuple[int, int], float],
+    over_datasets: tuple[tuple[int, int], float],
+    is_sure: bool,
+) -> None:
+    said = verdict(5, over_questions, over_datasets)
+
+    assert said == f"The designed tools did better{'' if is_sure else ', but this can be chance'}."
+
+
+def test_wins_on_few_datasets_can_be_chance(runs: Runs) -> None:
+    """Nine questions are won, but they are about three datasets."""
+    won = runs["designed"].settings.questions[:9]
+    baseline = with_attempts(
+        runs["passthrough"], lambda attempt: {"is_correct": attempt.question not in won}
+    )
+
+    text = page([runs["designed"], baseline])
+
+    assert "The designed tools did better, but this can be chance." in text
+    assert "the exact paired test gives p = 0.004." in text
+    assert "an exact sign-flip test gives p = 0.250." in text
 
 
 def test_the_runs_without_tools_can_be_left_out(runs: Runs) -> None:
@@ -305,6 +350,29 @@ def test_what_was_started_again_is_stated(runs: Runs) -> None:
 
     (told,) = row(text, "Attempts started more than once, as far as recorded")
     assert told == "Designed tools 3, of which 3 correct; Passthrough baseline 0"
+
+
+def test_what_was_started_again_and_failed_is_not_called_correct(runs: Runs) -> None:
+    """The baseline fails on dev-04 always and on dev-02 twice."""
+    again = with_attempts(
+        runs["passthrough"],
+        lambda attempt: {"tries": 2 if attempt.question in ("dev-02", "dev-04") else 1},
+    )
+
+    (told,) = row(
+        page([runs["designed"], again]), "Attempts started more than once, as far as recorded"
+    )
+
+    assert told == "Designed tools 0; Passthrough baseline 6, of which 1 correct"
+
+
+def test_the_limits_of_the_run_are_stated(runs: Runs) -> None:
+    limits = {"call_limit": 12, "characters_per_result": 5_000, "repeats": 3}
+
+    text = page([with_settings(run, **limits) for run in runs.values()])
+
+    assert row(text, "Tool calls allowed") == ["12"]
+    assert row(text, "Characters shown of a result") == ["5,000"]
 
 
 def test_two_models_each_have_a_part(runs: Runs) -> None:

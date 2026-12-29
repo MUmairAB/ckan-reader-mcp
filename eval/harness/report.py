@@ -2,7 +2,8 @@
 
 Usage: python -m eval.harness.report --out FILE RECORDS [RECORDS ...]
 
-It needs no model and always writes the same page for the same records. For
+It needs no model and always writes the same page for the same records. From
+the question files it takes only which questions share a dataset. For
 each model it needs the designed tools and the baseline, run with the same
 settings on the same code; the runs without tools are optional. It refuses
 pilots, runs that are not complete, and two runs of one model under one
@@ -16,9 +17,15 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
-from eval.harness.comparison import RESAMPLES, chance_of_difference, interval_of_difference
+from eval.harness.comparison import (
+    RESAMPLES,
+    chance_by_dataset,
+    chance_of_difference,
+    interval_of_difference,
+    interval_of_sum,
+)
 from eval.harness.conditions import CONDITIONS, NO_TOOLS
-from eval.harness.questions import CATEGORIES
+from eval.harness.questions import CATEGORIES, SPLITS, load_questions
 from eval.harness.records import Attempt, RecordError, Run, require_complete
 from eval.harness.scoring import FEWEST_CORRECT_REPEATS, LABELS, is_answered
 
@@ -149,14 +156,34 @@ def signed(number: int) -> str:
     return f"{number:+d}" if number else "0"
 
 
-def verdict(difference: int, interval: tuple[int, int], chance: float) -> str:
-    """Say who did better, and whether that could be chance."""
+def stated_chance(chance: float) -> str:
+    """Write a p-value."""
+    return f"= {chance:.3f}" if chance >= 0.001 else "< 0.001"
+
+
+def verdict(difference: int, *evidence: tuple[tuple[int, int], float]) -> str:
+    """Say who did better, and whether that could be chance.
+
+    Every interval has to leave out 0 and every p-value has to be small: those
+    over questions and those over datasets.
+    """
     if difference == 0:
         return "**The designed tools did not do better.**"
-    is_sure = chance < UNLIKELY and not interval[0] <= 0 <= interval[1]
+    is_sure = all(chance < UNLIKELY and not low <= 0 <= high for (low, high), chance in evidence)
     better = "The designed tools" if difference > 0 else "The baseline"
     said = f"{better} did better." if is_sure else f"{better} did better, but this can be chance."
     return said if difference > 0 else f"**{said}**"
+
+
+def differences_by_dataset(first: Mapping[str, bool], second: Mapping[str, bool]) -> list[int]:
+    """Return for each dataset how many more of its questions the first condition answered."""
+    dataset_of = {
+        question.id: question.dataset for split in SPLITS for question in load_questions(split)
+    }
+    within: Counter[str] = Counter()
+    for question in first:
+        within[dataset_of[question]] += first[question] - second[question]
+    return list(within.values())
 
 
 def difference_text(model: str, runs: Runs) -> str:
@@ -166,17 +193,27 @@ def difference_text(model: str, runs: Runs) -> str:
     difference = sum(designed.values()) - sum(baseline.values())
     low, high = interval_of_difference(pairs)
     chance = chance_of_difference(pairs)
+    by_dataset = differences_by_dataset(designed, baseline)
+    dataset_low, dataset_high = interval_of_sum(by_dataset)
+    dataset_chance = chance_by_dataset(by_dataset)
+    said = verdict(difference, ((low, high), chance), ((dataset_low, dataset_high), dataset_chance))
     only_designed = sum(first and not second for first, second in pairs)
     only_baseline = sum(second and not first for first, second in pairs)
-    stated_chance = f"= {chance:.3f}" if chance >= 0.001 else "< 0.001"
     return (
         f"With the designed tools, {model} answered {sum(designed.values())} of {len(pairs)} "
         f"questions; with the passthrough baseline, {sum(baseline.values())} of {len(pairs)}. "
-        f"{verdict(difference, (low, high), chance)}\n\n"
+        f"{said}\n\n"
         f"The difference is {signed(difference)} questions, with a 95% interval from "
         f"{signed(low)} to {signed(high)} (paired bootstrap over questions, {RESAMPLES:,} "
         f"resamples). {only_designed} questions were answered only with the designed tools and "
-        f"{only_baseline} only with the baseline; the exact paired test gives p {stated_chance}."
+        f"{only_baseline} only with the baseline; the exact paired test gives p "
+        f"{stated_chance(chance)}.\n\n"
+        "That counts every question by itself, but questions about one dataset can succeed or fail "
+        f"together. With the {len(by_dataset)} datasets as the units, the interval is from "
+        f"{signed(dataset_low)} to {signed(dataset_high)}, and an exact sign-flip test gives p "
+        f"{stated_chance(dataset_chance)}. Only if both p-values are below {UNLIKELY} and both "
+        "intervals leave out 0 is a difference reported here without the remark that it can be "
+        "chance."
     )
 
 
@@ -366,8 +403,6 @@ def report(runs: Iterable[tuple[str, Run]]) -> str:
                 "- A language model proposed the questions and their reference answers, and a "
                 "script recomputes every answer from the recorded data. A person had reviewed "
                 f"{settings.questions_reviewed} of the {asked} when they were run.",
-                "- Three questions share each dataset, so they are less independent than the "
-                "interval and the test assume.",
                 "- Aggregate questions favour the designed tools by construction. They are one "
                 "category in six.",
                 "- The recorded portal ranks search results by simple rules of its own, so their "
