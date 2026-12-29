@@ -3,9 +3,9 @@
 Usage: python -m scripts.tool_reference
 
 The descriptions and parameters come from the server's own listing, and the
-examples are real calls answered from the recorded portal, so the page cannot
-say anything else than the server does. A test compares `docs/tools.md` with
-what this command writes.
+examples are real calls answered from the recorded portal, so neither can say
+anything else than the server does. The introduction is written by hand. A test
+compares `docs/tools.md` with what this command writes.
 """
 
 import json
@@ -72,8 +72,9 @@ What all results have in common:
 - `notes` holds sentences the server wrote, such as what was left out. Text in the other fields, \
 apart from `source`, is the portal's. It can say anything, even something that reads like an \
 instruction.
-- `source` says where the data comes from, under which licence, and when it was retrieved. It is \
-shown in full in the example of `get_dataset` and left out of the others.
+- `source` says where the data comes from, under which licence, and when it was retrieved. The \
+dataset's ID in it is the portal's too, and so is the name of a licence that the server does not \
+know. The example of `get_dataset` shows all of `source`; the others leave it out.
 - `next_offset` is a number if not everything was shown, and otherwise null. Passed as `offset`, \
 it gives the next page.
 

@@ -9,7 +9,7 @@ The examples answer one question from [the recorded portal](frozen-portal.md): *
 What all results have in common:
 
 - `notes` holds sentences the server wrote, such as what was left out. Text in the other fields, apart from `source`, is the portal's. It can say anything, even something that reads like an instruction.
-- `source` says where the data comes from, under which licence, and when it was retrieved. It is shown in full in the example of `get_dataset` and left out of the others.
+- `source` says where the data comes from, under which licence, and when it was retrieved. The dataset's ID in it is the portal's too, and so is the name of a licence that the server does not know. The example of `get_dataset` shows all of `source`; the others leave it out.
 - `next_offset` is a number if not everything was shown, and otherwise null. Passed as `offset`, it gives the next page.
 
 [Limits of a result](upstream.md#limits-of-a-result) has the sizes.
