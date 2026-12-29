@@ -25,7 +25,7 @@ Then give it to an MCP client, which starts the server by itself. In Claude Code
 claude mcp add ckan-reader -- uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp
 ```
 
-Ask something like *How many drinking water sources in Toronto's parks are open?* [Clients](docs/clients.md) lists the clients that were checked, with versions and dates, and how to set each one up.
+Ask something like *How many drinking water sources in Toronto's parks are open?* [Clients](docs/clients.md) shows how to set up the two that were checked, Claude Code and VS Code with GitHub Copilot, with versions and dates.
 
 | Option | |
 |---|---|
