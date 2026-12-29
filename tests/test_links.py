@@ -1,4 +1,4 @@
-"""Every link from one page of the project to another leads somewhere."""
+"""Every link and every file name on the pages of the project leads somewhere."""
 
 import re
 from pathlib import Path
@@ -29,3 +29,12 @@ def test_a_link_within_the_project_leads_somewhere(page: Path) -> None:
         target = page.parent / name if name else page
         assert target.exists(), link
         assert not anchor or anchor in anchors(target), link
+
+
+@pytest.mark.parametrize("page", PAGES, ids=lambda page: page.relative_to(PROJECT_ROOT).as_posix())
+def test_a_file_named_on_a_page_exists(page: Path) -> None:
+    text = page.read_text(encoding="utf-8")
+    named = re.findall(r"`((?:docs|eval|scripts|src|tests)/[^`\s]*)`", text)
+
+    for name in named:
+        assert list(PROJECT_ROOT.glob(name.rstrip("/"))), name

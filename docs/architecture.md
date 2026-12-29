@@ -34,13 +34,13 @@ Each has tests that try to cross it.
 
 | Boundary | How it is kept | Tests |
 |---|---|---|
-| Only reads | Four CKAN read actions can be sent, all by GET; any other is refused before it is sent. The server writes no file and runs no command. | `tests/upstream/test_transport.py` |
+| Only reads | Four CKAN read actions can be sent, all by GET; any other is refused before it is sent. The server writes no file and starts no program. | `tests/upstream/test_transport.py`, `tests/protocol/test_side_effects.py` |
 | Only configured portals | The list is fixed at the start. A tool chooses a portal by name, and no tool takes an address. A redirect to another host is refused. | `tests/upstream/test_transport.py`, `tests/test_config.py` |
 | Only public addresses | A host name is resolved first, every address it has must be public, and the connection goes to an address that was checked. | `tests/upstream/test_connection.py` |
 | Arguments from a model | IDs must have the form of an ID, numbers stay within bounds, and column names must be the table's. An argument the tool does not have is refused, where the SDK would drop it silently. | `tests/protocol/test_tools.py`, `tests/domain/test_tables.py` |
-| Text from a portal | It is shortened, freed of invisible characters, and put only into fields named for data. Tool descriptions, notes and errors never contain it. | `tests/domain/test_untrusted_text.py` |
-| Size and time | A result is at most 4,000 characters, an answer of a portal at most 10 MiB, and a call takes at most 90 seconds. | `tests/upstream/test_transport.py`, `tests/domain/` |
-| Local HTTP | It binds to loopback only and checks the `Host` and `Origin` headers, because it has no authentication. | `tests/protocol/test_http_transport.py` |
+| Text from a portal | It is shortened and put only into fields named for data. Invisible characters are taken out of titles, descriptions and remarks, but not out of cells and column names, because a filter needs their exact value. Tool descriptions, notes and errors never contain it. | `tests/domain/test_untrusted_text.py` |
+| Size and time | A result is at most 4,000 characters, an answer of a portal at most 10 MiB, and a call takes at most 90 seconds. | `tests/upstream/test_transport.py`, `tests/domain/`, `tests/protocol/test_tools.py` |
+| Local HTTP | It binds to loopback only and checks the `Host` and `Origin` headers, because it has no authentication. | `tests/protocol/test_http_transport.py`, `tests/protocol/test_http_command.py` |
 | Standard output | Over stdio it carries protocol messages only. Log lines go to standard error, and by default they hold no request text except a refused `Host` or `Origin` header. | `tests/protocol/test_stdio_transport.py` |
 
 **What this does not do.** It does not make a portal's text harmless. A title that says "ignore your instructions" reaches the model, shortened and in a field for data, and what the model makes of it is up to the model and its client. [Portals and limits](upstream.md) has every limit in numbers, and those that are known and not solved.
@@ -55,11 +55,11 @@ A CKAN portal has an API of its own, and the simplest server would pass it on. [
 
 **Calculating is a tool.** The row search of the portals cannot add up or average, and neither built-in portal offers CKAN's SQL action. A model would have to read all rows to add them up, and a large table does not fit into its context. `aggregate_table` reads every matching row and calculates in code. If there are more than 100,000, it refuses: a figure is exact or there is none.
 
-**Little is returned, and what is missing is named.** Raw records are long, and a model has limited room. A result holds the fields that help with the next step. If something was left out, `notes` says so in a sentence, and `next_offset` leads to the rest.
+**Little is returned, and what is missing is named.** Raw records are long, and a model has limited room. A result holds the fields that help with the next step. `total` counts everything that matched, `next_offset` leads to what was left out, and a text that was cut ends in `…`.
 
 **An error says what to do next.** It names the argument, what was wrong with it, and often the tool that helps. It repeats neither the value nor text from the portal.
 
-**Traps in the data are pointed out.** Numbers stored as text sort as text. On Toronto's portal `committee` does not find `committees`. A filter with a date finds nothing in a column with times. When one of these may have affected a result, `notes` says so.
+**Traps in the data are pointed out.** Numbers stored as text sort as text. On Toronto's portal `committee` does not find `committees`. A filter with a date finds nothing in a column with times. `notes` warns of such a trap when nothing was found, or when the rows the server has seen show it.
 
 **Every result says where it comes from.** `source` has the dataset's page, the licence, the attribution statement and the time. The address of the page is built from the server's own configuration, not taken from the portal.
 

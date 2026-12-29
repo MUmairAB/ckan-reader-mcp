@@ -9,10 +9,13 @@ from ckan_reader_mcp import aggregate, bounds, catalog, tables, tools
 from ckan_reader_mcp.config import BUILT_IN_PORTALS
 from ckan_reader_mcp.upstream import cache, connection, transport
 from eval.harness import agent
+from tests.support.raw_requests import CURRENT_REVISION, HANDSHAKE_REVISION
 from tests.support.recorded_answers import PROJECT_ROOT, toronto_server
 
 MIB = 1024 * 1024
 PAGE = (PROJECT_ROOT / "docs" / "upstream.md").read_text(encoding="utf-8")
+ARCHITECTURE = (PROJECT_ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+README = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize(
@@ -51,12 +54,50 @@ def test_a_limit_is_stated_as_it_is(stated: str) -> None:
 
 
 def test_the_readme_names_every_tool_and_the_room_for_a_result() -> None:
-    readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
-
-    listed = re.findall(r"^\| `(\w+)` \|", readme, re.MULTILINE)
+    listed = re.findall(r"^\| `(\w+)` \|", README, re.MULTILINE)
 
     assert listed == [tool.name for tool in anyio.run(toronto_server().list_tools)]
-    assert f"at most {bounds.RESULT_CHARACTERS:,} characters" in readme
+    assert f"at most {bounds.RESULT_CHARACTERS:,} characters" in README
+
+
+@pytest.mark.parametrize(
+    ("page", "stated"),
+    [
+        (
+            ARCHITECTURE,
+            f"A result is at most {bounds.RESULT_CHARACTERS:,} characters, an answer of a portal "
+            f"at most {transport.MAX_RESPONSE_BYTES // MIB} MiB, and a call takes at most "
+            f"{tools.CALL_SECONDS:.0f} seconds.",
+        ),
+        (ARCHITECTURE, f"If there are more than {aggregate.SCAN_ROWS:,}, it refuses"),
+        (
+            ARCHITECTURE,
+            f"supports revision {CURRENT_REVISION} of the Model Context Protocol. Clients "
+            f"that still open with `initialize` are served up to revision "
+            f"{HANDSHAKE_REVISION}.",
+        ),
+        (
+            README,
+            f"supports revision {CURRENT_REVISION} of the protocol, and clients that still "
+            f"open with `initialize`, up to revision {HANDSHAKE_REVISION}.",
+        ),
+        (
+            README,
+            f"a description at {catalog.DESCRIPTION_CHARACTERS} characters and a cell at "
+            f"{tables.CELL_CHARACTERS[0]}",
+        ),
+        (README, f"A calculation reads at most {aggregate.SCAN_ROWS:,} rows."),
+    ],
+)
+def test_the_other_pages_state_the_same_limits(page: str, stated: str) -> None:
+    assert stated in page
+
+
+def test_the_size_of_canadas_catalogue_is_told_the_same_way_twice() -> None:
+    said = "Canada's catalogue had 6,491 tables for its 48,596 datasets on 20 December 2026"
+
+    assert said in README
+    assert said in PAGE
 
 
 def test_the_designed_tools_get_no_more_room_than_the_baseline() -> None:

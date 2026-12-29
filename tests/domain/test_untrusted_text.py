@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from ckan_reader_mcp.aggregate import aggregate_table
 from ckan_reader_mcp.bounds import RESULT_CHARACTERS, size
-from ckan_reader_mcp.catalog import get_dataset, search_datasets
+from ckan_reader_mcp.catalog import DETAIL_CHARACTERS, get_dataset, search_datasets
 from ckan_reader_mcp.errors import ReaderError
 from ckan_reader_mcp.tables import describe_table, query_table
 from ckan_reader_mcp.upstream.ckan import CkanClient
@@ -70,7 +70,9 @@ def client(tmp_path: Path) -> CkanClient:
         owner_section=ATTACK,
         owner_unit=ATTACK,
         organization={"title": ATTACK},
-        license_title=ATTACK,
+        # Not the portal's own licence, whose name comes from the configuration.
+        license_id="another",
+        license_title=ATTACK * 9,
     )
 
 
@@ -117,11 +119,19 @@ async def test_hostile_text_stands_only_in_data_fields_and_within_bounds(
         for path, text in places(result.model_dump(mode="json")):
             if MARK in text or "attacker" in text:
                 seen.add(path)
-                assert len(text) <= 600
+                assert len(text) <= (DETAIL_CHARACTERS if path == "source.licence" else 600)
 
     assert seen <= DATA_FIELDS | {"rows", "sample_rows"}
     # The text did get through to these, so the test looked at what it is about.
-    reached = {"rows", "columns.note", "title", "description", "datasets.summary", "groups.group"}
+    reached = {
+        "rows",
+        "columns.note",
+        "title",
+        "description",
+        "datasets.summary",
+        "groups.group",
+        "source.licence",
+    }
     assert reached <= seen
 
 

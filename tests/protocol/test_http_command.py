@@ -1,6 +1,7 @@
 """The real command, started as a process and serving over HTTP."""
 
 import re
+import socket
 import subprocess
 import threading
 from collections.abc import Generator
@@ -11,6 +12,7 @@ import httpx2
 import pytest
 from mcp import Client
 
+from ckan_reader_mcp import cli
 from ckan_reader_mcp.server import SERVER_NAME
 from tests.support.offline import REPOSITORY_ROOT, child_command
 from tests.support.raw_requests import ACCEPT_HEADERS, CLIENT_NAME, OPENING_REQUESTS, server_name_in
@@ -87,3 +89,25 @@ async def test_command_serves_a_recorded_portal_over_http() -> None:
     assert found.is_error is False
     assert found.structured_content is not None
     assert found.structured_content["datasets"]
+    assert command.standard_output == ""
+
+
+@pytest.mark.parametrize(
+    ("arguments", "address"),
+    [([], "127.0.0.1"), (["--host", "localhost"], "127.0.0.1"), (["--host", "::1"], "::1")],
+)
+def test_the_socket_listens_on_loopback_and_not_only_the_announcement(
+    monkeypatch: pytest.MonkeyPatch, arguments: list[str], address: str
+) -> None:
+    listening = []
+
+    async def note(_server: object, sockets: list[socket.socket]) -> None:
+        for each in sockets:
+            listening.append(each.getsockname()[0])
+            each.close()
+
+    monkeypatch.setattr(cli._AnnouncedServer, "serve", note)
+
+    snapshot = ["--snapshot", str(SNAPSHOT_DIRECTORY)]
+    assert cli.main(["--transport", "http", "--port", "0", *snapshot, *arguments]) == 0
+    assert listening == [address]

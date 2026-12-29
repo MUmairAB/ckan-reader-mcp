@@ -2,10 +2,14 @@
 
 import json
 import subprocess
+import threading
+from typing import Any
 
 from ckan_reader_mcp.server import SERVER_NAME
+from scripts.tool_reference import EXAMPLES, REFUSED
 from tests.support.offline import REPOSITORY_ROOT, child_command
 from tests.support.raw_requests import INITIALIZE_REQUEST
+from tests.support.recorded_answers import SNAPSHOT_DIRECTORY
 
 EXIT_TIMEOUT_SECONDS = 30
 MARKER = "marker-7f3a91"
@@ -38,6 +42,54 @@ def test_standard_output_holds_only_protocol_messages() -> None:
     answers = [message for message in messages if message.get("id") == 1]
     assert len(answers) == 1
     assert answers[0]["result"]["serverInfo"]["name"] == SERVER_NAME
+
+
+def test_tool_calls_write_nothing_else_to_standard_output() -> None:
+    calls = {
+        number: {"name": name, "arguments": given}
+        for number, (name, given) in enumerate([*EXAMPLES.items(), *REFUSED], start=2)
+    }
+    requests: list[dict[str, Any]] = [
+        INITIALIZE_REQUEST,
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        *(
+            {"jsonrpc": "2.0", "id": number, "method": "tools/call", "params": call}
+            for number, call in calls.items()
+        ),
+    ]
+    process = subprocess.Popen(
+        child_command("ckan_reader_mcp", "--snapshot", str(SNAPSHOT_DIRECTORY)),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        encoding="utf-8",
+        cwd=REPOSITORY_ROOT,
+    )
+    # Reading blocks; a server that does not answer is stopped, so that the read ends.
+    watchdog = threading.Timer(EXIT_TIMEOUT_SECONDS, process.kill)
+    watchdog.start()
+    messages = []
+    try:
+        assert process.stdin is not None
+        assert process.stdout is not None
+        process.stdin.write("".join(json.dumps(request) + "\n" for request in requests))
+        process.stdin.flush()
+        # The input stays open until every call is answered: closing it ends the server.
+        waiting = {1, *calls}
+        while waiting and (line := process.stdout.readline()):
+            messages.append(json.loads(line))
+            waiting.discard(messages[-1].get("id"))
+        rest, _ = process.communicate(timeout=EXIT_TIMEOUT_SECONDS)
+    finally:
+        watchdog.cancel()
+        process.kill()
+
+    assert not waiting
+    assert rest == ""
+    assert all(message["jsonrpc"] == "2.0" for message in messages)
+    results = {message["id"]: message["result"] for message in messages if message["id"] in calls}
+    are_refused = [results[number]["isError"] for number in calls]
+    assert are_refused == [False] * len(EXAMPLES) + [True] * len(REFUSED)
 
 
 def test_request_text_stays_out_of_the_log_at_the_default_level() -> None:

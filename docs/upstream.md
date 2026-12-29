@@ -66,7 +66,7 @@ A calculation reads every matching row or is refused. It is never an estimate. R
 
 ## Known limits
 
-- **Text from a portal is not trustworthy.** A title, a remark or a cell can be written to read like an instruction to a model. The server keeps such text short, in fields named for data, and out of its own messages. It cannot make it harmless.
+- **Text from a portal is not trustworthy.** A title, a remark or a cell can be written to read like an instruction to a model. The server keeps such text short, in fields named for data, and out of its own messages. It cannot make it harmless. Cells, column names and the names of groups also keep characters that a person does not see, because a filter needs their exact value.
 - A row search finds whole words, and a row must hold all of them. On Toronto's portal a word is found only as it is written: `committee` does not find `committees`. On Canada's portal words are compared by their English stem: `food` also finds `foods`.
 - Words joined by a slash count as one word. A search for `victim` does not find a row that holds only `Victim/Suspect`.
 - A filter compares whole values, upper and lower case included. It can look for an empty text but not for null.
@@ -75,6 +75,7 @@ A calculation reads every matching row or is refused. It is never an estimate. R
 - A column whose name contains a comma or a quotation mark cannot be sorted by, because the portals offer no way to name it. It can be read and calculated with.
 - Many tables hold numbers and dates as text. Numbers in a text column sort as text, and the result says so if it has seen one. A calculation reads them as numbers if at least half of the column's values are plain numbers. Values such as `$5` or `<5` are not read, so a sum or a maximum does not cover them.
 - Many Toronto tables hold the word `None` where a value is missing. It is shown as it is, with a note, and calculations leave it out. Used as a group, it is one of the groups that are counted.
+- Over HTTP, Ctrl-C does not end the server while a client holds a stream open, as VS Code does. It ends when that client is closed.
 - Files that a portal does not offer as a table, such as PDF documents or maps, cannot be read. Canada's catalogue had 6,491 tables for its 48,596 datasets on 20 December 2026, and a search cannot be limited to datasets that have one.
 - Canadian titles and descriptions are the ones the portal gives by default. Some of its names and columns are in English and French together.
 

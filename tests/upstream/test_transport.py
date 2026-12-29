@@ -43,6 +43,9 @@ from tests.support.unread import arriving, unread
 
 pytestmark = pytest.mark.anyio
 SEARCH = f"{TORONTO.api_base}/package_search"
+# Pieces of an answer that stands for one without end. Without the limit it is there to
+# test, a test then fails and does not fill the memory.
+ENDLESS = 10_000
 
 type Handler = Callable[[httpx2.Request], httpx2.Response | Awaitable[httpx2.Response]]
 
@@ -315,7 +318,7 @@ async def test_an_oversized_answer_is_dropped_while_it_arrives(
 
     async def endless() -> AsyncIterator[bytes]:
         nonlocal sent
-        while True:
+        for _ in range(ENDLESS):
             sent += 10
             yield b"x" * 10
 
@@ -392,7 +395,7 @@ async def test_what_arrives_is_counted_too(monkeypatch: pytest.MonkeyPatch) -> N
     async def endless_name() -> AsyncIterator[bytes]:
         nonlocal sent
         yield b"\x1f\x8b\x08\x08" + b"\0" * 6
-        while True:
+        for _ in range(ENDLESS):
             sent += 100
             yield b"n" * 100
 
@@ -414,7 +417,7 @@ async def test_what_follows_a_compressed_answer_is_refused_at_once(
     async def body() -> AsyncIterator[bytes]:
         nonlocal sent
         yield whole + rest if is_one_piece else whole
-        while True:
+        for _ in range(ENDLESS):
             sent += 1
             yield rest
 
