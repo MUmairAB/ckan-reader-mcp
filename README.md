@@ -3,21 +3,29 @@
 <!-- The MCP registry reads the next line to confirm who owns the package. -->
 <!-- mcp-name: io.github.MUmairAB/ckan-reader-mcp -->
 
-A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for CKAN open-data portals. It gives an AI assistant three steps for answering a question from a portal: find a dataset, inspect it, query its rows.
+A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for CKAN open-data portals. It gives an AI assistant three steps for answering a question from a portal: find a dataset, inspect it, query its rows. The City of Toronto's and the Government of Canada's portals are built in, and neither needs a key.
+
+**With the designed tools, qwen3.5:9b answered 31 of 36 questions; with the passthrough baseline, 17 of 36. The designed tools did better.** The baseline offers the portal's API as one tool, described with the same care. [What this shows, and what it does not](#does-it-help) is below.
 
 **Status: in development.** The server runs and its tools are tested, but there is no release yet.
 
-## Does it help?
+## Quick start
 
-A local model was asked 36 questions about Toronto's open data, three times each: with these five tools, and with a baseline that offers the portal's API as one tool, described with the same care. Everything else was the same.
+It needs [uv](https://docs.astral.sh/uv/) and Git. uv fetches Python 3.12 or later if there is none.
 
-**With the designed tools, qwen3.5:9b answered 31 of 36 questions; with the passthrough baseline, 17 of 36. The designed tools did better.**
+```
+uvx --from git+https://github.com/MUmairAB/ckan-reader-mcp ckan-reader-mcp --version
+```
 
-The difference is 14 questions, with a 95% interval from 6 to 21 (p = 0.003). Without any tools the model answered 1 of 36. A question counts as answered if at least two of the three answers are correct. The tools were not adjusted on these questions.
+This builds the server and prints its version. Run it once before you set up a client: the first start takes longer than some clients wait.
 
-Most of the difference comes from finding a row, counting and calculating, and calculating favours the five tools by construction. In the other three kinds of question the two were within one question of each other, and with questions that take two steps both did badly: 3 of 6 answered, against 2.
+An MCP client then starts the server by itself, over stdio, with the same command without `--version`.
 
-This is one 9-billion-parameter model on one laptop, with a recorded copy of one portal. The questions and the tools have the same author. Language models proposed the questions and reviewed them; no person has. A result shows at most 4,000 characters, which often cut the raw answers of the baseline. [How the tools are evaluated](docs/evaluation.md) has the method, the limits and the runs before this one, and [the report](eval/reports/held-out.md) every question.
+| Option | |
+|---|---|
+| `--portal NAME=ADDRESS` | adds another CKAN portal by the HTTPS address of its site |
+| `--transport http` | serves on `http://127.0.0.1:8000/mcp`, for clients on this machine only; `--port` changes the port |
+| `--snapshot DIRECTORY` | serves a recorded copy of a portal and contacts none; [one of Toronto's](docs/frozen-portal.md) is in this repository, in `eval/snapshot/toronto` |
 
 ## Tools
 
@@ -29,26 +37,56 @@ This is one 9-billion-parameter model on one laptop, with a recorded copy of one
 | `query_table` | reads or counts the rows that match filters or words |
 | `aggregate_table` | calculates a count, sum, average, minimum or maximum over all matching rows, for the whole table or per group |
 
-No tool changes anything on a portal. A result is at most 4,000 characters. It says so when a list in it is not complete, and a text that was cut ends in `…`.
+Asked which of Toronto's civic centres has issued the most marriage licences, a model can search for the dataset, read its record, look at the table's columns, and add up one column per centre. The last result says 131,016 for the centre `TO`, and names the dataset's page, its licence and the time it was read.
 
-## Running it from a checkout
+No tool changes anything on a portal. A result is at most 4,000 characters. It says so when a list in it is not complete, and a text that was cut ends in `…`. [The tool reference](docs/tools.md) has every parameter, with an example of each call and its result.
 
-It needs Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
+## Does it help?
+
+A local model was asked 36 questions about Toronto's open data, three times each: with these five tools, and with the baseline. Everything else was the same. A question counts as answered if at least two of the three answers are correct.
+
+| | Answered |
+|---|---:|
+| Designed tools | 31 of 36 |
+| Passthrough baseline | 17 of 36 |
+| No tools | 1 of 36 |
+
+The difference is 14 questions, with a 95% interval from 6 to 21 (p = 0.003). The tools were not adjusted on these questions.
+
+Most of the difference comes from finding a row, counting and calculating, and calculating favours the five tools by construction. In the other three kinds of question the two were within one question of each other, and with questions that take two steps both did badly: 3 of 6 answered, against 2.
+
+This is one 9-billion-parameter model on one laptop, with a recorded copy of one portal. The questions and the tools have the same author. Language models proposed the questions and reviewed them; no person has. A result shows at most 4,000 characters, which often cut the raw answers of the baseline.
+
+[How the tools are evaluated](docs/evaluation.md) has the method, the limits and the runs before this one, and [the report](eval/reports/held-out.md) every question. The report is made from the recorded attempts, without a model:
 
 ```
-uv run ckan-reader-mcp
+uv run python -m eval.harness.report eval/results/qwen3.5-9b-*-held-out.jsonl --out eval/reports/held-out.md
 ```
 
-This serves the City of Toronto's and the Government of Canada's portals over stdio, for an MCP client that starts the server itself. Other ways to run it:
+## Limits
 
-| | |
-|---|---|
-| `--snapshot eval/snapshot/toronto` | serves the recorded copy of Toronto's portal that is part of this repository, and contacts none |
-| `--portal NAME=ADDRESS` | adds another CKAN portal by the HTTPS address of its site |
-| `--transport http` | serves on `http://127.0.0.1:8000/mcp`, for clients on this machine only |
+- **Text from a portal is not trustworthy.** A title or a cell can be written to read like an instruction to a model. The server shortens such text and keeps it in fields named for data. It cannot make it harmless.
+- **Only tables can be read,** not PDF documents, maps or other files. Canada's catalogue had 6,491 tables for its 48,596 datasets on 20 December 2026.
+- **Long texts are cut,** a description at 600 characters and a cell at 200, and no tool shows the rest. One of the 36 questions cannot be answered with the five tools for this reason.
+- **A search in rows finds whole words.** On Toronto's portal `committee` does not find `committees`.
+- **A calculation reads at most 100,000 rows.** With more it is refused, not estimated.
+- **Data can be wrong or out of date.** The server shows what the portal has, and when it was asked.
+- **HTTP is for this machine only.** There is no authentication, so the server refuses to serve on any other address. Proxies are not supported.
 
-[Portals and limits](docs/upstream.md) says what the portals are sent and where the server stops. [The frozen portal](docs/frozen-portal.md) describes the recorded copy the tests run against.
+[Portals and limits](docs/upstream.md) has all of them, with what is sent to the portals. [Architecture](docs/architecture.md) says what the server trusts, how that is enforced and tested, and why the tools look the way they do.
 
-## Licence
+## Development
 
-MIT. See [LICENSE](LICENSE).
+```
+git clone https://github.com/MUmairAB/ckan-reader-mcp
+cd ckan-reader-mcp
+uv run pytest
+```
+
+The tests need no network and no model, and the suite itself blocks connections to other machines. [CI](.github/workflows/ci.yml) runs them on Linux, macOS and Windows with Python 3.12 and 3.14.
+
+## Licences
+
+The code is under the [MIT licence](LICENSE).
+
+The data is not. It belongs to the publishers of each portal and comes with their licences, which every result names. The recorded copy in `eval/snapshot/toronto` contains information licensed under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/); its [notice](eval/snapshot/toronto/NOTICE.md) says what was left out. The recorded answers in `tests/fixtures` contain information licensed under that licence and under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). Neither government has reviewed or endorsed this project.

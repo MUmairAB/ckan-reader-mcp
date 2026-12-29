@@ -103,7 +103,9 @@ def test_the_page_says_what_the_tools_allow(split: str, said: str) -> None:
 
 
 def test_the_readme_tells_the_other_figures_as_reported() -> None:
-    assert f"Without any tools the model answered {found(r'^\| No tools \| (\d+ of 36)')}" in README
+    for name in ("Designed tools", "Passthrough baseline", "No tools"):
+        answered_by = found(rf"^\| {name} \| (\d+ of 36) \|")
+        assert f"| {name} | {answered_by} |" in README
     designed, baseline, _ = numbers("`two_step`")[1:]
     assert (
         f"with questions that take two steps both did badly: {designed} of 6 answered, " in README
