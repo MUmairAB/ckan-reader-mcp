@@ -18,7 +18,7 @@
     "owner_division"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-02",
@@ -38,7 +38,7 @@
     "industry"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-03",
@@ -57,7 +57,7 @@
     "clients"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-04",
@@ -79,7 +79,7 @@
     "refresh_rate"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-05",
@@ -98,7 +98,7 @@
     "MUNICIPALITY"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-06",
@@ -124,7 +124,7 @@
     "LINEAR_NAME_FULL"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-07",
@@ -144,7 +144,7 @@
     "Total Rental Homes Replaced"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-08",
@@ -162,7 +162,13 @@
     "605, 607, 609, 611, 613, 615 and 617 Lawrence Avenue West",
     "605 Lawrence Avenue W, Toronto",
     "605 Lawrence Avenue West, Toronto",
-    "605 Lawrence Ave W, Toronto"
+    "605 Lawrence Ave W, Toronto",
+    "605-617 Lawrence Avenue West",
+    "605-617 Lawrence Avenue W",
+    "605-617 Lawrence Ave W",
+    "605-617 Lawrence Ave West",
+    "605 to 617 Lawrence Avenue West",
+    "605, 607, 609, 611, 613, 615 and 617 Lawrence Ave W"
    ]
   },
   "support": {
@@ -174,7 +180,7 @@
     "IBMS Address"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-09",
@@ -194,7 +200,7 @@
     "(Post 2018) Ward"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-10",
@@ -216,14 +222,14 @@
     "AnimalCnt"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-11",
   "split": "held_out",
   "category": "extreme",
   "dataset": "licensed-dog-and-cat-names",
-  "question": "Toronto's data on licensed dog and cat names gives a number for each kind of animal, name and year. In which year is the highest single number?",
+  "question": "Toronto's data on licensed dog and cat names since 2020 gives a number for each kind of animal, name and year. In which year is the highest single number?",
   "answer": {
    "type": "integer",
    "value": 2021
@@ -236,7 +242,7 @@
     "AnimalCnt"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-12",
@@ -258,7 +264,7 @@
     "AnimalCnt"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-13",
@@ -283,7 +289,7 @@
     "refresh_rate"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-14",
@@ -303,7 +309,7 @@
     "AODA_TYPE"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-15",
@@ -322,7 +328,7 @@
     "CP_ID_NUM"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-16",
@@ -340,7 +346,7 @@
     "notes"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-17",
@@ -360,7 +366,7 @@
     "Boards (Ice Rink)"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-18",
@@ -379,7 +385,7 @@
     "Ward"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-19",
@@ -399,7 +405,7 @@
     "SIZE_INSTALL"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-20",
@@ -423,7 +429,7 @@
     "SIZE_INSTALL"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-21",
@@ -443,7 +449,7 @@
     "WARD"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-22",
@@ -470,7 +476,7 @@
     "address"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-23",
@@ -490,7 +496,7 @@
     "start_date"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-24",
@@ -511,7 +517,7 @@
     "speed_limit"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-25",
@@ -532,7 +538,7 @@
     "owner_section"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-26",
@@ -551,7 +557,7 @@
     "Sewer Outfall Flow Type"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-27",
@@ -571,7 +577,7 @@
     "Sewer Outfall Flow Type"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-28",
@@ -596,7 +602,7 @@
     "Recycling"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-29",
@@ -617,7 +623,7 @@
     "YardWaste"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-30",
@@ -638,7 +644,7 @@
     "Garbage"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-31",
@@ -651,7 +657,14 @@
    "value": "Vision Zero mapping tool",
    "forms": [
     "Vision Zero map",
-    "Vision Zero mapping"
+    "Vision Zero mapping",
+    "Vision Zero",
+    "public Vision Zero mapping tool",
+    "Vision Zero public mapping tool",
+    "public Vision Zero map",
+    "Vision Zero public map",
+    "Toronto's Vision Zero mapping tool",
+    "City of Toronto Vision Zero mapping tool"
    ]
   },
   "support": {
@@ -660,14 +673,14 @@
     "notes"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-32",
   "split": "held_out",
   "category": "filtered_count",
   "dataset": "traffic-calming-database",
-  "question": "How many entries in Toronto's traffic calming database are for local roads in the district of Etobicoke?",
+  "question": "In Toronto's traffic calming database, how many entries for local roads have Etobicoke recorded as their district?",
   "answer": {
    "type": "integer",
    "value": 38
@@ -680,7 +693,7 @@
     "roadType"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-33",
@@ -699,7 +712,7 @@
     "numSpeedHumps"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-34",
@@ -719,7 +732,7 @@
     "# of Raters"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-35",
@@ -739,7 +752,7 @@
     "# of Comments"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "held-36",
@@ -759,6 +772,6 @@
     "Workshop #"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  }
 ]

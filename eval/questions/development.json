@@ -18,7 +18,7 @@
     "No. of Agenda Items"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-02",
@@ -41,7 +41,7 @@
     "No. of Communications"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-03",
@@ -61,7 +61,7 @@
     "Total Session Hours (closed)"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-04",
@@ -85,7 +85,7 @@
     "MARRIAGE_LICENSES"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-05",
@@ -114,7 +114,7 @@
     "MARRIAGE_LICENSES"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-06",
@@ -138,7 +138,7 @@
     "MARRIAGE_LICENSES"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-07",
@@ -163,7 +163,7 @@
     "ADDRESS"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-08",
@@ -187,7 +187,7 @@
     "LOCATION"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-09",
@@ -207,7 +207,7 @@
     "LOCATION"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-10",
@@ -228,7 +228,7 @@
     "owner_unit"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-11",
@@ -248,7 +248,7 @@
     "COMMAND"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-12",
@@ -268,7 +268,7 @@
     "COUNT_"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-13",
@@ -297,7 +297,7 @@
     "refresh_rate"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-14",
@@ -317,7 +317,7 @@
     "STATUS"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-15",
@@ -339,7 +339,7 @@
     "BIA"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-16",
@@ -362,7 +362,7 @@
     "notes"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-17",
@@ -382,7 +382,7 @@
     "TCDSB_LEVEL"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "dev-18",
@@ -402,6 +402,6 @@
     "TCDSB_LEVEL"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  }
 ]

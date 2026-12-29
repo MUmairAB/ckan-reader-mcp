@@ -18,7 +18,7 @@
     "owner_division"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-02",
@@ -38,7 +38,7 @@
     "Estimated Range"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-03",
@@ -59,14 +59,14 @@
     "Estimated Contract Term (Months)"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-04",
   "split": "reserve",
   "category": "catalogue_lookup",
   "dataset": "library-branch-space-rentals",
-  "question": "Toronto's Library Branch Space Rentals dataset identifies branches only by code. According to its description, which dataset has their addresses?",
+  "question": "Toronto's Library Branch Space Rentals dataset gives no addresses. According to its description, which dataset has the addresses of the branches?",
   "answer": {
    "type": "text",
    "value": "Library Branch General Information",
@@ -80,7 +80,7 @@
     "notes"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-05",
@@ -100,7 +100,7 @@
     "Branch Code"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-06",
@@ -120,7 +120,7 @@
     "MaxCapacity"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-07",
@@ -140,7 +140,7 @@
     "Result"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-08",
@@ -162,7 +162,7 @@
     "Result"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-09",
@@ -183,7 +183,7 @@
     "Program Area"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-10",
@@ -203,7 +203,7 @@
     "ACTIVATION_DATE"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-11",
@@ -226,7 +226,21 @@
     "Finch Ave E at Midland Ave",
     "Finch Avenue East at Midland Avenue",
     "Midland Ave at Finch Ave E",
-    "Midland Avenue at Finch Avenue East"
+    "Midland Avenue at Finch Avenue East",
+    "Finch Avenue East / Midland Avenue",
+    "Finch Ave East / Midland Ave",
+    "Finch Avenue E / Midland Avenue",
+    "Midland Ave / Finch Ave E",
+    "Midland Ave / Finch Ave East",
+    "Midland Avenue / Finch Avenue East",
+    "Finch Ave E and Midland Avenue",
+    "Finch Avenue East and Midland Ave",
+    "Midland Avenue and Finch Avenue E",
+    "Finch Ave East at Midland Ave",
+    "Finch Avenue E at Midland Avenue",
+    "Midland Ave at Finch Ave East",
+    "Finch and Midland",
+    "Midland and Finch"
    ]
   },
   "support": {
@@ -237,7 +251,7 @@
     "ACTIVATION_DATE"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-12",
@@ -257,7 +271,7 @@
     "DISTRICT"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-13",
@@ -277,7 +291,7 @@
     "YR_BUILT"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-14",
@@ -301,7 +315,7 @@
     "FLR_ABV_GR"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-15",
@@ -321,7 +335,7 @@
     "POLICE_DIV"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-16",
@@ -335,7 +349,14 @@
    "forms": [
     "Transportation Planning and Transit Implementation Unit",
     "Transit Implementation Unit, Transportation Planning",
-    "Transportation Planning section, Transit Implementation Unit"
+    "Transportation Planning section, Transit Implementation Unit",
+    "Section: Transportation Planning; Unit: Transit Implementation Unit",
+    "Transportation Planning section and Transit Implementation Unit",
+    "Transportation Planning (section), Transit Implementation Unit (unit)",
+    "Transit Implementation Unit, Transportation Planning section",
+    "Transit Implementation Unit of Transportation Planning",
+    "Transportation Planning - Transit Implementation",
+    "City Planning, Transportation Planning - Transit Implementation Unit"
    ]
   },
   "support": {
@@ -344,7 +365,7 @@
     "owner_section"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-17",
@@ -364,7 +385,7 @@
     "TRANSIT_LINE"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  },
  {
   "id": "res-18",
@@ -386,6 +407,6 @@
     "TRANSIT_LINE"
    ]
   },
-  "provenance": "machine_proposed"
+  "provenance": "model_reviewed"
  }
 ]
