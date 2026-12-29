@@ -90,3 +90,11 @@ uv run python -m eval.harness.record_portals --portal canada --work data/recordi
 ```
 
 Everything else is tested against the [frozen portal](frozen-portal.md), a recorded copy of Toronto's catalogue.
+
+Recorded answers do not show when a portal changes. This command asks both live portals one question through all five tools:
+
+```
+uv run python -m scripts.live_check
+```
+
+It is run by hand and never from CI. It sends about 13 requests, one a second to Toronto and one every 20 seconds to Canada, so it takes about two minutes. On 29 December 2026 both portals passed.
