@@ -81,7 +81,8 @@ CUT_CELLS_NOTE = "Values that end with … were cut."
 CUT_REMARKS_NOTE = "Column notes that end with … were cut."
 MIDNIGHT_NOTE = (
     "A filter with a date alone matches midnight of that day only. Where a column holds times of "
-    "day, give the value in full, such as 2024-01-31T09:30:00."
+    "day, give the value in full, such as 2024-01-31T09:30:00. For a whole day, set search of "
+    "query_table to the day, such as 2024-01-31. It looks in every column."
 )
 NUMBER_TEXT = re.compile(r"\s*[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?\s*", re.ASCII)
 # As a portal writes a date and time, down to its fraction of a second and its zone.
@@ -93,6 +94,15 @@ MOMENT_TEXT = re.compile(
 UTC_ZONE = re.compile(r"Z|[+-]00(?::?00)?", re.ASCII)
 DATE_ALONE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 MIDNIGHT = "T00:00:00"
+MONTH = (
+    "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
+    "sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+)
+# A day as people write it: "January 31, 2024", "31 Jan" or "31/01/2024".
+LIKE_A_DAY = re.compile(
+    rf"\b{MONTH}\.?\s+\d|\d\s+{MONTH}\b|\b\d{{1,4}}[/.-]\d{{1,2}}[/.-]\d{{1,4}}\b",
+    re.ASCII | re.IGNORECASE,
+)
 
 type Row = Mapping[str, Any]
 
@@ -264,7 +274,7 @@ async def query_table(
     found = page.records[:limit]
     notes = []
     if page.total == 0:
-        notes.append(_no_match_note(table, has_filters=bool(wanted), has_search=bool(words)))
+        notes.append(_no_match_note(table, has_filters=bool(wanted), search=words))
     elif limit and offset >= page.total:
         notes.append(f"offset is past the last matching row. There are {page.total:,}.")
     notes += notes_on_dates(table, wanted, page.total)
@@ -326,8 +336,8 @@ def _fitted_rows(
     )[0]
 
 
-def _no_match_note(table: OpenTable, *, has_filters: bool, has_search: bool) -> str:
-    if not has_filters and not has_search:
+def _no_match_note(table: OpenTable, *, has_filters: bool, search: str) -> str:
+    if not has_filters and not search:
         return "The table has no rows."
     said = ["No row matches."]
     if has_filters:
@@ -335,13 +345,14 @@ def _no_match_note(table: OpenTable, *, has_filters: bool, has_search: bool) -> 
             "A filter matches a whole value, upper and lower case included. To see which values a "
             "column has, use aggregate_table with operation count and group_by."
         )
-    if has_search:
+    if search:
         said.append(
             "search finds whole words only, and a row must hold all of them. Another form of a "
             "word, such as its plural, may not match. Words joined by a slash count as one."
         )
-        if any(table.type_of(column.id) in (DATE, TIMESTAMP) for column in table.columns):
-            said.append("For a day, give the date column a filter such as 2024-01-31.")
+        has_dates = any(table.type_of(column.id) in (DATE, TIMESTAMP) for column in table.columns)
+        if has_dates and LIKE_A_DAY.search(search) and not DATE_ALONE.search(search):
+            said.append("Write a day as 2024-01-31.")
     return " ".join(said)
 
 

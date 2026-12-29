@@ -402,9 +402,16 @@ async def test_a_search_with_no_result_says_how_it_works(client: CkanClient) -> 
         "No row matches. A filter matches a whole value, upper and lower case included. To see "
         "which values a column has, use aggregate_table with operation count and group_by. "
         "search finds whole words only, and a row must hold all of them. Another form of a word, "
-        "such as its plural, may not match. Words joined by a slash count as one. "
-        "For a day, give the date column a filter such as 2024-01-31."
+        "such as its plural, may not match. Words joined by a slash count as one."
     ]
+
+
+async def test_a_filter_with_no_result_is_not_told_how_a_search_works(client: CkanClient) -> None:
+    found = await query_table(client, FOUNTAINS, filters={"LOCATION": "zebra"})
+
+    assert found.total == 0
+    assert "A filter matches a whole value" in found.notes[0]
+    assert "search finds whole words" not in found.notes[0]
 
 
 async def test_a_day_that_a_search_does_not_find_is_found_as_the_note_says(
@@ -412,25 +419,62 @@ async def test_a_day_that_a_search_does_not_find_is_found_as_the_note_says(
 ) -> None:
     """A model that writes the day in words finds nothing, and has to learn how to ask."""
     in_words = await query_table(client, MEETINGS, search="19 September 2011")
-    as_told = await query_table(client, MEETINGS, filters={"Meeting Date": "2011-09-19"})
+    as_told = await query_table(client, MEETINGS, search="2011-09-19")
 
     assert in_words.total == 0
-    assert "a filter such as 2024-01-31" in in_words.notes[0]
+    assert in_words.notes[0].endswith(" Write a day as 2024-01-31.")
     assert as_told.total == 1
+
+
+async def test_a_day_is_found_where_the_column_holds_times_of_day(client: CkanClient) -> None:
+    """A filter with the day alone finds none of these rows, and its note says what does."""
+    by_filter = await query_table(client, FOUNTAINS, filters={"PostedDate": "2026-11-05"})
+    as_told = await query_table(client, FOUNTAINS, search="2026-11-05", columns=["PostedDate"])
+
+    assert by_filter.total == 0
+    assert "set search of query_table to the day" in by_filter.notes[-1]
+    assert as_told.total == 87
+    assert as_told.rows[0]["PostedDate"].startswith("2026-11-05T")
+
+
+@pytest.mark.parametrize(
+    ("search", "is_told"),
+    [
+        ("January 31, 2024", True),
+        ("31 jan 2024", True),
+        ("Sept. 5", True),
+        ("5 May", True),
+        ("31/01/2024", True),
+        ("2024-1-5", True),
+        ("2024-01-31", False),
+        ("2024", False),
+        ("Marine 5", False),
+        ("24 Mayfair", False),
+        ("416-392-1234", False),
+        ("leak", False),
+    ],
+)
+async def test_how_to_write_a_day_is_said_only_after_a_search_for_one(
+    client: CkanClient, search: str, is_told: bool
+) -> None:
+    found = await query_table(client, MEETINGS, search=f"zebra {search}")
+
+    assert found.total == 0
+    assert found.notes[0].endswith("Write a day as 2024-01-31.") is is_told
 
 
 @pytest.mark.parametrize(
     ("kind", "is_told"), [("date", True), ("timestamp", True), ("text", False), ("int4", False)]
 )
-async def test_only_a_table_with_dates_is_said_to_have_a_date_column(
+async def test_how_to_write_a_day_is_said_only_of_a_table_with_dates(
     tmp_path: Path, kind: str, is_told: bool
 ) -> None:
     client = small_client(tmp_path, {"A": "text", "B": kind}, [["x", None]])
 
-    found = await query_table(client, TABLE, search="y")
+    found = await query_table(client, TABLE, search="31 January 2024")
 
     assert found.total == 0
-    assert ("date column" in found.notes[0]) is is_told
+    assert ("Write a day as" in found.notes[0]) is is_told
 
 
 async def test_words_joined_by_a_slash_count_as_one(tmp_path: Path) -> None:
