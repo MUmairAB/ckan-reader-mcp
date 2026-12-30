@@ -7,7 +7,22 @@ A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for
 
 **With the designed tools, qwen3.5:9b answered 31 of 36 held-out questions; with the passthrough baseline, 17 of 36. The designed tools did better.** The baseline offers the portal's API as one tool, described with the same care. [What this shows, and what it does not](#does-it-help) is below.
 
-**Status: working, not yet released.** It is installed from this repository, as shown next.
+**Status: working, not yet released.** It is installed from this repository, as the [quick start](#quick-start) shows.
+
+## What an MCP server is, and why you need one
+
+A language model answers from the text it was trained on. It does not know how many drinking water sources are open today, and it cannot look that up by itself. In [the evaluation](#does-it-help), a model without tools answered 1 of 36 questions about Toronto's open data.
+
+The data is public, and the portals have an API for programs. What is missing is the connection between that API and the assistant. The Model Context Protocol (MCP) is an open standard for this connection:
+
+- **An MCP server** is a program that offers *tools*. A tool is a function with a name, a description and parameters, for example `search_datasets` with a `query`. This project is an MCP server.
+- **An MCP client** is the application you talk to, for example Claude Code or VS Code. It shows the tools to its model, calls the ones the model chooses, and gives the results back to it.
+
+Without a standard, every application would need its own connection to every source of data. With one, a server is written once for all clients that speak the protocol.
+
+![You ask an AI assistant, the MCP client. Its model calls a tool of ckan-reader-mcp, the MCP server, which asks the open-data portal and returns a short result. One question about drinking water takes four calls: search_datasets, get_dataset, describe_table and aggregate_table.](docs/images/how-it-works.png)
+
+A server could also hand the portal's API to the model as it is. That is the baseline above, which did worse: its raw answers are long and were often cut, and the API cannot add up or average. This server splits the work into five steps, checks every call, keeps each result short, calculates in code, and can only read.
 
 ## Quick start
 
@@ -71,6 +86,28 @@ This is one 9-billion-parameter model on one laptop, with a recorded copy of one
 uv run python -m eval.harness.report eval/results/qwen3.5-9b-*-held-out.jsonl --out eval/reports/held-out.md
 ```
 
+## Architecture
+
+[The architecture page](docs/architecture.md) describes the server in three views: how the code is divided, what runs while a question is answered, and where it runs. It also says what the server trusts, how that is enforced and tested, and why the tools look the way they do.
+
+### Module View
+
+![Module view: cli uses server, server uses tools, and tools use the domain modules aggregate, tables and catalog. These use upstream.ckan, which reads a portal through the Portal protocol that transport and frozen both provide. config and errors are at the bottom.](docs/images/architecture-module-view.png)
+
+A module uses its own layer or one below, never one above. The MCP layer holds no logic about data, and the domain modules do not know about MCP. `ckan` is written for a protocol that a live and a recorded portal both provide, so the tests run the whole server without a network.
+
+### Component & Connector View (Runtime)
+
+![Component and connector view: an MCP client starts the server and talks to it over standard input and output, or calls a running one over loopback HTTP. Inside the process a call passes the MCP layer, the domain functions and the CKAN client of one portal. That client asks a live portal over HTTPS or, with --snapshot, a recorded copy in files.](docs/images/architecture-runtime-view.png)
+
+The server is one process. A client starts it and talks to it over standard input and output, or calls a running one over HTTP on the same machine. The server contacts the configured portals and nothing else.
+
+### Allocation View (Deployment)
+
+![Allocation view: on your computer, the MCP client, uv with the built server in its cache, the server process and an optional recorded copy; on the internet, GitHub and PyPI for installing and the CKAN portals the server reads; kept apart, the evaluation with a local model.](docs/images/architecture-deployment-view.png)
+
+Everything runs on your computer except the portals, and whatever model your client uses. The server needs no key and no configuration file, and writes no file.
+
 ## Limits
 
 - **Text from a portal is not trustworthy.** A title or a cell can be written to read like an instruction to a model. The server shortens such text and keeps it in fields named for data. It cannot make it harmless.
@@ -81,7 +118,7 @@ uv run python -m eval.harness.report eval/results/qwen3.5-9b-*-held-out.jsonl --
 - **Data can be wrong or out of date.** The server shows what the portal has, and when it was asked.
 - **HTTP is for this machine only.** There is no authentication, so the server refuses to serve on any other address. Proxies are not supported.
 
-[Portals and limits](docs/upstream.md) has all of them, with what is sent to the portals. [Architecture](docs/architecture.md) says what the server trusts, how that is enforced and tested, and why the tools look the way they do.
+[Portals and limits](docs/upstream.md) has all of them, with what is sent to the portals.
 
 ## Development
 

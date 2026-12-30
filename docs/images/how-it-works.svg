@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="452" viewBox="0 0 900 452" role="img" aria-labelledby="title desc">
+  <title id="title">How a question is answered through the server</title>
+  <desc id="desc">You ask an AI assistant, which is an MCP client. It calls a tool of ckan-reader-mcp, the MCP server, over the Model Context Protocol. The server asks an open-data portal over HTTPS and returns a short result, from which the assistant writes the answer. For one question about drinking water it makes four calls.</desc>
+  <defs>
+    <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/></marker>
+    <marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0369a1"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#be123c"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#64748b"/></marker>
+    <style>
+      text { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; fill: #111827; }
+      .title { font-size: 20px; font-weight: 700; }
+      .sub { font-size: 14px; fill: #4b5563; }
+      .region { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; fill: #475569; }
+      .h { font-size: 15px; font-weight: 700; }
+      .hm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 15px; font-weight: 700; }
+      .t { font-size: 13px; fill: #4b5563; }
+      .tm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px; fill: #374151; }
+      .lab { font-size: 13px; font-weight: 600; }
+      .row { font-size: 13.5px; fill: #374151; }
+      .rowh { font-size: 13.5px; font-weight: 700; fill: #111827; }
+      .n { font-size: 12px; font-weight: 700; fill: #ffffff; }
+      .li { fill: #4f46e5; } .ls { fill: #0369a1; } .lr { fill: #be123c; } .lg { fill: #64748b; }
+      .ours { fill: #eef2ff; stroke: #a5b4fc; }
+      .part { fill: #ffffff; stroke: #c7d2fe; }
+      .other { fill: #ffffff; stroke: #cbd5e1; }
+      .net { fill: #ffffff; stroke: #fecdd3; }
+      .store { fill: #f0f9ff; stroke: #7dd3fc; }
+      .layer { fill: #f9fafb; stroke: #e5e7eb; }
+      .ci { stroke: #4f46e5; } .cs { stroke: #0369a1; } .cr { stroke: #be123c; } .cg { stroke: #64748b; }
+      .c { stroke-width: 2; fill: none; }
+      .d { stroke-dasharray: 6 5; }
+    </style>
+  </defs>
+  <rect width="900" height="452" fill="#ffffff"/>
+  <text class="title" x="20" y="36">How a question is answered</text>
+  <text class="sub" x="20" y="58">The assistant decides what to look up. The server looks it up, and can only read.</text>
+  <rect class="other" x="16" y="84" width="104" height="142" rx="10"/>
+  <text class="h" x="30" y="108">You</text>
+  <text class="t" x="30" y="127">ask in plain</text>
+  <text class="t" x="30" y="144">words</text>
+  <rect class="other" x="204" y="84" width="190" height="142" rx="10"/>
+  <text class="h" x="218" y="108">AI assistant</text>
+  <text class="t" x="218" y="127">the MCP client,</text>
+  <text class="t" x="218" y="144">for example Claude Code;</text>
+  <text class="t" x="218" y="161">its language model</text>
+  <text class="t" x="218" y="178">chooses the tools</text>
+  <rect class="ours" x="478" y="84" width="206" height="142" rx="10"/>
+  <text class="hm" x="492" y="108">ckan-reader-mcp</text>
+  <text class="t" x="492" y="127">the MCP server:</text>
+  <text class="t" x="492" y="144">five tools that only read;</text>
+  <text class="t" x="492" y="161">it checks each call and</text>
+  <text class="t" x="492" y="178">keeps results short</text>
+  <rect class="other" x="768" y="84" width="116" height="142" rx="10"/>
+  <text class="h" x="782" y="108">Open-data</text>
+  <text class="t" x="782" y="127"></text>
+  <text class="t" x="782" y="144"></text>
+  <text class="t" x="782" y="161">Toronto,</text>
+  <text class="t" x="782" y="178">Canada, or</text>
+  <text class="t" x="782" y="195">one you add</text>
+  <text class="h" x="782" y="127">portal</text>
+  <path class="c ci" d="M120 130 H202" marker-end="url(#ai)"/>
+  <path class="c ci" d="M204 188 H122" marker-end="url(#ai)"/>
+  <path class="c ci" d="M394 130 H476" marker-end="url(#ai)"/>
+  <path class="c ci" d="M478 188 H396" marker-end="url(#ai)"/>
+  <path class="c cr" d="M684 130 H766" marker-end="url(#ar)"/>
+  <path class="c cr" d="M768 188 H686" marker-end="url(#ar)"/>
+  <text class="lab li" x="162" y="121" text-anchor="middle">question</text>
+  <text class="lab li" x="162" y="207" text-anchor="middle">answer</text>
+  <text class="lab li" x="436" y="121" text-anchor="middle">tool call</text>
+  <text class="lab li" x="436" y="207" text-anchor="middle">result</text>
+  <text class="lab lr" x="726" y="121" text-anchor="middle">request</text>
+  <text class="lab lr" x="726" y="207" text-anchor="middle">data</text>
+  <text class="h" x="436" y="163" text-anchor="middle">MCP</text>
+  <text class="h" x="20" y="266">One question, four calls</text>
+  <text class="t" x="20" y="286">“How many drinking water sources in Toronto's parks are open?”</text>
+  <rect class="ours" x="16.0" y="302" width="200" height="80" rx="8"/>
+  <circle cx="36.0" cy="322" r="10" fill="#4f46e5"/>
+  <text class="n" x="36.0" y="326.5" text-anchor="middle">1</text>
+  <text class="hm" x="54.0" y="327">search_datasets</text>
+  <text class="t" x="30.0" y="350">finds the dataset</text>
+  <text class="t" x="30.0" y="367">by its words</text>
+  <path class="c ci" d="M216.0 342 H237.0" marker-end="url(#ai)"/>
+  <rect class="ours" x="238.7" y="302" width="200" height="80" rx="8"/>
+  <circle cx="258.7" cy="322" r="10" fill="#4f46e5"/>
+  <text class="n" x="258.7" y="326.5" text-anchor="middle">2</text>
+  <text class="hm" x="276.7" y="327">get_dataset</text>
+  <text class="t" x="252.7" y="350">lists the tables</text>
+  <text class="t" x="252.7" y="367">it has</text>
+  <path class="c ci" d="M438.7 342 H459.7" marker-end="url(#ai)"/>
+  <rect class="ours" x="461.4" y="302" width="200" height="80" rx="8"/>
+  <circle cx="481.4" cy="322" r="10" fill="#4f46e5"/>
+  <text class="n" x="481.4" y="326.5" text-anchor="middle">3</text>
+  <text class="hm" x="499.4" y="327">describe_table</text>
+  <text class="t" x="475.4" y="350">shows the columns:</text>
+  <text class="t" x="475.4" y="367">Status 1 means open</text>
+  <path class="c ci" d="M661.4 342 H682.4" marker-end="url(#ai)"/>
+  <rect class="ours" x="684.0999999999999" y="302" width="200" height="80" rx="8"/>
+  <circle cx="704.0999999999999" cy="322" r="10" fill="#4f46e5"/>
+  <text class="n" x="704.0999999999999" y="326.5" text-anchor="middle">4</text>
+  <text class="hm" x="722.0999999999999" y="327">aggregate_table</text>
+  <text class="t" x="698.0999999999999" y="350">counts the rows</text>
+  <text class="t" x="698.0999999999999" y="367">of each status</text>
+  <rect class="store" x="16" y="398" width="868" height="38" rx="8"/>
+  <text class="lab ls" x="30" y="422">Answer</text>
+  <text class="row" x="84" y="422">25 of 802 were open on 29 December 2026. The result names the dataset's page, so you can check it.</text>
+</svg>

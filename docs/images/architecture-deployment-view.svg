@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="768" viewBox="0 0 900 768" role="img" aria-labelledby="title desc">
+  <title id="title">Allocation view of ckan-reader-mcp</title>
+  <desc id="desc">On your computer: the MCP client, uv with its cache holding the built server, the server process and an optional recorded copy. On the internet: GitHub and PyPI, used to install, and the CKAN portals, read by the server. Kept apart: the evaluation, which ran a local model against the recorded copy.</desc>
+  <defs>
+    <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/></marker>
+    <marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0369a1"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#be123c"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#64748b"/></marker>
+    <style>
+      text { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; fill: #111827; }
+      .title { font-size: 20px; font-weight: 700; }
+      .sub { font-size: 14px; fill: #4b5563; }
+      .region { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; fill: #475569; }
+      .h { font-size: 15px; font-weight: 700; }
+      .hm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 15px; font-weight: 700; }
+      .t { font-size: 13px; fill: #4b5563; }
+      .tm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px; fill: #374151; }
+      .lab { font-size: 13px; font-weight: 600; }
+      .row { font-size: 13.5px; fill: #374151; }
+      .rowh { font-size: 13.5px; font-weight: 700; fill: #111827; }
+      .n { font-size: 12px; font-weight: 700; fill: #ffffff; }
+      .li { fill: #4f46e5; } .ls { fill: #0369a1; } .lr { fill: #be123c; } .lg { fill: #64748b; }
+      .ours { fill: #eef2ff; stroke: #a5b4fc; }
+      .part { fill: #ffffff; stroke: #c7d2fe; }
+      .other { fill: #ffffff; stroke: #cbd5e1; }
+      .net { fill: #ffffff; stroke: #fecdd3; }
+      .store { fill: #f0f9ff; stroke: #7dd3fc; }
+      .layer { fill: #f9fafb; stroke: #e5e7eb; }
+      .ci { stroke: #4f46e5; } .cs { stroke: #0369a1; } .cr { stroke: #be123c; } .cg { stroke: #64748b; }
+      .c { stroke-width: 2; fill: none; }
+      .d { stroke-dasharray: 6 5; }
+    </style>
+  </defs>
+  <rect width="900" height="768" fill="#ffffff"/>
+  <text class="title" x="20" y="36">Allocation view (deployment)</text>
+  <text class="sub" x="20" y="58">Where each part runs and where its files are. There is no hosted service.</text>
+  <rect x="16" y="76" width="868" height="318" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6 5"/>
+  <text class="region" x="32" y="98">YOUR COMPUTER</text>
+  <text class="t" x="170.8" y="98">tested on macOS, Linux and Windows</text>
+  <rect class="other" x="32" y="112" width="236" height="128" rx="10"/>
+  <text class="h" x="46" y="136">MCP client</text>
+  <text class="t" x="46" y="155">Claude Code or VS Code, with the</text>
+  <text class="t" x="46" y="172">server's command in its settings;</text>
+  <text class="t" x="46" y="189">starts one server process and</text>
+  <text class="t" x="46" y="206">ends it with the session</text>
+  <rect class="other" x="32" y="262" width="236" height="116" rx="10"/>
+  <text class="hm" x="46" y="286">uv</text>
+  <text class="t" x="46" y="305">runs the command uvx; keeps the</text>
+  <text class="t" x="46" y="322">built server and its libraries in</text>
+  <text class="t" x="46" y="339">uv's cache, and fetches Python</text>
+  <text class="t" x="46" y="356">3.12 or later if there is none</text>
+  <rect class="ours" x="332" y="112" width="260" height="266" rx="10"/>
+  <text class="hm" x="346" y="136">ckan-reader-mcp</text>
+  <text class="t" x="346" y="156">the server process, on Python</text>
+  <rect class="part" x="346" y="170" width="232" height="82" rx="7"/>
+  <text class="lab" x="358" y="191">Needs no setup</text>
+  <text class="t" x="358" y="209">no key, no account and no</text>
+  <text class="t" x="358" y="226">configuration file; options are on</text>
+  <text class="t" x="358" y="243">the command line</text>
+  <rect class="part" x="346" y="266" width="232" height="98" rx="7"/>
+  <text class="lab" x="358" y="287">Leaves nothing behind</text>
+  <text class="t" x="358" y="305">writes no file; answers are kept</text>
+  <text class="t" x="358" y="322">in memory for 5 minutes and</text>
+  <text class="t" x="358" y="339">are gone when it ends</text>
+  <path class="c ci" d="M268 176 H330" marker-end="url(#ai)"/>
+  <text class="lab li" x="299" y="167" text-anchor="middle">starts</text>
+  <path class="c ci" d="M268 320 H330" marker-end="url(#ai)"/>
+  <text class="lab li" x="299" y="311" text-anchor="middle">provides</text>
+  <rect class="store" x="656" y="112" width="212" height="138" rx="10"/>
+  <text class="h" x="670" y="136">Recorded copy</text>
+  <text class="t" x="670" y="155">optional: Toronto's catalogue</text>
+  <text class="t" x="670" y="172">of 20 December 2026, 3.6 MB,</text>
+  <text class="t" x="670" y="189">in a clone of the repository:</text>
+  <text class="tm" x="670" y="206">eval/snapshot/toronto</text>
+  <path class="c cs" d="M592 180 H654" marker-end="url(#as)"/>
+  <text class="lab ls" x="623" y="171" text-anchor="middle">reads</text>
+  <rect x="16" y="440" width="868" height="126" rx="14" fill="#fff1f2" stroke="#fda4af" stroke-dasharray="6 5"/>
+  <text class="region" x="32" y="462" style="fill:#be123c">INTERNET</text>
+  <rect class="net" x="32" y="474" width="236" height="78" rx="10"/>
+  <text class="h" x="46" y="498">GitHub and PyPI</text>
+  <text class="t" x="46" y="517">the source and its libraries,</text>
+  <text class="t" x="46" y="534">used to install and to update</text>
+  <rect class="net" x="332" y="474" width="536" height="78" rx="10"/>
+  <text class="h" x="346" y="498">CKAN portals</text>
+  <text class="tm" x="346" y="517">ckan0.cf.opendata.inter.prod-toronto.ca, open.canada.ca</text>
+  <text class="t" x="346" y="534">and any you add with --portal NAME=ADDRESS</text>
+  <path class="c cr" d="M150 378 V472" marker-end="url(#ar)"/>
+  <text class="lab lr" x="162" y="422">installs</text>
+  <path class="c cr" d="M462 378 V472" marker-end="url(#ar)"/>
+  <text class="lab lr" x="474" y="414">HTTPS GET</text>
+  <text class="t" x="474" y="431">search words, IDs, column names and filter values</text>
+  <rect x="16" y="592" width="868" height="156" rx="14" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="2 4"/>
+  <text class="region" x="32" y="614">EVALUATION</text>
+  <text class="t" x="142.0" y="614">not part of the server; run once on one laptop</text>
+  <rect class="other" x="32.0" y="626" width="190" height="76" rx="10"/>
+  <text class="h" x="46.0" y="650">36 questions</text>
+  <text class="t" x="46.0" y="669">written from the</text>
+  <text class="t" x="46.0" y="686">recorded copy</text>
+  <path class="c cg" d="M222.0 664 H246.0" marker-end="url(#ag)"/>
+  <rect class="other" x="247.3" y="626" width="190" height="76" rx="10"/>
+  <text class="h" x="261.3" y="650">Local model</text>
+  <text class="t" x="261.3" y="669">qwen3.5:9b in Ollama,</text>
+  <text class="t" x="261.3" y="686">three attempts each</text>
+  <path class="c cg" d="M437.3 664 H461.3" marker-end="url(#ag)"/>
+  <rect class="other" x="462.6" y="626" width="190" height="76" rx="10"/>
+  <text class="h" x="476.6" y="650">Three conditions</text>
+  <text class="t" x="476.6" y="669">the five tools, the</text>
+  <text class="t" x="476.6" y="686">passthrough, no tools</text>
+  <path class="c cg" d="M652.6 664 H676.6" marker-end="url(#ag)"/>
+  <rect class="other" x="677.9000000000001" y="626" width="190" height="76" rx="10"/>
+  <text class="h" x="691.9000000000001" y="650">Report</text>
+  <text class="t" x="691.9000000000001" y="669">recorded attempts, scored</text>
+  <text class="t" x="691.9000000000001" y="686">by code, in eval/</text>
+  <text class="t" x="32" y="730">The evaluation runs the same server code against the frozen portal, without a network.</text>
+</svg>

@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="978" viewBox="0 0 900 978" role="img" aria-labelledby="title desc">
+  <title id="title">Component and connector view of ckan-reader-mcp at run time</title>
+  <desc id="desc">An MCP client starts the server and talks to it over standard input and output, or calls it over loopback HTTP. Inside the process, the MCP layer calls domain functions, which use one CKAN client per portal. A client reads a live portal over HTTPS or, with --snapshot, a recorded copy from files. The client&#x27;s own model is outside this project.</desc>
+  <defs>
+    <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/></marker>
+    <marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0369a1"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#be123c"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#64748b"/></marker>
+    <style>
+      text { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; fill: #111827; }
+      .title { font-size: 20px; font-weight: 700; }
+      .sub { font-size: 14px; fill: #4b5563; }
+      .region { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; fill: #475569; }
+      .h { font-size: 15px; font-weight: 700; }
+      .hm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 15px; font-weight: 700; }
+      .t { font-size: 13px; fill: #4b5563; }
+      .tm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px; fill: #374151; }
+      .lab { font-size: 13px; font-weight: 600; }
+      .row { font-size: 13.5px; fill: #374151; }
+      .rowh { font-size: 13.5px; font-weight: 700; fill: #111827; }
+      .n { font-size: 12px; font-weight: 700; fill: #ffffff; }
+      .li { fill: #4f46e5; } .ls { fill: #0369a1; } .lr { fill: #be123c; } .lg { fill: #64748b; }
+      .ours { fill: #eef2ff; stroke: #a5b4fc; }
+      .part { fill: #ffffff; stroke: #c7d2fe; }
+      .other { fill: #ffffff; stroke: #cbd5e1; }
+      .net { fill: #ffffff; stroke: #fecdd3; }
+      .store { fill: #f0f9ff; stroke: #7dd3fc; }
+      .layer { fill: #f9fafb; stroke: #e5e7eb; }
+      .ci { stroke: #4f46e5; } .cs { stroke: #0369a1; } .cr { stroke: #be123c; } .cg { stroke: #64748b; }
+      .c { stroke-width: 2; fill: none; }
+      .d { stroke-dasharray: 6 5; }
+    </style>
+  </defs>
+  <rect width="900" height="978" fill="#ffffff"/>
+  <text class="title" x="20" y="36">Component and connector view (run time)</text>
+  <text class="sub" x="20" y="58">What runs while a question is answered, and how the parts talk. Numbers match the list below.</text>
+  <rect x="16" y="76" width="868" height="500" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6 5"/>
+  <text class="region" x="32" y="98">YOUR COMPUTER</text>
+  <rect x="16" y="606" width="868" height="118" rx="14" fill="#fff1f2" stroke="#fda4af" stroke-dasharray="6 5"/>
+  <text class="region" x="32" y="628" style="fill:#be123c">INTERNET</text>
+  <rect class="other" x="32" y="112" width="200" height="150" rx="10"/>
+  <text class="h" x="46" y="136">MCP client</text>
+  <text class="t" x="46" y="155">for example Claude Code</text>
+  <text class="t" x="46" y="172">or VS Code; shows the</text>
+  <text class="t" x="46" y="189">tools to its model, asks</text>
+  <text class="t" x="46" y="206">you before using one,</text>
+  <text class="t" x="46" y="223">and runs the calls the</text>
+  <text class="t" x="46" y="240">model chooses</text>
+  <rect class="ours" x="368" y="104" width="340" height="456" rx="12"/>
+  <text class="hm" x="384" y="128">ckan-reader-mcp</text>
+  <text class="t" x="530" y="128">one Python process</text>
+  <rect class="part" x="384" y="142" width="308" height="66" rx="7"/>
+  <text class="lab" x="396" y="163">Transport, from the MCP SDK</text>
+  <text class="t" x="396" y="181">stdio, or HTTP on 127.0.0.1:8000/mcp;</text>
+  <text class="t" x="396" y="198">HTTP checks the Host and Origin headers</text>
+  <rect class="part" x="384" y="224" width="308" height="66" rx="7"/>
+  <text class="lab" x="396" y="245">MCP layer</text>
+  <text class="t" x="396" y="263">five tools; refuses unknown arguments;</text>
+  <text class="t" x="396" y="280">ends a call after 90 seconds</text>
+  <rect class="part" x="384" y="306" width="308" height="66" rx="7"/>
+  <text class="lab" x="396" y="327">Domain functions</text>
+  <text class="t" x="396" y="345">check arguments against the table, calculate,</text>
+  <text class="t" x="396" y="362">keep a result within 4,000 characters</text>
+  <rect class="part" x="384" y="388" width="308" height="66" rx="7"/>
+  <text class="lab" x="396" y="409">CKAN client, one for each portal</text>
+  <text class="t" x="396" y="427">answers read into typed models; live ones kept</text>
+  <text class="t" x="396" y="444">for 5 minutes, at most 32 MiB, in memory</text>
+  <rect class="part" x="384" y="490" width="146" height="58" rx="7"/>
+  <text class="lab" x="396" y="511">Live portal</text>
+  <text class="t" x="396" y="529">paces its requests</text>
+  <rect class="part" x="546" y="490" width="146" height="58" rx="7"/>
+  <text class="lab" x="558" y="511">Frozen portal</text>
+  <text class="t" x="558" y="529">with --snapshot</text>
+  <path class="c ci" d="M538 208 V222" marker-end="url(#ai)"/>
+  <path class="c ci" d="M538 290 V304" marker-end="url(#ai)"/>
+  <path class="c ci" d="M538 372 V386" marker-end="url(#ai)"/>
+  <path class="c ci" d="M457 454 V488" marker-end="url(#ai)"/>
+  <path class="c ci d" d="M619 454 V488" marker-end="url(#ai)"/>
+  <text class="lab li" x="538" y="476" text-anchor="middle">3 one of the two</text>
+  <path d="M744 504 v44 a60 10 0 0 0 120 0 v-44" fill="#f0f9ff" stroke="#7dd3fc"/>
+  <ellipse cx="804" cy="504" rx="60" ry="10" fill="#e0f2fe" stroke="#7dd3fc"/>
+  <text class="lab ls" x="804" y="531" text-anchor="middle">recorded</text>
+  <text class="t" x="804" y="547" text-anchor="middle">copy, files</text>
+  <path class="c cs" d="M692 519 H742" marker-end="url(#as)"/>
+  <text class="lab ls" x="716" y="509" text-anchor="middle">5</text>
+  <path class="c ci" d="M232 150 H382" marker-end="url(#ai)" marker-start="url(#ai)"/>
+  <text class="lab li" x="242" y="141">1 stdio</text>
+  <text class="t" x="242" y="169">starts the process</text>
+  <path class="c ci" d="M232 196 H382" marker-end="url(#ai)" marker-start="url(#ai)"/>
+  <text class="lab li" x="242" y="217">2 or HTTP</text>
+  <text class="t" x="242" y="234">to a running server</text>
+  <rect class="net" x="32" y="638" width="200" height="74" rx="10"/>
+  <text class="h" x="46" y="662">The client's model</text>
+  <text class="t" x="46" y="681">often a cloud service;</text>
+  <text class="t" x="46" y="698">not part of this project</text>
+  <path class="c cg d" d="M132 262 V636" marker-end="url(#ag)" marker-start="url(#ag)"/>
+  <text class="t" x="144" y="440">how a client reaches its</text>
+  <text class="t" x="144" y="457">model is up to the client</text>
+  <rect class="net" x="368" y="638" width="500" height="74" rx="10"/>
+  <text class="h" x="382" y="662">CKAN portals</text>
+  <text class="t" x="382" y="681">City of Toronto, Government of Canada, and any you add with --portal</text>
+  <path class="c cr" d="M457 548 V636" marker-end="url(#ar)"/>
+  <text class="lab lr" x="469" y="594">4 HTTPS GET, only to the portals configured</text>
+  <text class="h" x="20" y="756">Connectors</text>
+  <circle cx="30" cy="775" r="10" fill="#4f46e5"/>
+  <text class="n" x="30" y="779.5" text-anchor="middle">1</text>
+  <text class="rowh" x="48" y="780">stdio</text>
+  <text class="row" x="172" y="780">JSON-RPC messages on standard input and output. The client starts the process and ends it.</text>
+  <text class="row" x="172" y="798">Log lines go to standard error.</text>
+  <circle cx="30" cy="825" r="10" fill="#4f46e5"/>
+  <text class="n" x="30" y="829.5" text-anchor="middle">2</text>
+  <text class="rowh" x="48" y="830">Loopback HTTP</text>
+  <text class="row" x="172" y="830">The same messages as POST requests to /mcp. Each stands alone. Several clients can share one</text>
+  <text class="row" x="172" y="848">server. No authentication, so it is offered on this machine only.</text>
+  <circle cx="30" cy="875" r="10" fill="#4f46e5"/>
+  <text class="n" x="30" y="879.5" text-anchor="middle">3</text>
+  <text class="rowh" x="48" y="880">Portal protocol</text>
+  <text class="row" x="172" y="880">An in-process call, get(action, parameters). A live and a recorded portal answer it alike.</text>
+  <circle cx="30" cy="907" r="10" fill="#be123c"/>
+  <text class="n" x="30" y="911.5" text-anchor="middle">4</text>
+  <text class="rowh" x="48" y="912">HTTPS GET</text>
+  <text class="row" x="172" y="912">Four CKAN read actions. The host's addresses must all be public. No key, no cookie, no proxy.</text>
+  <circle cx="30" cy="939" r="10" fill="#0369a1"/>
+  <text class="n" x="30" y="943.5" text-anchor="middle">5</text>
+  <text class="rowh" x="48" y="944">File reads</text>
+  <text class="row" x="172" y="944">A recorded copy named with --snapshot, checked against its hashes. Then no portal is contacted.</text>
+</svg>
